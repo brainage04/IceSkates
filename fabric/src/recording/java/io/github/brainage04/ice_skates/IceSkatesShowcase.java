@@ -304,12 +304,16 @@ public final class IceSkatesShowcase {
         ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
     }
 
+    /** The skater stands still on purpose, so the stage declares the wait as a hold. */
     private static void holdStill(ClientGameTestContext context, CameraType view, long millis) {
-        long end = System.currentTimeMillis() + millis;
-        while (System.currentTimeMillis() < end) {
-            context.runOnClient(client -> turnBody(client, view));
-            context.waitTick();
-        }
+        ClientGameTestStages.hold(
+                () -> {
+                    long end = System.currentTimeMillis() + millis;
+                    while (System.currentTimeMillis() < end) {
+                        context.runOnClient(client -> turnBody(client, view));
+                        context.waitTick();
+                    }
+                });
     }
 
     /**
