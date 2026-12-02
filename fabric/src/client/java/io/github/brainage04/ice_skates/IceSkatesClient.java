@@ -14,7 +14,9 @@ public final class IceSkatesClient implements ClientModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
                 .register(
                         entries -> {
-                            if (!ServerSupport.serverHasIceSkates()) return;
+                            if (!ServerSupport.serverHasIceSkates()) {
+                                return;
+                            }
                             entries.accept(ModItems.iceSkates());
                             entries.accept(ModItems.rollerSkates());
                             entries.accept(ModItems.iceSword());
@@ -24,7 +26,9 @@ public final class IceSkatesClient implements ClientModInitializer {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
                 .register(
                         entries -> {
-                            if (!ServerSupport.serverHasIceSkates()) return;
+                            if (!ServerSupport.serverHasIceSkates()) {
+                                return;
+                            }
                             entries.accept(ModItems.iceSkateBlades());
                             entries.accept(ModItems.rollerSkateWheels());
                         });

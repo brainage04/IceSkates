@@ -11,14 +11,16 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 @Mod(value = IceSkatesCommon.MOD_ID, dist = Dist.CLIENT)
 public final class IceSkatesNeoForgeClient {
-    public IceSkatesNeoForgeClient(IEventBus modBus) {
+    public IceSkatesNeoForgeClient(final IEventBus modBus) {
         modBus.addListener(IceSkatesNeoForgeClient::addCreativeItems);
     }
 
-    private static void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
+    private static void addCreativeItems(final BuildCreativeModeTabContentsEvent event) {
         // The tabs are rebuilt for every connection, so on a server without Ice Skates neither
         // the tabs nor the search show its items (see ServerSupport).
-        if (!ServerSupport.serverHasIceSkates()) return;
+        if (!ServerSupport.serverHasIceSkates()) {
+            return;
+        }
         if (event.getTabKey().equals(CreativeModeTabs.COMBAT)) {
             event.accept(ModItems.iceSkates());
             event.accept(ModItems.rollerSkates());

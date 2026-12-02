@@ -5,42 +5,42 @@ import net.minecraft.gametest.framework.GameTestHelper;
 
 public class IceSkatesGameTest {
     @GameTest
-    public void skatesAndSwordsAreRegisteredWithDyeRecipes(GameTestHelper context) {
+    public void skatesAndSwordsAreRegisteredWithDyeRecipes(final GameTestHelper context) {
         IceSkatesGameTests.skatesAndSwordsAreRegisteredWithDyeRecipes(context);
     }
 
     @GameTest
-    public void skatingControlsAndFriction(GameTestHelper context) {
+    public void skatingControlsAndFriction(final GameTestHelper context) {
         IceSkatesGameTests.skatingControlsAndFriction(context);
     }
 
     @GameTest
-    public void skatersKeepSkatingPhysicsInTheAir(GameTestHelper context) {
+    public void skatersKeepSkatingPhysicsInTheAir(final GameTestHelper context) {
         IceSkatesGameTests.skatersKeepSkatingPhysicsInTheAir(context);
     }
 
     @GameTest
-    public void skatingYieldsToOtherMovementInTheAir(GameTestHelper context) {
+    public void skatingYieldsToOtherMovementInTheAir(final GameTestHelper context) {
         IceSkatesGameTests.skatingYieldsToOtherMovementInTheAir(context);
     }
 
     @GameTest
-    public void skatersFallAsVanillaDoes(GameTestHelper context) {
+    public void skatersFallAsVanillaDoes(final GameTestHelper context) {
         IceSkatesGameTests.skatersFallAsVanillaDoes(context);
     }
 
     @GameTest
-    public void exhaustionFollowsSkatingState(GameTestHelper context) {
+    public void exhaustionFollowsSkatingState(final GameTestHelper context) {
         IceSkatesGameTests.exhaustionFollowsSkatingState(context);
     }
 
     @GameTest
-    public void skatesCanBeDyedAndWashed(GameTestHelper context) {
+    public void skatesCanBeDyedAndWashed(final GameTestHelper context) {
         IceSkatesGameTests.skatesCanBeDyedAndWashed(context);
     }
 
     @GameTest
-    public void combatAdvancementsSeparateMeleeAndArrows(GameTestHelper context) {
+    public void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {
         IceSkatesGameTests.combatAdvancementsSeparateMeleeAndArrows(context);
     }
 }

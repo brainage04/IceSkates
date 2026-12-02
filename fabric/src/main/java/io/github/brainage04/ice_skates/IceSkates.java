@@ -18,13 +18,13 @@ public final class IceSkates implements ModInitializer {
     }
 
     private static Supplier<Item> registerItem(
-            String path, Function<Item.Properties, Item> factory) {
-        ResourceKey<Item> key =
+            final String path, final Function<Item.Properties, Item> factory) {
+        final ResourceKey<Item> key =
                 ResourceKey.create(
                         Registries.ITEM,
                         Identifier.fromNamespaceAndPath(IceSkatesCommon.MOD_ID, path));
-        Item.Properties properties = new Item.Properties().setId(key);
-        Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties));
+        final Item.Properties properties = new Item.Properties().setId(key);
+        final Item item = Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties));
         return () -> item;
     }
 }

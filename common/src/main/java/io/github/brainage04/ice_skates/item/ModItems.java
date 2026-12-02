@@ -6,6 +6,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.equipment.ArmorType;
 
 public final class ModItems {
+    private static final float SWORD_ATTACK_DAMAGE = 3.0F;
+    private static final float SWORD_ATTACK_SPEED = -2.4F;
+
     private static Supplier<Item> iceSkates;
     private static Supplier<Item> iceSkateBlades;
     private static Supplier<Item> rollerSkates;
@@ -16,8 +19,10 @@ public final class ModItems {
 
     private ModItems() {}
 
-    public static void initialize(ItemRegistrar registrar) {
-        if (iceSkates != null) return;
+    public static void initialize(final IItemRegistrar registrar) {
+        if (iceSkates != null) {
+            return;
+        }
         iceSkates =
                 registrar.register(
                         "ice_skates",
@@ -38,19 +43,29 @@ public final class ModItems {
                 registrar.register(
                         "ice_sword",
                         properties ->
-                                new Item(properties.sword(ModToolMaterials.ICE, 3.0F, -2.4F)));
+                                new Item(
+                                        properties.sword(
+                                                ModToolMaterials.ICE,
+                                                SWORD_ATTACK_DAMAGE,
+                                                SWORD_ATTACK_SPEED)));
         packedIceSword =
                 registrar.register(
                         "packed_ice_sword",
                         properties ->
                                 new Item(
                                         properties.sword(
-                                                ModToolMaterials.PACKED_ICE, 3.0F, -2.4F)));
+                                                ModToolMaterials.PACKED_ICE,
+                                                SWORD_ATTACK_DAMAGE,
+                                                SWORD_ATTACK_SPEED)));
         blueIceSword =
                 registrar.register(
                         "blue_ice_sword",
                         properties ->
-                                new Item(properties.sword(ModToolMaterials.BLUE_ICE, 3.0F, -2.4F)));
+                                new Item(
+                                        properties.sword(
+                                                ModToolMaterials.BLUE_ICE,
+                                                SWORD_ATTACK_DAMAGE,
+                                                SWORD_ATTACK_SPEED)));
     }
 
     public static Item iceSkates() {
@@ -81,7 +96,7 @@ public final class ModItems {
         return get(blueIceSword);
     }
 
-    private static Item get(Supplier<Item> item) {
+    private static Item get(final Supplier<Item> item) {
         return Objects.requireNonNull(item, "Items have not been registered").get();
     }
 }

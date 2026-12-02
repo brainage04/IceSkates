@@ -16,14 +16,14 @@ public final class IceSkatesNeoForge {
     private static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(IceSkatesCommon.MOD_ID);
 
-    public IceSkatesNeoForge(IEventBus modBus) {
+    public IceSkatesNeoForge(final IEventBus modBus) {
         ModItems.initialize(IceSkatesNeoForge::registerItem);
         ITEMS.register(modBus);
     }
 
     private static Supplier<Item> registerItem(
-            String path, Function<Item.Properties, Item> factory) {
-        ResourceKey<Item> key =
+            final String path, final Function<Item.Properties, Item> factory) {
+        final ResourceKey<Item> key =
                 ResourceKey.create(
                         Registries.ITEM,
                         Identifier.fromNamespaceAndPath(IceSkatesCommon.MOD_ID, path));

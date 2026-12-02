@@ -18,9 +18,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Hotbar.class)
 public abstract class HotbarMixin {
     @Inject(method = "load", at = @At("RETURN"), cancellable = true)
-    private void ice_skates$dropItemsTheServerLacks(
-            HolderLookup.Provider registries, CallbackInfoReturnable<List<ItemStack>> cir) {
-        if (ServerSupport.serverHasIceSkates()) return;
+    private void load$dropUnknownItems(
+            final HolderLookup.Provider registries,
+            final CallbackInfoReturnable<List<ItemStack>> cir) {
+        if (ServerSupport.serverHasIceSkates()) {
+            return;
+        }
         cir.setReturnValue(
                 cir.getReturnValue().stream()
                         .map(

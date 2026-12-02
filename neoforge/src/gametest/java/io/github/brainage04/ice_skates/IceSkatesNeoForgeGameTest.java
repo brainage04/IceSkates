@@ -15,7 +15,7 @@ public final class IceSkatesNeoForgeGameTest {
     private IceSkatesNeoForgeGameTest() {}
 
     @SubscribeEvent
-    public static void registerTestFunctions(RegisterEvent event) {
+    public static void registerTestFunctions(final RegisterEvent event) {
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
                 Identifier.fromNamespaceAndPath(

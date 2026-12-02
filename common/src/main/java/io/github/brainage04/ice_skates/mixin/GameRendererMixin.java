@@ -16,11 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Environment(EnvType.CLIENT)
 public abstract class GameRendererMixin {
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
-    private void ice_skates$bobView(
-            CameraRenderState cameraRenderState, PoseStack poseStack, CallbackInfo ci) {
-        Minecraft client = Minecraft.getInstance();
+    private void bobView$skipSkatingBob(
+            final CameraRenderState cameraRenderState,
+            final PoseStack poseStack,
+            final CallbackInfo ci) {
+        final Minecraft client = Minecraft.getInstance();
 
-        if (client.player == null) return;
+        if (client.player == null) {
+            return;
+        }
 
         if ((PlayerUtils.isWearingIceSkates(client.player)
                         || PlayerUtils.isWearingRollerSkates(client.player))

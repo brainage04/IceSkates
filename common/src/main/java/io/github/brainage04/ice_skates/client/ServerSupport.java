@@ -26,11 +26,13 @@ public final class ServerSupport {
 
     public static boolean serverHasIceSkates() {
         // Without a connection there is no server to send an item to.
-        if (Minecraft.getInstance().getConnection() == null) return true;
+        if (Minecraft.getInstance().getConnection() == null) {
+            return true;
+        }
         return BuiltInRegistries.ITEM.get(ModItemTags.ICE_TOOL_MATERIALS).isPresent();
     }
 
-    public static boolean isIceSkatesItem(ItemStack stack) {
+    public static boolean isIceSkatesItem(final ItemStack stack) {
         return !stack.isEmpty()
                 && BuiltInRegistries.ITEM
                         .getKey(stack.getItem())
@@ -38,7 +40,7 @@ public final class ServerSupport {
                         .equals(IceSkatesCommon.MOD_ID);
     }
 
-    public static boolean isUnknownToServer(ItemStack stack) {
+    public static boolean isUnknownToServer(final ItemStack stack) {
         return isIceSkatesItem(stack) && !serverHasIceSkates();
     }
 }

@@ -1,7 +1,7 @@
 package io.github.brainage04.ice_skates.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.brainage04.ice_skates.client.SkateRenderState;
+import io.github.brainage04.ice_skates.client.SkateRenderStateExtension;
 import io.github.brainage04.ice_skates.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -31,43 +31,57 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HumanoidArmorLayer.class)
 public abstract class HumanoidArmorLayerMixin<S extends HumanoidRenderState> {
+    @Unique private static final int ice_skates$LEG_HEIGHT = 12;
+    @Unique private static final int ice_skates$LEG_WIDTH = 4;
+    @Unique private static final int ice_skates$ITEM_ORIGIN_HEIGHT = 8;
+    @Unique private static final int ice_skates$BOOT_Z_OFFSET = -3;
+    @Unique private static final float ice_skates$TRIM_Y_OFFSET = 3.6F;
+    @Unique private static final float ice_skates$TRIM_WIDTH_SCALE = 1.255F;
+    @Unique private static final float ice_skates$TRIM_HEIGHT_SCALE = .7F;
+    @Unique private static final int ice_skates$TRIM_UV_Y = 16;
+    @Unique private static final int ice_skates$TRIM_TEXTURE_WIDTH = 64;
+    @Unique private static final int ice_skates$TRIM_TEXTURE_HEIGHT = 32;
+
     @Unique private static final ModelPart ice_skates$trimModel = ice_skates$createTrimModel();
 
     @Shadow
     protected abstract HumanoidModel<S> getArmorModel(S state, EquipmentSlot slot);
 
     @Inject(method = "renderArmorPiece", at = @At("HEAD"), cancellable = true)
-    private void ice_skates$renderBoots(
-            PoseStack poses,
-            SubmitNodeCollector collector,
-            ItemStack stack,
-            EquipmentSlot slot,
-            int light,
-            S state,
-            CallbackInfo ci) {
+    private void renderArmorPiece$renderSkates(
+            final PoseStack poses,
+            final SubmitNodeCollector collector,
+            final ItemStack stack,
+            final EquipmentSlot slot,
+            final int light,
+            final S state,
+            final CallbackInfo ci) {
         if (slot != EquipmentSlot.FEET
                 || (!stack.is(ModItems.iceSkates()) && !stack.is(ModItems.rollerSkates()))
                 || !HumanoidArmorLayer.shouldRender(stack, slot)) {
             return;
         }
 
-        SkateRenderState skateState = (SkateRenderState) state;
-        ItemStackRenderState boot = skateState.ice_skates$boot();
+        final SkateRenderStateExtension skateState = (SkateRenderStateExtension) state;
+        final ItemStackRenderState boot = skateState.ice_skates$boot();
         // NONE selects one unposed boot; every normal item context still displays the approved
         // pair.
         Minecraft.getInstance()
                 .getItemModelResolver()
                 .updateForTopItem(boot, stack, ItemDisplayContext.NONE, null, null, 0);
-        ArmorTrim trim = stack.get(DataComponents.TRIM);
-        PalettedTextureManager.Handle trimTexture =
+        final ArmorTrim trim = stack.get(DataComponents.TRIM);
+        final PalettedTextureManager.Handle trimTexture =
                 trim == null ? null : skateState.ice_skates$trimTexture(trim);
-        boolean decal = trim != null && trim.pattern().value().decal();
-        HumanoidModel<S> model = getArmorModel(state, slot);
+        final boolean decal = trim != null && trim.pattern().value().decal();
+        final HumanoidModel<S> model = this.getArmorModel(state, slot);
         model.setupAnim(state);
         poses.pushPose();
         model.root().translateAndRotate(poses);
-        float soleTop = stack.is(ModItems.rollerSkates()) ? 4.25F : 3.4F;
-        ice_skates$submitBoot(
+        final float soleTop =
+                stack.is(ModItems.rollerSkates())
+                        ? SkateRenderStateExtension.ROLLER_SKATE_SOLE_TOP
+                        : SkateRenderStateExtension.ICE_SKATE_SOLE_TOP;
+        this.ice_skates$submitBoot(
                 poses,
                 collector,
                 model.leftLeg,
@@ -77,7 +91,7 @@ public abstract class HumanoidArmorLayerMixin<S extends HumanoidRenderState> {
                 state.outlineColor,
                 trimTexture,
                 decal);
-        ice_skates$submitBoot(
+        this.ice_skates$submitBoot(
                 poses,
                 collector,
                 model.rightLeg,
@@ -93,25 +107,32 @@ public abstract class HumanoidArmorLayerMixin<S extends HumanoidRenderState> {
 
     @Unique
     private void ice_skates$submitBoot(
-            PoseStack poses,
-            SubmitNodeCollector collector,
-            ModelPart leg,
-            ItemStackRenderState boot,
-            float soleTop,
-            int light,
-            int outlineColor,
-            PalettedTextureManager.Handle trimTexture,
-            boolean decal) {
+            final PoseStack poses,
+            final SubmitNodeCollector collector,
+            final ModelPart leg,
+            final ItemStackRenderState boot,
+            final float soleTop,
+            final int light,
+            final int outlineColor,
+            final PalettedTextureManager.Handle trimTexture,
+            final boolean decal) {
         poses.pushPose();
         leg.translateAndRotate(poses);
         poses.pushPose();
-        poses.translate(0, (12 + soleTop - 8) / 16.0F, -3 / 16.0F);
+        poses.translate(
+                0,
+                (ice_skates$LEG_HEIGHT + soleTop - ice_skates$ITEM_ORIGIN_HEIGHT)
+                        / ModelPart.Vertex.SCALE_FACTOR,
+                ice_skates$BOOT_Z_OFFSET / ModelPart.Vertex.SCALE_FACTOR);
         poses.scale(-1, -1, 1);
         boot.submit(poses, collector, light, OverlayTexture.NO_OVERLAY, outlineColor);
         poses.popPose();
         if (trimTexture != null) {
-            poses.translate(0, 3.6F / 16, 0);
-            poses.scale(1.255F, .7F, 1.255F);
+            poses.translate(0, ice_skates$TRIM_Y_OFFSET / ModelPart.Vertex.SCALE_FACTOR, 0);
+            poses.scale(
+                    ice_skates$TRIM_WIDTH_SCALE,
+                    ice_skates$TRIM_HEIGHT_SCALE,
+                    ice_skates$TRIM_WIDTH_SCALE);
             collector.submitModelPart(
                     ice_skates$trimModel,
                     poses,
@@ -127,12 +148,22 @@ public abstract class HumanoidArmorLayerMixin<S extends HumanoidRenderState> {
 
     @Unique
     private static ModelPart ice_skates$createTrimModel() {
-        MeshDefinition mesh = new MeshDefinition();
+        final MeshDefinition mesh = new MeshDefinition();
         mesh.getRoot()
                 .addOrReplaceChild(
                         "trim",
-                        CubeListBuilder.create().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4),
+                        CubeListBuilder.create()
+                                .texOffs(0, ice_skates$TRIM_UV_Y)
+                                .addBox(
+                                        -ice_skates$LEG_WIDTH / 2,
+                                        0,
+                                        -ice_skates$LEG_WIDTH / 2,
+                                        ice_skates$LEG_WIDTH,
+                                        ice_skates$LEG_HEIGHT,
+                                        ice_skates$LEG_WIDTH),
                         PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 32).bakeRoot();
+        return LayerDefinition.create(
+                        mesh, ice_skates$TRIM_TEXTURE_WIDTH, ice_skates$TRIM_TEXTURE_HEIGHT)
+                .bakeRoot();
     }
 }

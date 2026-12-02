@@ -71,7 +71,7 @@ public final class IceSkatesGameTests {
 
     private IceSkatesGameTests() {}
 
-    public static void skatesAndSwordsAreRegisteredWithDyeRecipes(GameTestHelper context) {
+    public static void skatesAndSwordsAreRegisteredWithDyeRecipes(final GameTestHelper context) {
         requireItem(ModItems.iceSkates(), "ice skates");
         requireItem(ModItems.rollerSkates(), "roller skates");
         requireItem(ModItems.iceSword(), "ice sword");
@@ -80,21 +80,21 @@ public final class IceSkatesGameTests {
         verifyItemData(context, ModItems.iceSkates(), "ice_skates_dyed");
         verifyItemData(context, ModItems.rollerSkates(), "roller_skates_dyed");
 
-        ServerPlayer player = newPlayer(context, ModItems.iceSkates());
+        final ServerPlayer player = newPlayer(context, ModItems.iceSkates());
         verifyHungerBehavior(player);
         verifySkatingMovement(player);
         context.succeed();
     }
 
-    public static void skatingControlsAndFriction(GameTestHelper context) {
-        ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.CREATIVE);
+    public static void skatingControlsAndFriction(final GameTestHelper context) {
+        final ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.CREATIVE);
         context.runBeforeTestEnd(player::discard);
         player.setNoGravity(true);
         for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
             player.setItemSlot(EquipmentSlot.FEET, new ItemStack(skates));
             resetPlayer(context, player, Blocks.STONE);
             player.travel(new Vec3(0, 0, 1));
-            Vec3 forward = player.getDeltaMovement();
+            final Vec3 forward = player.getDeltaMovement();
             context.assertTrue(
                     forward.z > 0 && Math.abs(forward.x) < 0.00001, "Forward follows player yaw");
 
@@ -119,9 +119,9 @@ public final class IceSkatesGameTests {
             player.travel(new Vec3(0, 0, -1));
             context.assertTrue(player.getDeltaMovement().z < 0, "Backward input reverses movement");
 
-            double stone = coast(context, player, Blocks.STONE);
-            double ice = coast(context, player, Blocks.ICE);
-            double blueIce = coast(context, player, Blocks.BLUE_ICE);
+            final double stone = coast(context, player, Blocks.STONE);
+            final double ice = coast(context, player, Blocks.ICE);
+            final double blueIce = coast(context, player, Blocks.BLUE_ICE);
             if (skates == ModItems.iceSkates()) {
                 context.assertTrue(
                         stone < ice && ice < blueIce,
@@ -141,22 +141,22 @@ public final class IceSkatesGameTests {
      * acceleration. Each line of the log is one tick of the jump: the speed, whether the player
      * stood on the ground when the tick began, and the vertical speed.
      */
-    public static void skatersKeepSkatingPhysicsInTheAir(GameTestHelper context) {
-        ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
+    public static void skatersKeepSkatingPhysicsInTheAir(final GameTestHelper context) {
+        final ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
         context.runBeforeTestEnd(player::discard);
         for (Skate skate :
                 List.of(
                         new Skate(ModItems.iceSkates(), Blocks.BLUE_ICE),
                         new Skate(ModItems.rollerSkates(), Blocks.STONE))) {
             player.setItemSlot(EquipmentSlot.FEET, new ItemStack(skate.item()));
-            float friction =
+            final float friction =
                     skate.item() == ModItems.iceSkates()
                             ? skate.surface().getFriction()
                             : PlayerUtils.ROLLER_SKATE_FRICTION;
 
-            List<Tick> coast = jump(context, player, skate, Vec3.ZERO, MAX_JUMP_TICKS);
+            final List<Tick> coast = jump(context, player, skate, Vec3.ZERO, MAX_JUMP_TICKS);
             logJump(skate, "coast", coast);
-            List<Tick> airborne = airborneTicks(coast);
+            final List<Tick> airborne = airborneTicks(coast);
             context.assertTrue(
                     airborne.size() >= MIN_AIRBORNE_TICKS,
                     skate.name() + " jump must give " + MIN_AIRBORNE_TICKS + " airborne ticks");
@@ -172,7 +172,7 @@ public final class IceSkatesGameTests {
                                 + tick.speed());
             }
 
-            List<Tick> thrust = jump(context, player, skate, new Vec3(0, 0, 1), THRUST_TICKS);
+            final List<Tick> thrust = jump(context, player, skate, new Vec3(0, 0, 1), THRUST_TICKS);
             logJump(skate, "thrust", thrust);
             for (Tick tick : airborneTicks(thrust)) {
                 context.assertTrue(
@@ -191,7 +191,7 @@ public final class IceSkatesGameTests {
             Tick previous = null;
             for (Tick tick : coast) {
                 if (previous != null && !tick.onGroundBefore() && !tick.onGroundAfter()) {
-                    double gravity = player.getGravity();
+                    final double gravity = player.getGravity();
                     context.assertTrue(
                             Math.abs(
                                             tick.vertical()
@@ -211,9 +211,9 @@ public final class IceSkatesGameTests {
      * something else takes over the movement in the air: creative flight, gliding, a ladder,
      * levitation and a mount.
      */
-    public static void skatingYieldsToOtherMovementInTheAir(GameTestHelper context) {
+    public static void skatingYieldsToOtherMovementInTheAir(final GameTestHelper context) {
         record Takeover(String name, Consumer<Player> apply) {}
-        List<Takeover> takeovers =
+        final List<Takeover> takeovers =
                 List.of(
                         new Takeover(
                                 "Creative flight", player -> player.getAbilities().flying = true),
@@ -229,19 +229,21 @@ public final class IceSkatesGameTests {
                         new Takeover(
                                 "A mount",
                                 player -> {
-                                    Entity pig =
+                                    final Entity pig =
                                             context.spawn(
                                                     EntityTypes.PIG,
                                                     new BlockPos(
                                                             AIR_CELL.getX(), 1, AIR_CELL.getZ()));
                                     player.startRiding(pig, true, false);
                                 }));
-        List<String> differing = new ArrayList<>();
+        final List<String> differing = new ArrayList<>();
         for (Takeover takeover : takeovers) {
-            Vec3 skating = airTravel(context, ModItems.iceSkates(), takeover.apply());
-            Vec3 boots = airTravel(context, Items.IRON_BOOTS, takeover.apply());
+            final Vec3 skating = airTravel(context, ModItems.iceSkates(), takeover.apply());
+            final Vec3 boots = airTravel(context, Items.IRON_BOOTS, takeover.apply());
             LOGGER.info("IceSkatesAir {} skates {} boots {}", takeover.name(), skating, boots);
-            if (skating.distanceTo(boots) >= SPEED_TOLERANCE) differing.add(takeover.name());
+            if (skating.distanceTo(boots) >= SPEED_TOLERANCE) {
+                differing.add(takeover.name());
+            }
             context.setBlock(AIR_CELL, Blocks.AIR);
         }
         context.assertTrue(
@@ -255,7 +257,7 @@ public final class IceSkatesGameTests {
      * applies gravity and the vertical air drag after, so a jump keeps its height and its landing
      * tick. Each entry is the player's height and vertical speed after one tick in the air.
      */
-    public static void skatersFallAsVanillaDoes(GameTestHelper context) {
+    public static void skatersFallAsVanillaDoes(final GameTestHelper context) {
         assertFallMatchesBoots(context, "open air", player -> {});
         context.setBlock(CEILING_CELL, Blocks.STONE);
         assertFallMatchesBoots(
@@ -269,9 +271,9 @@ public final class IceSkatesGameTests {
     }
 
     private static void assertFallMatchesBoots(
-            GameTestHelper context, String name, Consumer<Player> setup) {
-        List<Vec3> skating = fall(context, ModItems.iceSkates(), setup);
-        List<Vec3> boots = fall(context, Items.IRON_BOOTS, setup);
+            final GameTestHelper context, final String name, final Consumer<Player> setup) {
+        final List<Vec3> skating = fall(context, ModItems.iceSkates(), setup);
+        final List<Vec3> boots = fall(context, Items.IRON_BOOTS, setup);
         LOGGER.info("IceSkatesAir fall {} skates {} boots {}", name, skating, boots);
         for (int i = 0; i < skating.size(); i++) {
             context.assertTrue(
@@ -280,11 +282,12 @@ public final class IceSkatesGameTests {
         }
     }
 
-    private static List<Vec3> fall(GameTestHelper context, Item boots, Consumer<Player> setup) {
-        Player player = playerInAir(context, boots);
+    private static List<Vec3> fall(
+            final GameTestHelper context, final Item boots, final Consumer<Player> setup) {
+        final Player player = playerInAir(context, boots);
         setup.accept(player);
         player.setDeltaMovement(new Vec3(0, FALL_START_SPEED, TAKE_OFF_SPEED));
-        List<Vec3> ticks = new ArrayList<>();
+        final List<Vec3> ticks = new ArrayList<>();
         for (int i = 0; i < FALL_TICKS; i++) {
             player.travel(Vec3.ZERO);
             ticks.add(new Vec3(player.getY(), player.getDeltaMovement().y, 0));
@@ -296,16 +299,17 @@ public final class IceSkatesGameTests {
      * One tick in the air after one skating tick on blue ice, with the takeover applied, in the
      * given boots.
      */
-    private static Vec3 airTravel(GameTestHelper context, Item boots, Consumer<Player> takeover) {
-        Player player = playerInAir(context, boots);
+    private static Vec3 airTravel(
+            final GameTestHelper context, final Item boots, final Consumer<Player> takeover) {
+        final Player player = playerInAir(context, boots);
         takeover.accept(player);
         player.travel(Vec3.ZERO);
         return player.getDeltaMovement();
     }
 
     /** A player in the given boots who skated one tick on blue ice and is now above it. */
-    private static Player playerInAir(GameTestHelper context, Item boots) {
-        Player player = context.makeMockPlayer(GameType.SURVIVAL);
+    private static Player playerInAir(final GameTestHelper context, final Item boots) {
+        final Player player = context.makeMockPlayer(GameType.SURVIVAL);
         player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
         resetPlayer(context, player, Blocks.BLUE_ICE);
         player.setDeltaMovement(new Vec3(0, 0, TAKE_OFF_SPEED));
@@ -319,7 +323,7 @@ public final class IceSkatesGameTests {
 
     private record Skate(Item item, Block surface) {
         String name() {
-            return item == ModItems.iceSkates() ? "Ice skates" : "Roller skates";
+            return this.item == ModItems.iceSkates() ? "Ice skates" : "Roller skates";
         }
     }
 
@@ -331,16 +335,20 @@ public final class IceSkatesGameTests {
             double vertical) {}
 
     private static List<Tick> jump(
-            GameTestHelper context, ServerPlayer player, Skate skate, Vec3 input, int maxTicks) {
+            final GameTestHelper context,
+            final ServerPlayer player,
+            final Skate skate,
+            final Vec3 input,
+            final int maxTicks) {
         resetPlayer(context, player, skate.surface());
         player.setDeltaMovement(new Vec3(0, 0, TAKE_OFF_SPEED));
         player.jumpFromGround();
-        List<Tick> ticks = new ArrayList<>();
+        final List<Tick> ticks = new ArrayList<>();
         for (int i = 0; i < maxTicks; i++) {
-            boolean onGround = player.onGround();
-            double before = player.getDeltaMovement().horizontalDistance();
+            final boolean onGround = player.onGround();
+            final double before = player.getDeltaMovement().horizontalDistance();
             player.travel(input);
-            Vec3 after = player.getDeltaMovement();
+            final Vec3 after = player.getDeltaMovement();
             ticks.add(
                     new Tick(
                             onGround,
@@ -348,18 +356,20 @@ public final class IceSkatesGameTests {
                             before,
                             after.horizontalDistance(),
                             after.y));
-            if (player.onGround() && i > 0) break;
+            if (player.onGround() && i > 0) {
+                break;
+            }
         }
         return ticks;
     }
 
-    private static List<Tick> airborneTicks(List<Tick> ticks) {
+    private static List<Tick> airborneTicks(final List<Tick> ticks) {
         return ticks.stream().filter(tick -> !tick.onGroundBefore()).toList();
     }
 
-    private static void logJump(Skate skate, String label, List<Tick> ticks) {
+    private static void logJump(final Skate skate, final String label, final List<Tick> ticks) {
         for (int i = 0; i < ticks.size(); i++) {
-            Tick tick = ticks.get(i);
+            final Tick tick = ticks.get(i);
             LOGGER.info(
                     "IceSkatesAir {} {} tick {}: onGround={} speed {} -> {} ({}x) vertical {}",
                     skate.name(),
@@ -373,20 +383,20 @@ public final class IceSkatesGameTests {
         }
     }
 
-    public static void exhaustionFollowsSkatingState(GameTestHelper context) {
+    public static void exhaustionFollowsSkatingState(final GameTestHelper context) {
         for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
-            ServerPlayer skating = newPlayer(context, skates);
+            final ServerPlayer skating = newPlayer(context, skates);
             verifyHungerBehavior(skating);
 
-            ServerPlayer airborne = newPlayer(context, skates);
+            final ServerPlayer airborne = newPlayer(context, skates);
             airborne.setOnGround(false);
             verifyNormalExhaustion(context, airborne, "Airborne skates");
 
-            ServerPlayer powderSnow = newPlayer(context, skates);
+            final ServerPlayer powderSnow = newPlayer(context, skates);
             powderSnow.setIsInPowderSnow(true);
             verifyNormalExhaustion(context, powderSnow, "Powder snow");
 
-            ServerPlayer swimming = newPlayer(context, skates);
+            final ServerPlayer swimming = newPlayer(context, skates);
             resetPlayer(context, swimming, Blocks.STONE);
             context.setBlock(new BlockPos(2, 2, 2), Blocks.WATER);
             swimming.baseTick();
@@ -399,14 +409,14 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
-    public static void skatesCanBeDyedAndWashed(GameTestHelper context) {
-        ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.CREATIVE);
+    public static void skatesCanBeDyedAndWashed(final GameTestHelper context) {
+        final ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.CREATIVE);
         context.runBeforeTestEnd(player::discard);
         for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
-            ItemStack undyed = new ItemStack(skates);
-            CraftingInput input =
+            final ItemStack undyed = new ItemStack(skates);
+            final CraftingInput input =
                     CraftingInput.of(2, 1, List.of(undyed, new ItemStack(Items.DYE.red())));
-            ItemStack dyed =
+            final ItemStack dyed =
                     context.getLevel()
                             .getServer()
                             .getRecipeManager()
@@ -421,7 +431,7 @@ public final class IceSkatesGameTests {
                     undyed.has(DataComponents.DYED_COLOR),
                     "Dye crafting must not mutate its input");
             player.setItemInHand(InteractionHand.MAIN_HAND, dyed);
-            BlockPos cauldron = new BlockPos(1, 1, 1);
+            final BlockPos cauldron = new BlockPos(1, 1, 1);
             context.setBlock(cauldron, Blocks.WATER_CAULDRON);
             context.useBlock(cauldron, player);
             context.assertFalse(
@@ -431,12 +441,12 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
-    public static void combatAdvancementsSeparateMeleeAndArrows(GameTestHelper context) {
-        var target = context.spawn(EntityTypes.PIG, new BlockPos(1, 2, 1));
-        var arrow = context.spawn(EntityTypes.ARROW, new BlockPos(1, 3, 1));
+    public static void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {
+        final var target = context.spawn(EntityTypes.PIG, new BlockPos(1, 2, 1));
+        final var arrow = context.spawn(EntityTypes.ARROW, new BlockPos(1, 3, 1));
         context.runBeforeTestEnd(target::discard);
         context.runBeforeTestEnd(arrow::discard);
-        List<String> paths =
+        final List<String> paths =
                 List.of(
                         "skate_and_run",
                         "skate_and_run_2",
@@ -445,33 +455,34 @@ public final class IceSkatesGameTests {
         for (Item boots :
                 List.of(ModItems.iceSkates(), ModItems.rollerSkates(), Items.IRON_BOOTS)) {
             for (boolean projectile : List.of(false, true)) {
-                ServerPlayer player = newPlayer(context, boots);
+                final ServerPlayer player = newPlayer(context, boots);
                 for (String path : paths) {
-                    var advancement =
+                    final var advancement =
                             context.getLevel()
                                     .getServer()
                                     .getAdvancements()
                                     .get(IceSkatesCommon.id(path));
-                    if (advancement == null)
+                    if (advancement == null) {
                         throw new AssertionError("Missing advancement " + path);
+                    }
                     for (String criterion : advancement.value().criteria().keySet()) {
                         player.getAdvancements().revoke(advancement, criterion);
                     }
                 }
-                var source =
+                final var source =
                         projectile
                                 ? player.damageSources().arrow(arrow, player)
                                 : player.damageSources().playerAttack(player);
                 CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(player, target, source, 4, 4, false);
                 CriteriaTriggers.PLAYER_KILLED_ENTITY.trigger(player, target, source);
-                boolean wearingSkates = boots != Items.IRON_BOOTS;
+                final boolean wearingSkates = boots != Items.IRON_BOOTS;
                 for (String path : paths) {
-                    var advancement =
+                    final var advancement =
                             context.getLevel()
                                     .getServer()
                                     .getAdvancements()
                                     .get(IceSkatesCommon.id(path));
-                    boolean expected =
+                    final boolean expected =
                             wearingSkates && projectile == path.startsWith("skate_by_shooting");
                     context.assertTrue(
                             player.getAdvancements().getOrStartProgress(advancement).isDone()
@@ -487,8 +498,8 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
-    private static ServerPlayer newPlayer(GameTestHelper context, Item boots) {
-        ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
+    private static ServerPlayer newPlayer(final GameTestHelper context, final Item boots) {
+        final ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
         context.runBeforeTestEnd(player::discard);
         player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
         player.setOnGround(true);
@@ -496,7 +507,7 @@ public final class IceSkatesGameTests {
     }
 
     private static void verifyNormalExhaustion(
-            GameTestHelper context, ServerPlayer player, String state) {
+            final GameTestHelper context, final ServerPlayer player, final String state) {
         context.assertFalse(PlayerUtils.canSkate(player), state + " must disengage skating");
         player.getFoodData().setFoodLevel(20);
         player.getFoodData().setSaturation(0);
@@ -507,7 +518,8 @@ public final class IceSkatesGameTests {
                 state + " must retain normal exhaustion");
     }
 
-    private static void resetPlayer(GameTestHelper context, Player player, Block surface) {
+    private static void resetPlayer(
+            final GameTestHelper context, final Player player, final Block surface) {
         for (int x = 1; x <= 3; x++) {
             for (int z = 1; z <= 3; z++) {
                 context.setBlock(new BlockPos(x, 1, z), surface);
@@ -521,55 +533,64 @@ public final class IceSkatesGameTests {
         player.setDeltaMovement(Vec3.ZERO);
     }
 
-    private static double coast(GameTestHelper context, ServerPlayer player, Block surface) {
+    private static double coast(
+            final GameTestHelper context, final ServerPlayer player, final Block surface) {
         resetPlayer(context, player, surface);
         player.setDeltaMovement(new Vec3(0.2, 0, 0));
         player.travel(Vec3.ZERO);
         return player.getDeltaMovement().x;
     }
 
-    private static void requireItem(Item item, String name) {
-        if (item == null) throw new AssertionError("Missing " + name);
+    private static void requireItem(final Item item, final String name) {
+        if (item == null) {
+            throw new AssertionError("Missing " + name);
+        }
     }
 
-    private static void verifyItemData(GameTestHelper context, Item item, String path) {
-        ItemStack stack = new ItemStack(item);
+    private static void verifyItemData(
+            final GameTestHelper context, final Item item, final String path) {
+        final ItemStack stack = new ItemStack(item);
         if (!stack.is(ItemTags.FOOT_ARMOR)
                 || !stack.is(ItemTags.TRIMMABLE_ARMOR)
                 || !stack.is(ItemTags.CAULDRON_CAN_REMOVE_DYE)) {
             throw new AssertionError(item + " is missing required armor tags");
         }
-        boolean loaded =
+        final boolean loaded =
                 context.getLevel().getServer().getRecipeManager().getRecipes().stream()
                         .anyMatch(
                                 recipe ->
                                         recipe.id().identifier().equals(IceSkatesCommon.id(path)));
-        if (!loaded) throw new AssertionError("Missing dye recipe " + path);
+        if (!loaded) {
+            throw new AssertionError("Missing dye recipe " + path);
+        }
     }
 
-    private static void verifyHungerBehavior(ServerPlayer player) {
-        FoodData foodData = player.getFoodData();
+    private static void verifyHungerBehavior(final ServerPlayer player) {
+        final FoodData foodData = player.getFoodData();
         foodData.setFoodLevel(20);
         foodData.setSaturation(0.0F);
         player.causeFoodExhaustion(5.0F);
         foodData.tick(player);
-        if (foodData.getFoodLevel() != 20)
+        if (foodData.getFoodLevel() != 20) {
             throw new AssertionError("Skating added food exhaustion");
+        }
         foodData.addExhaustion(5.0F);
         foodData.tick(player);
-        if (foodData.getFoodLevel() != 19)
+        if (foodData.getFoodLevel() != 19) {
             throw new AssertionError(
                     "Skates stopped existing food exhaustion from being processed");
+        }
         foodData.setFoodLevel(20);
         foodData.setSaturation(5.0F);
     }
 
-    private static void verifySkatingMovement(ServerPlayer player) {
-        double startingZ = player.getZ();
+    private static void verifySkatingMovement(final ServerPlayer player) {
+        final double startingZ = player.getZ();
         player.setDeltaMovement(Vec3.ZERO);
         player.travel(new Vec3(0.0D, 0.0D, 1.0D));
-        if (player.getZ() <= startingZ)
+        if (player.getZ() <= startingZ) {
             throw new AssertionError("Skates did not move the player forward");
+        }
         player.setDeltaMovement(Vec3.ZERO);
     }
 }

@@ -119,14 +119,14 @@ public final class IceSkatesShowcase {
     private static final int LOAD_TIMEOUT_TICKS = 2400;
     private static final int RUN_TIMEOUT_TICKS = 900;
 
-    private enum Skates {
+    private enum EnumSkates {
         ICE("ice_skates", "Ice skates"),
         ROLLER("roller_skates", "Roller skates");
 
         private final String id;
         private final String title;
 
-        Skates(String id, String title) {
+        EnumSkates(final String id, final String title) {
             this.id = id;
             this.title = title;
         }
@@ -142,17 +142,17 @@ public final class IceSkatesShowcase {
     private IceSkatesShowcase() {}
 
     public static Properties serverProperties() {
-        Properties serverProperties = ClientGameTestServers.flatServerProperties();
+        final Properties serverProperties = ClientGameTestServers.flatServerProperties();
         serverProperties.setProperty("view-distance", Integer.toString(RENDER_DISTANCE));
         return serverProperties;
     }
 
     /** Builds the pad and the runway and stops the clock at noon, before the client joins. */
-    public static void buildStage(TestDedicatedServerContext server) {
+    public static void buildStage(final TestDedicatedServerContext server) {
         server.runOnServer(
                 minecraftServer -> {
                     buildGround(minecraftServer.overworld());
-                    CommandSourceStack source =
+                    final CommandSourceStack source =
                             minecraftServer
                                     .createCommandSourceStack()
                                     .withPermission(PermissionSet.ALL_PERMISSIONS)
@@ -168,12 +168,14 @@ public final class IceSkatesShowcase {
      * Puts the player on the pad, wearing and holding ice skates with a copper coast trim, in the
      * ring of dropped ones, and waits until the client has all of it and the chunks around it.
      */
-    public static void setUp(ClientGameTestContext context, TestDedicatedServerContext server) {
+    public static void setUp(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
         server.runOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = minecraftServer.getPlayerList().getPlayers().getFirst();
+                    final ServerPlayer player =
+                            minecraftServer.getPlayerList().getPlayers().getFirst();
                     player.getAttribute(Attributes.CAMERA_DISTANCE).setBaseValue(CAMERA_DISTANCE);
-                    useSkates(player, Skates.ICE);
+                    useSkates(player, EnumSkates.ICE);
                     standOnPad(player);
                 });
         context.runOnClient(
@@ -193,7 +195,7 @@ public final class IceSkatesShowcase {
                             .setBaseValue(CAMERA_DISTANCE);
                 });
         waitForChunkWindow(context);
-        waitForSkatesOnClient(context, Skates.ICE);
+        waitForSkatesOnClient(context, EnumSkates.ICE);
         context.waitTicks(20);
     }
 
@@ -202,14 +204,14 @@ public final class IceSkatesShowcase {
      * came to rest.
      */
     public static List<RunwayEnd> film(
-            ClientGameTestContext context, TestDedicatedServerContext server) {
-        assertRing(server, Skates.ICE);
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        assertRing(server, EnumSkates.ICE);
         ClientGameTestWaits.waitForRenderSettled(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
-        prepareView(context, Skates.ICE, CameraType.FIRST_PERSON);
+        prepareView(context, EnumSkates.ICE, CameraType.FIRST_PERSON);
         context.waitTicks(CAPTION_LEAD_TICKS);
 
-        for (Skates skates : Skates.values()) {
-            if (skates != Skates.ICE) {
+        for (EnumSkates skates : EnumSkates.values()) {
+            if (skates != EnumSkates.ICE) {
                 server.runOnServer(
                         minecraftServer ->
                                 useSkates(
@@ -225,8 +227,8 @@ public final class IceSkatesShowcase {
             assertRing(server, skates);
         }
 
-        List<RunwayEnd> runs = new ArrayList<>();
-        for (Skates skates : Skates.values()) {
+        final List<RunwayEnd> runs = new ArrayList<>();
+        for (EnumSkates skates : EnumSkates.values()) {
             runs.add(run(context, server, skates));
         }
 
@@ -234,7 +236,7 @@ public final class IceSkatesShowcase {
         return runs;
     }
 
-    private static String viewId(Skates skates, CameraType view) {
+    private static String viewId(final EnumSkates skates, final CameraType view) {
         return skates.id
                 + switch (view) {
                     case FIRST_PERSON -> ".first_person";
@@ -243,16 +245,17 @@ public final class IceSkatesShowcase {
                 };
     }
 
-    private static void prepareView(ClientGameTestContext context, Skates skates, CameraType view) {
-        String id = viewId(skates, view);
-        String title =
+    private static void prepareView(
+            final ClientGameTestContext context, final EnumSkates skates, final CameraType view) {
+        final String id = viewId(skates, view);
+        final String title =
                 skates.title
                         + switch (view) {
                             case FIRST_PERSON -> ", first person";
                             case THIRD_PERSON_BACK -> ", third person back";
                             case THIRD_PERSON_FRONT -> ", third person front";
                         };
-        String subtitle =
+        final String subtitle =
                 switch (view) {
                     case FIRST_PERSON -> "Worn, held by the cuffs and dropped";
                     case THIRD_PERSON_BACK -> "Camera behind the player (F5 once)";
@@ -278,8 +281,9 @@ public final class IceSkatesShowcase {
      * between two stages, which the delivered video leaves out, because the caption can reach the
      * screen a frame after the new camera does.
      */
-    private static void view(ClientGameTestContext context, Skates skates, CameraType view) {
-        String id = viewId(skates, view);
+    private static void view(
+            final ClientGameTestContext context, final EnumSkates skates, final CameraType view) {
+        final String id = viewId(skates, view);
         if (view != CameraType.FIRST_PERSON) {
             prepareView(context, skates, view);
             for (int tick = 0; tick < CAPTION_LEAD_TICKS; tick++) {
@@ -303,8 +307,9 @@ public final class IceSkatesShowcase {
         ClientGameTestStages.endStage(context, id, HOLD_AFTER_END_TICKS);
     }
 
-    private static void holdStill(ClientGameTestContext context, CameraType view, long millis) {
-        long end = System.currentTimeMillis() + millis;
+    private static void holdStill(
+            final ClientGameTestContext context, final CameraType view, final long millis) {
+        final long end = System.currentTimeMillis() + millis;
         while (System.currentTimeMillis() < end) {
             context.runOnClient(client -> turnBody(client, view));
             context.waitTick();
@@ -313,25 +318,28 @@ public final class IceSkatesShowcase {
 
     /**
      * Skates straight north along the runway from the first ice block, filmed from behind, and ends
-     * the stage about two seconds after the skater reaches the stone; the caption names the surface
+     * the stage about two seconds after the skater reaches the stone. The caption names the surface
      * under the skater. Forward stays held until the stage ends, and the skater comes to rest off
      * camera.
      */
     private static RunwayEnd run(
-            ClientGameTestContext context, TestDedicatedServerContext server, Skates skates) {
-        String id = skates.id + ".runway";
-        String title = skates.title + " on the runway";
-        String iceSubtitle =
-                skates == Skates.ICE
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final EnumSkates skates) {
+        final String id = skates.id + ".runway";
+        final String title = skates.title + " on the runway";
+        final String iceSubtitle =
+                skates == EnumSkates.ICE
                         ? "32 blocks of ice: long, fast glide"
                         : "32 blocks of ice: wheels roll at their own pace";
-        String stoneSubtitle =
-                skates == Skates.ICE
+        final String stoneSubtitle =
+                skates == EnumSkates.ICE
                         ? "32 blocks of stone: blades grip, slow going"
                         : "32 blocks of stone: wheels keep gliding";
         server.runOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = minecraftServer.getPlayerList().getPlayers().getFirst();
+                    final ServerPlayer player =
+                            minecraftServer.getPlayerList().getPlayers().getFirst();
                     useSkates(player, skates);
                     player.teleportTo(RUN_START.x, RUN_START.y, RUN_START.z);
                     player.setDeltaMovement(Vec3.ZERO);
@@ -357,7 +365,7 @@ public final class IceSkatesShowcase {
         ClientGameTestStages.markStage(id);
         context.waitTicks(REST_TICKS / 2);
 
-        TestInput input = context.getInput();
+        final TestInput input = context.getInput();
         input.holdKey(options -> options.keyUp);
         boolean onStone = false;
         for (int tick = 0; tick < RUN_TIMEOUT_TICKS && !onStone; tick++) {
@@ -374,7 +382,7 @@ public final class IceSkatesShowcase {
         }
         // Timed by the clock, as the film is, not by ticks, which run slower than twenty a second
         // under load.
-        long stoneEnd = System.currentTimeMillis() + ON_STONE_MILLIS - CUT_TRAIL_MILLIS;
+        final long stoneEnd = System.currentTimeMillis() + ON_STONE_MILLIS - CUT_TRAIL_MILLIS;
         while (System.currentTimeMillis() < stoneEnd) {
             context.waitTick();
         }
@@ -385,15 +393,16 @@ public final class IceSkatesShowcase {
         context.waitTicks(HOLD_AFTER_END_TICKS);
         int still = 0;
         for (int tick = 0; tick < RUN_TIMEOUT_TICKS && still < REST_TICKS; tick++) {
-            Vec3 motion = context.computeOnClient(client -> client.player.getDeltaMovement());
+            final Vec3 motion = context.computeOnClient(client -> client.player.getDeltaMovement());
             still = Math.abs(motion.z) < 0.001D ? still + 1 : 0;
             context.waitTick();
         }
 
         return server.computeOnServer(
                 minecraftServer -> {
-                    ServerPlayer player = minecraftServer.getPlayerList().getPlayers().getFirst();
-                    boolean endsOnStone =
+                    final ServerPlayer player =
+                            minecraftServer.getPlayerList().getPlayers().getFirst();
+                    final boolean endsOnStone =
                             player.level()
                                     .getBlockState(
                                             BlockPos.containing(
@@ -406,9 +415,9 @@ public final class IceSkatesShowcase {
     }
 
     private static List<Vec3> ringPositions() {
-        List<Vec3> positions = new ArrayList<>();
+        final List<Vec3> positions = new ArrayList<>();
         for (int index = 0; index < RING_SIZE; index++) {
-            double angle = index * 2.0D * Math.PI / RING_SIZE;
+            final double angle = index * 2.0D * Math.PI / RING_SIZE;
             positions.add(
                     new Vec3(
                             PAD_CENTRE.x + RING_RADIUS * Math.sin(angle),
@@ -422,9 +431,9 @@ public final class IceSkatesShowcase {
         return new AABB(PAD_MIN_X, FLOOR_Y, PAD_MIN_Z, PAD_MAX_X + 1, FLOOR_Y + 4, PAD_MAX_Z + 1);
     }
 
-    private static ItemStack stackOf(ServerLevel level, Skates skates) {
-        ItemStack stack = new ItemStack(skates.item());
-        if (skates == Skates.ICE) {
+    private static ItemStack stackOf(final ServerLevel level, final EnumSkates skates) {
+        final ItemStack stack = new ItemStack(skates.item());
+        if (skates == EnumSkates.ICE) {
             stack.set(
                     DataComponents.TRIM,
                     new ArmorTrim(
@@ -438,18 +447,18 @@ public final class IceSkatesShowcase {
         return stack;
     }
 
-    private static void useSkates(ServerPlayer player, Skates skates) {
-        ServerLevel level = player.level();
-        ItemStack stack = stackOf(level, skates);
+    private static void useSkates(final ServerPlayer player, final EnumSkates skates) {
+        final ServerLevel level = player.level();
+        final ItemStack stack = stackOf(level, skates);
         player.getInventory().clearContent();
         player.getInventory().setItem(0, stack.copy());
         player.getInventory().setSelectedSlot(0);
         player.setItemSlot(EquipmentSlot.FEET, stack.copy());
 
-        List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, padBox());
+        final List<ItemEntity> dropped = level.getEntitiesOfClass(ItemEntity.class, padBox());
         if (dropped.isEmpty()) {
             for (Vec3 position : ringPositions()) {
-                ItemEntity entity =
+                final ItemEntity entity =
                         new ItemEntity(level, position.x, position.y, position.z, stack.copy());
                 // A fresh item entity gets a random push.
                 entity.setDeltaMovement(Vec3.ZERO);
@@ -462,7 +471,7 @@ public final class IceSkatesShowcase {
         }
     }
 
-    private static void standOnPad(ServerPlayer player) {
+    private static void standOnPad(final ServerPlayer player) {
         player.teleportTo(PAD_CENTRE.x, PAD_CENTRE.y, PAD_CENTRE.z);
         player.setDeltaMovement(Vec3.ZERO);
         player.setYRot(NORTH);
@@ -473,8 +482,9 @@ public final class IceSkatesShowcase {
     /**
      * The shot shows eight dropped skates of the current type in a ring; fails when it would not.
      */
-    private static void assertRing(TestDedicatedServerContext server, Skates skates) {
-        List<ItemEntity> dropped =
+    private static void assertRing(
+            final TestDedicatedServerContext server, final EnumSkates skates) {
+        final List<ItemEntity> dropped =
                 server.computeOnServer(
                         minecraftServer ->
                                 minecraftServer
@@ -485,7 +495,7 @@ public final class IceSkatesShowcase {
                     "Expected " + RING_SIZE + " dropped skates, found " + dropped.size());
         }
         for (Vec3 expected : ringPositions()) {
-            boolean found =
+            final boolean found =
                     dropped.stream()
                             .anyMatch(
                                     entity ->
@@ -501,15 +511,16 @@ public final class IceSkatesShowcase {
         }
     }
 
-    private static void waitForSkatesOnClient(ClientGameTestContext context, Skates skates) {
+    private static void waitForSkatesOnClient(
+            final ClientGameTestContext context, final EnumSkates skates) {
         context.waitFor(
                 client -> {
-                    Player player = client.player;
+                    final Player player = client.player;
                     if (!player.getItemBySlot(EquipmentSlot.FEET).is(skates.item())
                             || !player.getMainHandItem().is(skates.item())) {
                         return false;
                     }
-                    List<ItemEntity> dropped =
+                    final List<ItemEntity> dropped =
                             client.level.getEntitiesOfClass(ItemEntity.class, padBox());
                     return dropped.size() == RING_SIZE
                             && dropped.stream()
@@ -518,12 +529,12 @@ public final class IceSkatesShowcase {
                 LOAD_TIMEOUT_TICKS);
     }
 
-    private static void waitForChunkWindow(ClientGameTestContext context) {
+    private static void waitForChunkWindow(final ClientGameTestContext context) {
         // The server sends chunks in a circle, and the ring at its edge may still be on its way.
         ClientGameTestWaits.waitForChunkWindow(context, RENDER_DISTANCE - 2, LOAD_TIMEOUT_TICKS);
     }
 
-    private static void turnBody(Minecraft client, CameraType view) {
+    private static void turnBody(final Minecraft client, final CameraType view) {
         client.player.setYRot(NORTH);
         client.player.setYBodyRot(
                 view == CameraType.THIRD_PERSON_BACK ? NORTH + BODY_OFFSET : NORTH);
@@ -531,8 +542,8 @@ public final class IceSkatesShowcase {
         client.player.setYHeadRot(NORTH);
     }
 
-    private static void buildGround(ServerLevel level) {
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+    private static void buildGround(final ServerLevel level) {
+        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         for (int z = RUNWAY_END_Z; z <= RUNWAY_START_Z; z++) {
             for (int x = RUNWAY_MIN_X; x <= RUNWAY_MAX_X; x++) {
                 platformColumn(
@@ -547,7 +558,11 @@ public final class IceSkatesShowcase {
     }
 
     private static void platformColumn(
-            ServerLevel level, BlockPos.MutableBlockPos cursor, int x, int z, Block top) {
+            final ServerLevel level,
+            final BlockPos.MutableBlockPos cursor,
+            final int x,
+            final int z,
+            final Block top) {
         level.setBlock(cursor.set(x, FLOOR_Y, z), top.defaultBlockState(), Block.UPDATE_CLIENTS);
         for (int y = FLOOR_Y - 4; y < FLOOR_Y; y++) {
             level.setBlock(
