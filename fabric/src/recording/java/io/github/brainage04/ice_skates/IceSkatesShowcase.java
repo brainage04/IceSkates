@@ -482,7 +482,8 @@ public final class IceSkatesShowcase {
     /**
      * The shot shows eight dropped skates of the current type in a ring; fails when it would not.
      */
-    private static void assertRing(final TestDedicatedServerContext server, final EnumSkates skates) {
+    private static void assertRing(
+            final TestDedicatedServerContext server, final EnumSkates skates) {
         final List<ItemEntity> dropped =
                 server.computeOnServer(
                         minecraftServer ->
