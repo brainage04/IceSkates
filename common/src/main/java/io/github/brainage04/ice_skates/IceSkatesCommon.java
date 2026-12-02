@@ -7,7 +7,7 @@ public final class IceSkatesCommon {
 
     private IceSkatesCommon() {}
 
-    public static Identifier id(String path) {
+    public static Identifier id(final String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 }

@@ -1,7 +1,7 @@
 package io.github.brainage04.ice_skates;
 
 import io.github.brainage04.ice_skates.client.ServerSupport;
-import io.github.brainage04.ice_skates.client.SkateRenderState;
+import io.github.brainage04.ice_skates.client.SkateRenderStateExtension;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import java.util.List;
@@ -36,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
 @SuppressWarnings("UnstableApiUsage")
 public final class IceSkatesClientGameTest implements FabricClientGameTest {
     @Override
-    public void runTest(ClientGameTestContext context) {
+    public void runTest(final ClientGameTestContext context) {
         ClientGameTestServers.withDedicatedServer(
                 context,
                 IceSkatesShowcase.serverProperties(),
@@ -54,8 +54,8 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static void verifyRunway(IceSkatesShowcase.RunwayEnd run) {
-        Vec3 end = run.position();
+    private static void verifyRunway(final IceSkatesShowcase.RunwayEnd run) {
+        final Vec3 end = run.position();
         System.out.println(
                 "[ICE] " + run.title() + " ended at " + end + ", on stone: " + run.onStone());
         // Straight, onto the stone and to rest on it: without leaving the runway or turning off its
@@ -69,13 +69,13 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void verifyCreativeOnServerWithIceSkates(ClientGameTestContext context) {
+    private static void verifyCreativeOnServerWithIceSkates(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
                     if (!ServerSupport.serverHasIceSkates()) {
                         throw new AssertionError("The test server has Ice Skates");
                     }
-                    List<Item> items =
+                    final List<Item> items =
                             List.of(
                                     ModItems.iceSkates(),
                                     ModItems.rollerSkates(),
@@ -98,14 +98,14 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                             client.player.connection.enabledFeatures(),
                             true,
                             client.level.registryAccess());
-                    CreativeModeTab combat =
+                    final CreativeModeTab combat =
                             BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(
                                     CreativeModeTabs.COMBAT);
-                    CreativeModeTab ingredients =
+                    final CreativeModeTab ingredients =
                             BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(
                                     CreativeModeTabs.INGREDIENTS);
                     for (Item item : items) {
-                        ItemStack stack = new ItemStack(item);
+                        final ItemStack stack = new ItemStack(item);
                         if (!(combat.contains(stack) || ingredients.contains(stack))
                                 || !CreativeModeTabs.searchTab().contains(stack)) {
                             throw new AssertionError(
@@ -113,9 +113,10 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                         }
                     }
 
-                    Hotbar hotbar = new Hotbar();
+                    final Hotbar hotbar = new Hotbar();
                     hotbar.storeFrom(client.player.getInventory(), client.level.registryAccess());
-                    ItemStack restored = hotbar.load(client.level.registryAccess()).getFirst();
+                    final ItemStack restored =
+                            hotbar.load(client.level.registryAccess()).getFirst();
                     if (!restored.is(ModItems.iceSkates())) {
                         throw new AssertionError(
                                 "A saved hotbar must keep its skates, got " + restored);
@@ -123,10 +124,10 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static void verifyItemModels(ClientGameTestContext context) {
+    private static void verifyItemModels(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    RandomSource random = RandomSource.create(0);
+                    final RandomSource random = RandomSource.create(0);
                     for (Item item : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
                         for (ItemDisplayContext display :
                                 List.of(
@@ -135,11 +136,12 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                                         ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
                                         ItemDisplayContext.NONE)) {
                             for (boolean dyed : List.of(false, true)) {
-                                ItemStack stack = new ItemStack(item);
-                                if (dyed)
+                                final ItemStack stack = new ItemStack(item);
+                                if (dyed) {
                                     stack.set(
                                             DataComponents.DYED_COLOR, new DyedItemColor(0xCC2222));
-                                ItemStackRenderState state = new ItemStackRenderState();
+                                }
+                                final ItemStackRenderState state = new ItemStackRenderState();
                                 client.getItemModelResolver()
                                         .updateForTopItem(
                                                 state,
@@ -167,10 +169,10 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                 });
     }
 
-    private static void verifyTrimTexture(ClientGameTestContext context) {
+    private static void verifyTrimTexture(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
-                    ArmorTrim trim =
+                    final ArmorTrim trim =
                             client.player
                                     .getItemBySlot(EquipmentSlot.FEET)
                                     .get(DataComponents.TRIM);
@@ -178,10 +180,10 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                         throw new AssertionError(
                                 "The worn skates must reach the client with their trim");
                     }
-                    PalettedTextureManager.Handle texture =
-                            ((SkateRenderState) new HumanoidRenderState())
+                    final PalettedTextureManager.Handle texture =
+                            ((SkateRenderStateExtension) new HumanoidRenderState())
                                     .ice_skates$trimTexture(trim);
-                    PalettedTextureManager.Handle missing =
+                    final PalettedTextureManager.Handle missing =
                             client.getPalettedTextureManager()
                                     .getOrPrepare(
                                             Identifier.fromNamespaceAndPath(

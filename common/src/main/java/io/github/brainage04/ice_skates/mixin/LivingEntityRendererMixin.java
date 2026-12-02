@@ -1,7 +1,9 @@
 package io.github.brainage04.ice_skates.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.brainage04.ice_skates.client.SkateRenderStateExtension;
 import io.github.brainage04.ice_skates.item.ModItems;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
@@ -26,20 +28,28 @@ public abstract class LivingEntityRendererMixin {
                             target =
                                     "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;scale(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
                             shift = At.Shift.AFTER))
-    private void ice_skates$raiseWearer(
-            LivingEntityRenderState state,
-            PoseStack poses,
-            SubmitNodeCollector collector,
-            CameraRenderState camera,
-            CallbackInfo ci) {
-        if (!(state instanceof HumanoidRenderState humanoid)) return;
-        ItemStack boots = humanoid.feetEquipment;
-        if (!HumanoidArmorLayer.shouldRender(boots, EquipmentSlot.FEET)) return;
-        float soleTop;
-        if (boots.is(ModItems.iceSkates())) soleTop = 3.4F;
-        else if (boots.is(ModItems.rollerSkates())) soleTop = 4.25F;
-        else return;
+    private void submit$raiseSkater(
+            final LivingEntityRenderState state,
+            final PoseStack poses,
+            final SubmitNodeCollector collector,
+            final CameraRenderState camera,
+            final CallbackInfo ci) {
+        if (!(state instanceof HumanoidRenderState humanoid)) {
+            return;
+        }
+        final ItemStack boots = humanoid.feetEquipment;
+        if (!HumanoidArmorLayer.shouldRender(boots, EquipmentSlot.FEET)) {
+            return;
+        }
+        final float soleTop;
+        if (boots.is(ModItems.iceSkates())) {
+            soleTop = SkateRenderStateExtension.ICE_SKATE_SOLE_TOP;
+        } else if (boots.is(ModItems.rollerSkates())) {
+            soleTop = SkateRenderStateExtension.ROLLER_SKATE_SOLE_TOP;
+        } else {
+            return;
+        }
 
-        poses.translate(0, -soleTop * state.ageScale / 16, 0);
+        poses.translate(0, -soleTop * state.ageScale / ModelPart.Vertex.SCALE_FACTOR, 0);
     }
 }

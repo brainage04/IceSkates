@@ -48,32 +48,37 @@ public abstract class EntityMixin {
     @Shadow
     public abstract double getZ();
 
-    @Unique private static final int DELAY_BETWEEN_FOOTSTEPS = 14;
-    @Unique private int ticksSinceLastStep = 0;
+    @Unique private static final int ice_skates$DELAY_BETWEEN_FOOTSTEPS = 14;
+    @Unique private int ice_skates$ticksSinceLastStep = 0;
 
     @Inject(method = "playStepSound", at = @At("HEAD"), cancellable = true)
-    private void ice_skates$playStepSound(BlockPos pos, BlockState state, CallbackInfo ci) {
-        Entity self = (Entity) (Object) this;
-        if (!(self instanceof Player player)) return;
+    private void playStepSound$skatingSound(
+            final BlockPos pos, final BlockState state, final CallbackInfo ci) {
+        final Entity self = (Entity) (Object) this;
+        if (!(self instanceof Player player)) {
+            return;
+        }
 
         if (!PlayerUtils.canSkate(player)) {
-            ticksSinceLastStep = 0;
+            this.ice_skates$ticksSinceLastStep = 0;
             return;
         }
 
         ci.cancel();
 
-        if (ticksSinceLastStep > DELAY_BETWEEN_FOOTSTEPS) {
+        if (this.ice_skates$ticksSinceLastStep > ice_skates$DELAY_BETWEEN_FOOTSTEPS) {
             self.playSound(SoundEvents.BOAT_PADDLE_LAND);
-            ticksSinceLastStep = 0;
+            this.ice_skates$ticksSinceLastStep = 0;
         }
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
-    private void ice_skates$tick(CallbackInfo ci) {
-        Entity self = (Entity) (Object) this;
-        if (!(self instanceof Player)) return;
+    private void tick$countSteps(final CallbackInfo ci) {
+        final Entity self = (Entity) (Object) this;
+        if (!(self instanceof Player)) {
+            return;
+        }
 
-        ticksSinceLastStep++;
+        this.ice_skates$ticksSinceLastStep++;
     }
 }

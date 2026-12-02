@@ -10,15 +10,15 @@ public class PlayerUtils {
 
     public static final float SKATE_ACCELERATION = 0.04F;
 
-    public static boolean isWearingIceSkates(Player player) {
+    public static boolean isWearingIceSkates(final Player player) {
         return player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.iceSkates());
     }
 
-    public static boolean isWearingRollerSkates(Player player) {
+    public static boolean isWearingRollerSkates(final Player player) {
         return player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.rollerSkates());
     }
 
-    public static boolean canSkate(Player player) {
+    public static boolean canSkate(final Player player) {
         return (isWearingIceSkates(player) || isWearingRollerSkates(player))
                 && player.onGround()
                 && !player.isInLiquid()
@@ -30,7 +30,7 @@ public class PlayerUtils {
      * nothing else moves it, so liquid, powder snow, gliding, flight, a ladder, a mount and
      * levitation take over as in vanilla.
      */
-    public static boolean canSkateInAir(Player player) {
+    public static boolean canSkateInAir(final Player player) {
         return (isWearingIceSkates(player) || isWearingRollerSkates(player))
                 && !player.onGround()
                 && !player.isInLiquid()

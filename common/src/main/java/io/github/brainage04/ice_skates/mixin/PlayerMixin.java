@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Player.class)
 public abstract class PlayerMixin {
     @Inject(method = "causeFoodExhaustion", at = @At("HEAD"), cancellable = true)
-    private void ice_skates$preventSkatingExhaustion(float exhaustion, CallbackInfo ci) {
-        Player player = (Player) (Object) this;
+    private void causeFoodExhaustion$skipSkating(final float exhaustion, final CallbackInfo ci) {
+        final Player player = (Player) (Object) this;
         if (PlayerUtils.canSkate(player)) {
             ci.cancel();
         }

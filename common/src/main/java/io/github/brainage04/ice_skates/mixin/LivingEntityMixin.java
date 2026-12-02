@@ -23,6 +23,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin extends EntityMixin {
+    @Unique private static final double ice_skates$PARTICLE_DELTA = 0.1;
+    @Unique private static final int ice_skates$ROLLER_PARTICLE_COLOR = 0x0F0F0F;
+    @Unique private static final float ice_skates$PARTICLE_HEIGHT = 0.1F;
+    @Unique private static final float ice_skates$DEGREES_PER_HALF_TURN = 180F;
+
     @Shadow
     protected abstract double getEffectiveGravity();
 
@@ -34,43 +39,49 @@ public abstract class LivingEntityMixin extends EntityMixin {
      * it through the air instead of taking vanilla's air friction. NaN when the skater did not
      * leave the ground skating.
      */
-    @Unique private float takeOffFriction = Float.NaN;
+    @Unique private float ice_skates$takeOffFriction = Float.NaN;
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
-    private void ice_skates$travel(Vec3 inputVector, CallbackInfo ci) {
-        LivingEntity self = (LivingEntity) (Object) this;
-        if (!(self instanceof Player player)) return;
+    private void travel$skatingMovement(final Vec3 inputVector, final CallbackInfo ci) {
+        final LivingEntity self = (LivingEntity) (Object) this;
+        if (!(self instanceof Player player)) {
+            return;
+        }
 
-        boolean grounded = PlayerUtils.canSkate(player);
-        boolean skatingInAir =
-                !grounded && PlayerUtils.canSkateInAir(player) && !Float.isNaN(takeOffFriction);
+        final boolean grounded = PlayerUtils.canSkate(player);
+        final boolean skatingInAir =
+                !grounded
+                        && PlayerUtils.canSkateInAir(player)
+                        && !Float.isNaN(this.ice_skates$takeOffFriction);
         if (grounded || skatingInAir) {
-            double gravity = this.getEffectiveGravity();
+            final double gravity = this.getEffectiveGravity();
 
-            float friction = takeOffFriction;
+            float friction = this.ice_skates$takeOffFriction;
 
             if (grounded) {
-                double particleDelta = 0.1;
+                final double particleDelta = ice_skates$PARTICLE_DELTA;
 
                 if (PlayerUtils.isWearingIceSkates(player)) {
-                    BlockState state =
+                    final BlockState state =
                             this.level()
                                     .getBlockState(this.getBlockPosBelowThatAffectsMyMovement());
-                    Block block = state.getBlock();
+                    final Block block = state.getBlock();
                     friction = block.getFriction();
 
                     if (block instanceof IceBlock
                             || block == Blocks.PACKED_ICE
                             || block == Blocks.BLUE_ICE) {
-                        spawnFeetParticles(particleDelta, ParticleTypes.SNOWFLAKE);
+                        this.ice_skates$spawnFeetParticles(particleDelta, ParticleTypes.SNOWFLAKE);
                     }
                 } else if (PlayerUtils.isWearingRollerSkates(player)) {
                     friction = PlayerUtils.ROLLER_SKATE_FRICTION;
 
-                    spawnFeetParticles(particleDelta, new DustParticleOptions(0x0F0F0F, 1.0F));
+                    this.ice_skates$spawnFeetParticles(
+                            particleDelta,
+                            new DustParticleOptions(ice_skates$ROLLER_PARTICLE_COLOR, 1.0F));
                 }
 
-                takeOffFriction = friction;
+                this.ice_skates$takeOffFriction = friction;
             }
 
             Vec3 velocity = this.getDeltaMovement();
@@ -95,23 +106,23 @@ public abstract class LivingEntityMixin extends EntityMixin {
                 strafeAccel -= PlayerUtils.SKATE_ACCELERATION;
             }
 
-            float accelerationLength =
+            final float accelerationLength =
                     Mth.sqrt(forwardAccel * forwardAccel + strafeAccel * strafeAccel);
             if (accelerationLength > PlayerUtils.SKATE_ACCELERATION) {
-                float scale = PlayerUtils.SKATE_ACCELERATION / accelerationLength;
+                final float scale = PlayerUtils.SKATE_ACCELERATION / accelerationLength;
                 forwardAccel *= scale;
                 strafeAccel *= scale;
             }
 
             if (forwardAccel != 0.0F || strafeAccel != 0.0F) {
-                float yRot = this.getYRot();
-                float rad = yRot * ((float) Math.PI / 180F);
+                final float yRot = this.getYRot();
+                final float rad = yRot * ((float) Math.PI / ice_skates$DEGREES_PER_HALF_TURN);
 
-                double xForward = Mth.sin(-rad) * forwardAccel;
-                double zForward = Mth.cos(rad) * forwardAccel;
+                final double xForward = Mth.sin(-rad) * forwardAccel;
+                final double zForward = Mth.cos(rad) * forwardAccel;
 
-                double xStrafe = Mth.cos(rad) * strafeAccel;
-                double zStrafe = Mth.sin(rad) * strafeAccel;
+                final double xStrafe = Mth.cos(rad) * strafeAccel;
+                final double zStrafe = Mth.sin(rad) * strafeAccel;
 
                 velocity = velocity.add(xForward + xStrafe, 0.0, zForward + zStrafe);
             }
@@ -122,7 +133,7 @@ public abstract class LivingEntityMixin extends EntityMixin {
             if (!grounded) {
                 // Vanilla moves first and only then applies gravity and the vertical air drag
                 // (LivingEntity.travelInAir), so a jump or a fall keeps its vanilla trajectory.
-                Vec3 moved = this.getDeltaMovement();
+                final Vec3 moved = this.getDeltaMovement();
                 this.setDeltaMovement(
                         new Vec3(
                                 moved.x,
@@ -132,24 +143,25 @@ public abstract class LivingEntityMixin extends EntityMixin {
 
             ci.cancel();
         } else {
-            takeOffFriction = Float.NaN;
+            this.ice_skates$takeOffFriction = Float.NaN;
         }
     }
 
     @Unique
-    private void spawnFeetParticles(double particleDelta, ParticleOptions particleOptions) {
+    private void ice_skates$spawnFeetParticles(
+            final double particleDelta, final ParticleOptions particleOptions) {
         this.level()
                 .addParticle(
                         particleOptions,
                         this.getX(),
-                        this.getY() + 0.1F,
+                        this.getY() + ice_skates$PARTICLE_HEIGHT,
                         this.getZ(),
                         particleDelta,
                         particleDelta,
                         particleDelta);
     }
 
-    @Unique private static final float WALK_ANIMATION_SPEED = 0.7F;
+    @Unique private static final float ice_skates$WALK_ANIMATION_SPEED = 0.7F;
 
     @Inject(
             method = "tick",
@@ -157,14 +169,16 @@ public abstract class LivingEntityMixin extends EntityMixin {
                     @At(
                             value = "INVOKE",
                             target = "Lnet/minecraft/world/entity/LivingEntity;tickHeadTurn(F)V"))
-    private void ice_skates$tickHeadTurn(CallbackInfo ci) {
-        LivingEntity self = (LivingEntity) (Object) this;
+    private void tick$skatingWalkAnimation(final CallbackInfo ci) {
+        final LivingEntity self = (LivingEntity) (Object) this;
 
-        if (!(self instanceof Player player)) return;
+        if (!(self instanceof Player player)) {
+            return;
+        }
 
         if (PlayerUtils.isWearingIceSkates(player) || PlayerUtils.isWearingRollerSkates(player)) {
-            WalkAnimationState walkAnim = player.walkAnimation;
-            walkAnim.setSpeed(walkAnim.speed() * WALK_ANIMATION_SPEED);
+            final WalkAnimationState walkAnim = player.walkAnimation;
+            walkAnim.setSpeed(walkAnim.speed() * ice_skates$WALK_ANIMATION_SPEED);
         }
     }
 }

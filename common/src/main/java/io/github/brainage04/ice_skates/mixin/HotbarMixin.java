@@ -11,16 +11,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * A hotbar saved where Ice Skates exists can still hold its items. On a server without Ice Skates
- * those slots load empty, both in the Saved Hotbars tab and when a hotbar is restored with its key,
- * so restoring one never sends the server an item it cannot decode.
+ * A hotbar saved where Ice Skates exists can still hold its items. On a server without Ice
+ * Skates those slots load empty, both in the Saved Hotbars tab and when a hotbar is restored
+ * with its key, so restoring one never sends the server an item it cannot decode.
  */
 @Mixin(Hotbar.class)
 public abstract class HotbarMixin {
     @Inject(method = "load", at = @At("RETURN"), cancellable = true)
-    private void ice_skates$dropItemsTheServerLacks(
-            HolderLookup.Provider registries, CallbackInfoReturnable<List<ItemStack>> cir) {
-        if (ServerSupport.serverHasIceSkates()) return;
+    private void load$dropUnknownItems(
+            final HolderLookup.Provider registries,
+            final CallbackInfoReturnable<List<ItemStack>> cir) {
+        if (ServerSupport.serverHasIceSkates()) {
+            return;
+        }
         cir.setReturnValue(
                 cir.getReturnValue().stream()
                         .map(
