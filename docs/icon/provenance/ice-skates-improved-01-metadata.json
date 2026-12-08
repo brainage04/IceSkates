@@ -5,7 +5,7 @@
   "device": "CPU",
   "samples": 64,
   "threads": 6,
-  "duration_seconds": 34.003,
+  "duration_seconds": 27.837,
   "dimensions": [
     1024,
     1024
@@ -1148,15 +1148,15 @@
   "shared_script_sha256": "addc253b6218700380dd7240de962e216975ef2f979f8c45ba899810e83af087",
   "blend": "ice-skates-improved-01.blend",
   "png": "ice-skates-improved-01.png",
-  "png_sha256": "16fb724eca739fdf34d1b5a10fd8862ff5d0f282badf9de429dba9be516b9e14",
+  "png_sha256": "02e7ead454faa238b436d7e7e5fdbe7f6784ed01d8ebe4facd69e36adabb9b67",
   "validation": {
     "opened_rendered_png": true,
     "rgba_standard_deviation": 0.1884181797504425,
     "geometry_part_count": 52,
     "frame_bounds_pass": true,
     "packed_texture_pass": true,
-    "display_environment": "",
-    "wayland_environment": "",
+    "display_environment": null,
+    "wayland_environment": null,
     "cycles_device": "CPU"
   }
 }
