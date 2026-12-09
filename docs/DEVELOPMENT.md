@@ -28,3 +28,7 @@ Run the NeoForge GameTests on a NeoForge server against the release JAR:
 ```shell
 heavy --label IceSkates-neoforge -- ./gradlew --no-daemon :neoforge:runProductionServerGameTest
 ```
+
+## Modrinth categories
+
+IceSkates uses `equipment` as its primary category and `transportation` and `game-mechanics` as additional searchable categories.
