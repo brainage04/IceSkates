@@ -6,7 +6,7 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 
 - Ice skates (very fast on ice blocks, very slow on everything else)
 - Roller skates (consistently fast across all blocks)
-- Both are \~iron boots level in terms of protection, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armor trims!
+- Both are \~iron boots level in terms of protection, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armour trims!
 - Ice, Packed Ice, and Blue Ice Swords, which have progressively higher durability and attack damage
 - Seamless integration with vanilla advancements and crafting
 
@@ -18,6 +18,6 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 
 ## Documentation
 
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) - builds and GameTests
-- [docs/RELEASE.md](docs/RELEASE.md) - release automation
-- [docs/MODRINTH.md](docs/MODRINTH.md) - optional Modrinth publishing
+- [Development](docs/DEVELOPMENT.md) - builds and GameTests
+- [Release automation](docs/RELEASE.md) - release automation
+- [Modrinth publishing](docs/MODRINTH.md) - optional Modrinth publishing
