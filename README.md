@@ -19,5 +19,5 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 ## Documentation
 
 - [Development](docs/DEVELOPMENT.md) - builds and GameTests
-- [Release automation](docs/RELEASE.md) - release automation
-- [Modrinth publishing](docs/MODRINTH.md) - optional Modrinth publishing
+- [Release automation](docs/RELEASE.md)
+- [Modrinth publishing](docs/MODRINTH.md)
