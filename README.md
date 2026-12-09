@@ -4,10 +4,23 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 
 ## Features
 
-- Ice skates (very fast on ice blocks, very slow on everything else)
-- Roller skates (consistently fast across all blocks)
-- Both are \~iron boots level in terms of protection, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armour trims!
-- Ice, Packed Ice, and Blue Ice Swords, which have progressively higher durability and attack damage
+### Progression
+
+| Item | Recipe | Top speed | Durability | Protection |
+|---|---|---|---|---|
+| Ice skates | leather boots and 2 ice skate blades, or 4 leather and 2 blades | 40 blocks/s on ice and packed ice, 73 on blue ice, 2 on most other blocks | 195 | 2 |
+| Roller skates | leather boots and 2 roller skate wheels, or 4 leather and 2 wheels | 10.7 blocks/s on any block | 195 | 2 |
+
+| Sword | Recipe | Attack damage | Durability |
+|---|---|---|---|
+| Ice sword | 2 ice over 1 stick | 9 | 2 |
+| Packed ice sword | 2 packed ice over 1 stick | 11 | 18 |
+| Blue ice sword | 2 blue ice over 1 stick | 13 | 162 |
+
+### Details
+
+- Both skates have iron boots' protection and durability, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armour trims
+- Ice skate blades are 3 sticks over 3 iron ingots, and roller skate wheels are 4 leather and 4 iron ingots around 1 stick
 - Seamless integration with vanilla advancements and crafting
 
 ## Requirements
