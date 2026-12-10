@@ -1,23 +1,37 @@
 # IceSkates
 
-IceSkates is a Fabric and NeoForge mod for Minecraft 26.3 that adds craftable Ice Skates, Roller Skates, and Ice/Packed Ice/Blue Ice Swords.
+IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that adds craftable Ice Skates, Roller Skates, and Ice/Packed Ice/Blue Ice Swords.
 
 ## Features
 
-- Ice skates (very fast on ice blocks, very slow on everything else)
-- Roller skates (consistently fast across all blocks)
-- Both are \~iron boots level in terms of protection, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armor trims!
-- Ice, Packed Ice, and Blue Ice Swords, which have progressively higher durability and attack damage
+### Progression
+
+| Item | Recipe | Top speed | Durability | Protection |
+|---|---|---|---|---|
+| Ice skates | leather boots and 2 ice skate blades, or 4 leather and 2 blades | 40 blocks/s on ice and packed ice, 73 on blue ice, 2 on most other blocks | 195 | 2 |
+| Roller skates | leather boots and 2 roller skate wheels, or 4 leather and 2 wheels | 10.7 blocks/s on any block | 195 | 2 |
+
+| Sword | Recipe | Attack damage | Durability |
+|---|---|---|---|
+| Ice sword | 2 ice over 1 stick | 9 | 2 |
+| Packed ice sword | 2 packed ice over 1 stick | 11 | 18 |
+| Blue ice sword | 2 blue ice over 1 stick | 13 | 162 |
+
+### Details
+
+- Both skates have iron boots' protection and durability, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armour trims
+- Ice skate blades are 3 sticks over 3 iron ingots, and roller skate wheels are 4 leather and 4 iron ingots around 1 stick
 - Seamless integration with vanilla advancements and crafting
 
 ## Requirements
 
 - Minecraft 26.3
-- Java >=25
-- Fabric Loader >=0.19.5 w/ Fabric API or NeoForge >=26.3.0.99
+- Java 25+
+- [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
 
 ## Documentation
 
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) - builds and GameTests
-- [docs/RELEASE.md](docs/RELEASE.md) - release automation
-- [docs/MODRINTH.md](docs/MODRINTH.md) - optional Modrinth publishing
+- [Building and GameTests](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/GRADLE_RUN_TASKS.md)
+- [Releases](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/RELEASE.md)
+- [Modrinth and CurseForge publishing](https://github.com/brainage04/MinecraftModConventions/blob/main/docs/MODRINTH.md)
+- [Development](docs/DEVELOPMENT.md) - builds and GameTests
