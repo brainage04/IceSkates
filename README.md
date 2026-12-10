@@ -13,9 +13,9 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 
 | Sword | Recipe | Attack damage | Durability |
 |---|---|---|---|
-| Ice sword | 2 ice over 1 stick | 9 | 2 |
-| Packed ice sword | 2 packed ice over 1 stick | 11 | 18 |
-| Blue ice sword | 2 blue ice over 1 stick | 13 | 162 |
+| Ice sword | 2 ice over 1 stick | 10 | 2 |
+| Packed ice sword | 2 packed ice over 1 stick | 12 | 18 |
+| Blue ice sword | 2 blue ice over 1 stick | 14 | 162 |
 
 ### Details
 
