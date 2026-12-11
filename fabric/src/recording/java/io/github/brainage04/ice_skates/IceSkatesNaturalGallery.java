@@ -33,7 +33,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
@@ -46,6 +45,7 @@ import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
@@ -99,7 +99,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("IceSkatesNaturalGallery");
 
     private static final String OUTPUT_DIR_PROPERTY = "ice_skates.gallery.outputDir";
-    private static final String DEFAULT_OUTPUT_DIR = "build/gallery";
     private static final String GALLERY_SEED = "8675309";
 
     private static final Identifier RECORDING_HUD_ID =
@@ -188,6 +187,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int MELEE_SKATE_TICKS = 12;
     private static final int MELEE_SWING_PRE_TICKS = 2;
     private static final double MELEE_VIEWER_LEAD = 2.6D;
+    private static final double BOT_COAST_STEP_DIVISOR = 14.0D;
 
     private static final int ROLLER_DUST_COLOR = 0x0F0F0F;
     private static final int DYE_CRIMSON = 0xB02E26;
@@ -220,7 +220,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        final Path outputDir = Path.of(System.getProperty(OUTPUT_DIR_PROPERTY, DEFAULT_OUTPUT_DIR));
+        final String outputDirValue = System.getProperty(OUTPUT_DIR_PROPERTY);
+        require(
+                outputDirValue != null && !outputDirValue.isBlank(),
+                "Required system property " + OUTPUT_DIR_PROPERTY + " is not set");
+        final Path outputDir = Path.of(outputDirValue);
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
 
         context.runOnClient(
@@ -243,34 +247,36 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         .adjustSettings(IceSkatesNaturalGallery::configureNormalWorld)
                         .createServer(serverProperties)) {
             final List<GalleryBot> bots = new ArrayList<>();
-            server.runOnServer(
-                    minecraftServer -> {
-                        final ServerLevel level = minecraftServer.overworld();
-                        if (level.isFlat()) {
-                            throw new AssertionError(
-                                    "Gallery world must be a normal Overworld, not superflat.");
-                        }
-                        configureDaylightAndRules(minecraftServer);
-                        final GallerySites sites = prepareNaturalSites(level);
-                        sitesHolder[0] = sites;
-                        minecraftServer.setRespawnData(
-                                LevelData.RespawnData.of(
-                                        level.dimension(),
-                                        BlockPos.containing(sites.frozenBay().origin()),
-                                        sites.frozenBay().yaw(),
-                                        0.0F));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Sam"));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Kai"));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Noor"));
-                        bots.add(GalleryBot.join(minecraftServer, level, "Maya"));
-                        for (GalleryBot bot : bots) {
-                            parkBot(bot.player(), sites.frozenBay().origin());
-                        }
-                    });
-
+            boolean connected = false;
             try {
+                server.runOnServer(
+                        minecraftServer -> {
+                            final ServerLevel level = minecraftServer.overworld();
+                            if (level.isFlat()) {
+                                throw new AssertionError(
+                                        "Gallery world must be a normal Overworld, not superflat.");
+                            }
+                            configureDaylightAndRules(minecraftServer);
+                            final GallerySites sites = prepareNaturalSites(level);
+                            sitesHolder[0] = sites;
+                            minecraftServer.setRespawnData(
+                                    LevelData.RespawnData.of(
+                                            level.dimension(),
+                                            BlockPos.containing(sites.frozenBay().origin()),
+                                            sites.frozenBay().yaw(),
+                                            0.0F));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Sam"));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Kai"));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Noor"));
+                            bots.add(GalleryBot.join(minecraftServer, level, "Maya"));
+                            for (GalleryBot bot : bots) {
+                                parkBot(bot.player(), sites.frozenBay().origin());
+                            }
+                        });
+
                 ClientGameTestServers.connectToDedicatedServer(
                         context, server, "IceSkates Natural Gallery");
+                connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
                 context.runOnClient(
                         client -> {
@@ -297,12 +303,26 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 try {
                     server.runOnServer(
                             minecraftServer -> {
+                                RuntimeException firstFailure = null;
                                 for (GalleryBot bot : bots) {
-                                    bot.close();
+                                    try {
+                                        bot.close();
+                                    } catch (RuntimeException failure) {
+                                        if (firstFailure == null) {
+                                            firstFailure = failure;
+                                        } else {
+                                            firstFailure.addSuppressed(failure);
+                                        }
+                                    }
+                                }
+                                if (firstFailure != null) {
+                                    throw firstFailure;
                                 }
                             });
                 } finally {
-                    ClientGameTestServers.disconnectFromDedicatedServer(context);
+                    if (connected) {
+                        ClientGameTestServers.disconnectFromDedicatedServer(context);
+                    }
                 }
             }
         }
@@ -332,7 +352,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         properties.setProperty("spawn-protection", "0");
         properties.setProperty("difficulty", "peaceful");
-        properties.setProperty("pvp", "true");
         properties.setProperty("max-players", Integer.toString(MAX_PLAYERS));
         properties.setProperty("max-tick-time", "-1");
         return properties;
@@ -349,6 +368,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
         server.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
         server.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
+        server.getGameRules().set(GameRules.PVP, true, server);
         server.getGameRules().set(GameRules.SHOW_ADVANCEMENT_MESSAGES, false, server);
         server.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, server);
     }
@@ -1113,15 +1133,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 }
             }
         }
-        if (best == null) {
-            best =
-                    new SceneSite(
-                            new Vec3(
-                                    bestBiomeAnchor.getX() + HALF_BLOCK,
-                                    seaLevel,
-                                    bestBiomeAnchor.getZ() + HALF_BLOCK),
-                            bestBiomeYaw);
-        }
+        require(
+                best != null,
+                "Could not find a flat sea-level rink around Frozen Ocean anchor "
+                        + bestBiomeAnchor);
         LOGGER.info(
                 "Selected Frozen Ocean bay at {} yaw {} (score {})",
                 best.origin(),
@@ -1139,7 +1154,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 forward = horizontalForward(yaw);
         final Vec3 right = horizontalRight(yaw);
 
-        // Require open Frozen Ocean for the immediate 28-block skating zone.
         int nearFrozen = 0;
         for (int dist = 0; dist <= 28; dist += 14) {
             for (int side = -14; side <= 14; side += 14) {
@@ -1154,8 +1168,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             return -10000;
         }
 
-        // Check five angular sectors at 48..144 blocks so snowy terrain wraps left, back, and
-        // right while keeping a wide frozen ocean expanse in the foreground/midground.
         int leftSnow = 0;
         int centerSnow = 0;
         int rightSnow = 0;
@@ -1179,10 +1191,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     if (dist <= 90 && Math.abs(side) <= 54) {
                         midIce++;
                     }
-                } else if (biome.is(Biomes.OCEAN)
-                        || biome.is(Biomes.DEEP_OCEAN)
-                        || biome.is(Biomes.COLD_OCEAN)
-                        || biome.is(Biomes.DEEP_COLD_OCEAN)) {
+                } else if (biome.is(BiomeTags.IS_OCEAN)) {
                     warmOceanPenalty++;
                 }
             }
@@ -1256,16 +1265,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
                 if (top <= seaLevel && isFrozenOcean(biome)) {
                     openIce++;
-                } else if (top >= seaLevel + 3
-                        && (surface.is(Blocks.PACKED_ICE)
-                                || surface.is(Blocks.BLUE_ICE)
-                                || surface.is(Blocks.ICE))) {
+                } else if (top >= seaLevel + 3 && surface.is(BlockTags.ICE)) {
                     icebergs++;
                 } else if (top >= seaLevel + 1
-                        && (isSnowyLand(biome)
-                                || surface.is(Blocks.SNOW_BLOCK)
-                                || surface.is(Blocks.SNOW)
-                                || surface.is(Blocks.POWDER_SNOW))) {
+                        && (isSnowyLand(biome) || surface.is(BlockTags.SNOW))) {
                     if (side < -18) {
                         snowyLandLeft++;
                     } else if (side > 18) {
@@ -1415,7 +1418,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 final BlockPos floorPos = new BlockPos(x, y - 1, z);
                 final BlockState floor = level.getBlockState(floorPos);
                 if (!level.getFluidState(floorPos).isEmpty()
-                        || !(floor.is(Blocks.GRASS_BLOCK) || floor.is(BlockTags.DIRT))) {
+                        || !(floor.is(BlockTags.GRASS_BLOCKS) || floor.is(BlockTags.DIRT))) {
                     continue;
                 }
                 for (float yaw : CARDINAL_YAWS) {
@@ -2078,7 +2081,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             final Vec3 nextPos;
                             if (continuePastEnd) {
                                 final Vec3 vel =
-                                        plan.endPos().subtract(plan.startPos()).scale(1.0D / 14.0D);
+                                        plan.endPos()
+                                                .subtract(plan.startPos())
+                                                .scale(1.0D / BOT_COAST_STEP_DIVISOR);
                                 nextPos = bot.position().add(vel);
                             } else {
                                 nextPos = plan.startPos().lerp(plan.endPos(), progress);
@@ -2592,11 +2597,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                                                     new ServerboundKeepAlivePacket(
                                                                             keepAlive.getId())));
                                         }
-                                    }
-                                    if (msg instanceof Packet<?>) {
-                                        ReferenceCountUtil.release(msg);
-                                        promise.setSuccess();
-                                        return;
                                     }
                                     ReferenceCountUtil.release(msg);
                                     promise.setSuccess();
