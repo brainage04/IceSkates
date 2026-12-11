@@ -294,13 +294,16 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 captureRollerMeleeCombatShot(
                         context, server, playerName, bots, sites.meleeArena(), outputDir);
             } finally {
-                server.runOnServer(
-                        minecraftServer -> {
-                            for (GalleryBot bot : bots) {
-                                bot.close();
-                            }
-                        });
-                ClientGameTestServers.disconnectFromDedicatedServer(context);
+                try {
+                    server.runOnServer(
+                            minecraftServer -> {
+                                for (GalleryBot bot : bots) {
+                                    bot.close();
+                                }
+                            });
+                } finally {
+                    ClientGameTestServers.disconnectFromDedicatedServer(context);
+                }
             }
         }
     }
@@ -321,7 +324,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Properties properties = new Properties();
         properties.setProperty(
                 "server-port", Integer.toString(ClientGameTestServers.findAvailablePort()));
-        properties.setProperty("level-type", "minecraft:normal");
+        properties.setProperty("level-type", WorldPresets.NORMAL.identifier().toString());
         properties.setProperty("level-seed", GALLERY_SEED);
         properties.setProperty("generate-structures", "true");
         properties.setProperty("view-distance", Integer.toString(GALLERY_VIEW_DISTANCE));
@@ -329,7 +332,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
         properties.setProperty("spawn-protection", "0");
         properties.setProperty("difficulty", "peaceful");
-        properties.setProperty("spawn-monsters", "false");
         properties.setProperty("pvp", "true");
         properties.setProperty("max-players", Integer.toString(MAX_PLAYERS));
         properties.setProperty("max-tick-time", "-1");
