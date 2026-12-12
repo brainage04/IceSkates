@@ -19,6 +19,7 @@ import io.netty.channel.ChannelPromise;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.util.ReferenceCountUtil;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +32,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -83,6 +85,7 @@ import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -134,6 +137,13 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     private static final List<String> BOT_ROSTER_NAMES =
             List.of("156ee", "d3rLord3", "Deluxe_Dave", "GodsBoomm", "Hyeoni777");
+    private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
+    private static final double OPPONENT_AIM_TORSO_HEIGHT = 1.15D;
+    private static final double MAX_COMBAT_AIM_ERROR_DEGREES = 1.5D;
+    private static final int RINK_ICEBERG_CLEAR_DIST = 220;
+    private static final int RINK_ICEBERG_CLEAR_HALF_WIDTH = 220;
+    private static final int RINK_ICEBERG_MAX_HEIGHT = 48;
+    private static final int RINK_ICEBERG_CORE_SEARCH_RADIUS = 6;
 
     private static final Identifier RECORDING_HUD_ID =
             Identifier.fromNamespaceAndPath(
@@ -367,6 +377,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 applyViewerRosterSkin(context, server, playerName, roster.viewer());
                 applyClientGallerySettings(context);
                 waitForRosterSkins(context);
+                applySlimArmOverride(context, DELUXE_DAVE_NAME);
 
                 final GallerySites sites = sitesHolder[0];
                 if (enabledShots.contains(1)) {
@@ -680,6 +691,61 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         + skin.secure());
     }
 
+    /**
+     * Overrides the client skin model to 3px slim arms for {@code targetName} so textures authored
+     * for slim arms (Deluxe_Dave) render without black inner-arm seams. PlayerInfo.skinLookup
+     * (PlayerInfo.java:17, 83-89) feeds AbstractClientPlayer.getSkin()
+     * (AbstractClientPlayer.java:59-62) and EntityRenderDispatcher.getAvatarRenderer()
+     * (EntityRenderDispatcher.java:98-106).
+     */
+    private static void applySlimArmOverride(
+            final ClientGameTestContext context, final String targetName) {
+        context.runOnClient(
+                client -> {
+                    require(client.getConnection() != null, "Expected active client connection");
+                    boolean applied = false;
+                    for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
+                        if (!targetName.equalsIgnoreCase(info.getProfile().name())) {
+                            continue;
+                        }
+                        // Force lazy skinLookup initialization before wrapping
+                        // (PlayerInfo.java:83-88).
+                        info.getSkin();
+                        try {
+                            final Field lookupField =
+                                    PlayerInfo.class.getDeclaredField("skinLookup");
+                            lookupField.setAccessible(true);
+                            @SuppressWarnings("unchecked")
+                            final Supplier<PlayerSkin> original =
+                                    (Supplier<PlayerSkin>) lookupField.get(info);
+                            final Supplier<PlayerSkin> slimSupplier =
+                                    () -> {
+                                        final PlayerSkin base = original.get();
+                                        return new PlayerSkin(
+                                                base.body(),
+                                                base.cape(),
+                                                base.elytra(),
+                                                PlayerModelType.SLIM,
+                                                base.secure());
+                                    };
+                            lookupField.set(info, slimSupplier);
+                        } catch (ReflectiveOperationException e) {
+                            throw new IllegalStateException(
+                                    "Failed to apply SLIM arm model override for " + targetName, e);
+                        }
+                        require(
+                                info.getSkin().model() == PlayerModelType.SLIM,
+                                "Expected SLIM model for "
+                                        + targetName
+                                        + ", got "
+                                        + info.getSkin().model());
+                        applied = true;
+                    }
+                    require(applied, "Expected PlayerInfo entry for " + targetName);
+                });
+        context.waitTick();
+    }
+
     private static void configureNormalWorld(
             final WorldCreationUiState uiState, final String seed) {
         final Holder<WorldPreset> normalPreset =
@@ -764,6 +830,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerPos, bots);
                     freezeOceanSurface(level, BlockPos.containing(viewerPos), OCEAN_FREEZE_RADIUS);
+                    clearStrayOceanIcebergs(level, viewerPos, vistaYaw);
 
                     viewer.setGameMode(GameType.SURVIVAL);
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
@@ -872,14 +939,25 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 viewerHero = oceanSite.origin().add(forward.scale(4.0D));
         final Vec3 viewerStart = viewerHero.subtract(forward.scale(OCEAN_VIEWER_LEAD));
 
-        // Realistic high-speed ice-skating spacing across the massive open frozen ocean.
+        // Skaters carving in distinct directions around the massive snowy-rimmed ice rink.
+        final Vec3 s0Start = viewerHero.add(forward.scale(15.0D)).add(right.scale(-3.5D));
+        final Vec3 s0End = viewerHero.add(forward.scale(11.5D)).add(right.scale(-10.5D));
+        final Vec3 s1Start = viewerHero.add(forward.scale(11.5D)).add(right.scale(4.5D));
+        final Vec3 s1End = viewerHero.add(forward.scale(14.5D)).add(right.scale(12.5D));
+        final Vec3 s2Start = viewerHero.add(forward.scale(29.0D)).add(right.scale(-2.0D));
+        final Vec3 s2End = viewerHero.add(forward.scale(19.0D)).add(right.scale(-6.0D));
+        final Vec3 s3Start = viewerHero.add(forward.scale(28.0D)).add(right.scale(18.0D));
+        final Vec3 s3End = viewerHero.add(forward.scale(23.5D)).add(right.scale(8.5D));
+        final Vec3 s4Start = viewerHero.add(forward.scale(21.0D)).add(right.scale(-19.0D));
+        final Vec3 s4End = viewerHero.add(forward.scale(30.0D)).add(right.scale(-12.5D));
+
         final List<SkaterPlan> skaters =
                 List.of(
                         new SkaterPlan(
                                 bots.get(0),
-                                viewerHero.add(forward.scale(10.0D)).add(right.scale(-15.5D)),
-                                viewerHero.add(forward.scale(18.0D)).add(right.scale(-10.0D)),
-                                wrapDegrees(yaw + 30.0F),
+                                s0Start,
+                                s0End,
+                                yawTowards(s0Start, s0End),
                                 3.0F,
                                 EnumSkateKind.ICE,
                                 DYE_CYAN,
@@ -888,9 +966,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 EnumBotAction.COUCH_SPEAR),
                         new SkaterPlan(
                                 bots.get(1),
-                                viewerHero.add(forward.scale(11.0D)).add(right.scale(16.5D)),
-                                viewerHero.add(forward.scale(19.5D)).add(right.scale(10.5D)),
-                                wrapDegrees(yaw - 32.0F),
+                                s1Start,
+                                s1End,
+                                yawTowards(s1Start, s1End),
                                 2.0F,
                                 EnumSkateKind.ICE,
                                 DYE_CRIMSON,
@@ -899,9 +977,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 EnumBotAction.COUCH_SPEAR),
                         new SkaterPlan(
                                 bots.get(2),
-                                viewerHero.add(forward.scale(20.0D)).add(right.scale(-29.0D)),
-                                viewerHero.add(forward.scale(27.5D)).add(right.scale(-21.5D)),
-                                wrapDegrees(yaw + 42.0F),
+                                s2Start,
+                                s2End,
+                                yawTowards(s2Start, s2End),
                                 1.0F,
                                 EnumSkateKind.ICE,
                                 DYE_NAVY,
@@ -910,9 +988,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 EnumBotAction.SKATE),
                         new SkaterPlan(
                                 bots.get(3),
-                                viewerHero.add(forward.scale(22.0D)).add(right.scale(-4.0D)),
-                                viewerHero.add(forward.scale(30.5D)).add(right.scale(3.0D)),
-                                wrapDegrees(yaw - 26.0F),
+                                s3Start,
+                                s3End,
+                                yawTowards(s3Start, s3End),
                                 2.0F,
                                 EnumSkateKind.ICE,
                                 DYE_AMBER,
@@ -921,9 +999,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 EnumBotAction.COUCH_SPEAR),
                         new SkaterPlan(
                                 bots.get(4),
-                                viewerHero.add(forward.scale(18.0D)).add(right.scale(28.0D)),
-                                viewerHero.add(forward.scale(27.0D)).add(right.scale(21.5D)),
-                                wrapDegrees(yaw - 34.0F),
+                                s4Start,
+                                s4End,
+                                yawTowards(s4Start, s4End),
                                 1.0F,
                                 EnumSkateKind.ICE,
                                 DYE_PURPLE,
@@ -938,6 +1016,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerHero, bots);
                     freezeOceanSurface(level, BlockPos.containing(viewerHero), OCEAN_FREEZE_RADIUS);
+                    clearStrayOceanIcebergs(level, viewerHero, yaw);
                     viewer.setGameMode(GameType.SURVIVAL);
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
                             .setBaseValue(OCEAN_CAMERA_DISTANCE);
@@ -1109,8 +1188,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     /**
-     * Shot 4: Distinct Frozen Ocean deathmatch arena with players spaced far apart into three clear
-     * 1v1 duels (bows, spears, shields, iron-to-diamond armor, standard hotbar, golden hearts).
+     * Shot 4: Distinct Frozen Ocean first-person ranged 1v1 combat looking directly at the
+     * opponent, framed with two flanking 1v1 duels across the ice.
      */
     private static void captureIceRangedCombatShot(
             final ClientGameTestContext context,
@@ -1125,23 +1204,24 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 viewerHero = combatSite.origin().add(forward.scale(3.0D));
         final Vec3 viewerStart = viewerHero.subtract(forward.scale(RANGED_VIEWER_LEAD));
 
-        // Duel A (Viewer vs bot 0): ~21 blocks apart, clear sightline right of viewer.
-        final Vec3 duelAOppEnd = viewerHero.add(forward.scale(19.5D)).add(right.scale(9.2D));
+        // Duel A (Viewer vs bot 0): dead-center directly ahead of the first-person camera.
+        final Vec3 duelAOppEnd = viewerHero.add(forward.scale(17.5D));
 
-        // Duel B (Left arena 1v1: bot 1 vs bot 2): ~19 blocks apart from each other, far left.
-        final Vec3 duelBLeftEnd = viewerHero.add(forward.scale(18.0D)).add(right.scale(-23.0D));
-        final Vec3 duelBRightEnd = viewerHero.add(forward.scale(31.0D)).add(right.scale(-9.0D));
+        // Duel B (Left arena 1v1: bot 1 vs bot 2): framed on the left wing of the first-person FOV.
+        final Vec3 duelBLeftEnd = viewerHero.add(forward.scale(20.0D)).add(right.scale(-15.5D));
+        final Vec3 duelBRightEnd = viewerHero.add(forward.scale(28.5D)).add(right.scale(-7.5D));
 
-        // Duel C (Far-right 1v1: bot 3 vs bot 4): ~19 blocks apart from each other, far right.
-        final Vec3 duelCLeftEnd = viewerHero.add(forward.scale(35.0D)).add(right.scale(13.0D));
-        final Vec3 duelCRightEnd = viewerHero.add(forward.scale(24.0D)).add(right.scale(28.0D));
+        // Duel C (Right arena 1v1: bot 3 vs bot 4): framed on the right wing of the first-person
+        // FOV.
+        final Vec3 duelCLeftEnd = viewerHero.add(forward.scale(28.5D)).add(right.scale(7.5D));
+        final Vec3 duelCRightEnd = viewerHero.add(forward.scale(20.0D)).add(right.scale(15.5D));
 
         final List<SkaterPlan> skaters =
                 List.of(
-                        // Duel A opponent facing viewer with bow drawn.
+                        // Duel A opponent facing viewer directly with bow drawn.
                         new SkaterPlan(
                                 bots.get(0),
-                                duelAOppEnd.add(right.scale(7.5D)).add(forward.scale(2.5D)),
+                                duelAOppEnd.add(forward.scale(5.0D)).add(right.scale(1.8D)),
                                 duelAOppEnd,
                                 yawTowards(duelAOppEnd, viewerHero),
                                 0.0F,
@@ -1153,7 +1233,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         // Duel B left duelist drawing bow toward Duel B right.
                         new SkaterPlan(
                                 bots.get(1),
-                                duelBLeftEnd.add(right.scale(-6.5D)).add(forward.scale(-3.5D)),
+                                duelBLeftEnd.add(right.scale(-5.5D)).add(forward.scale(-3.0D)),
                                 duelBLeftEnd,
                                 yawTowards(duelBLeftEnd, duelBRightEnd),
                                 0.0F,
@@ -1165,7 +1245,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         // Duel B right duelist couching Diamond Spear + shield toward Duel B left.
                         new SkaterPlan(
                                 bots.get(2),
-                                duelBRightEnd.add(forward.scale(6.5D)).add(right.scale(4.5D)),
+                                duelBRightEnd.add(forward.scale(5.5D)).add(right.scale(3.5D)),
                                 duelBRightEnd,
                                 yawTowards(duelBRightEnd, duelBLeftEnd),
                                 0.0F,
@@ -1177,7 +1257,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         // Duel C left duelist drawing bow toward Duel C right.
                         new SkaterPlan(
                                 bots.get(3),
-                                duelCLeftEnd.add(forward.scale(6.0D)).add(right.scale(-5.5D)),
+                                duelCLeftEnd.add(forward.scale(5.5D)).add(right.scale(-3.5D)),
                                 duelCLeftEnd,
                                 yawTowards(duelCLeftEnd, duelCRightEnd),
                                 0.0F,
@@ -1189,7 +1269,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         // Duel C right duelist skating with Iron Spear + shield toward Duel C left.
                         new SkaterPlan(
                                 bots.get(4),
-                                duelCRightEnd.add(right.scale(6.5D)).add(forward.scale(-4.5D)),
+                                duelCRightEnd.add(right.scale(5.5D)).add(forward.scale(-3.0D)),
                                 duelCRightEnd,
                                 yawTowards(duelCRightEnd, duelCLeftEnd),
                                 0.0F,
@@ -1210,21 +1290,18 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
                             .setBaseValue(RANGED_CAMERA_DISTANCE);
                     equipViewerIceRanged(viewer, level);
-                    teleportPlayer(viewer, viewerStart, yaw, RANGED_PITCH);
+                    teleportPlayer(viewer, viewerStart, yaw, 0.0F);
                     stageSkatersAtStart(level, skaters);
                 });
 
         waitForPlayerAt(context, viewerStart);
         context.runOnClient(
                 client -> {
-                    client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    client.options.setCameraType(CameraType.FIRST_PERSON);
                     client.options.fov().set(NORMAL_FOV);
-                    client.player
-                            .getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(RANGED_CAMERA_DISTANCE);
                     client.player.getInventory().setSelectedSlot(SLOT_TWO);
                     client.player.setYRot(yaw);
-                    client.player.setXRot(RANGED_PITCH);
+                    client.player.setXRot(0.0F);
                 });
         waitForSceneReady(context);
         syncAllBots(server, skaters);
@@ -1253,19 +1330,21 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 level,
                                 viewer,
                                 viewer.position()
-                                        .add(forward.scale(3.0D))
-                                        .add(right.scale(0.8D))
-                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT, 0.0D),
-                                oppA.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.35D, 0.0D),
+                                        .add(forward.scale(5.8D))
+                                        .add(right.scale(0.35D))
+                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT - 0.15D, 0.0D),
+                                oppA.position().add(0.0D, OPPONENT_AIM_TORSO_HEIGHT + 0.15D, 0.0D),
                                 EnumArrowStyle.CRIT);
                         launchArrow(
                                 level,
                                 oppA,
-                                oppA.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.1D, 0.0D),
+                                oppA.position()
+                                        .add(right.scale(-0.65D))
+                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.05D, 0.0D),
                                 viewer.position()
-                                        .add(forward.scale(5.0D))
-                                        .add(right.scale(2.8D))
-                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.55D, 0.0D),
+                                        .add(forward.scale(5.5D))
+                                        .add(right.scale(-1.4D))
+                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.25D, 0.0D),
                                 EnumArrowStyle.SPECTRAL);
                         launchArrow(
                                 level,
@@ -1284,6 +1363,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     });
             runSkatingTicks(context, server, skaters, RANGED_ARROW_FLIGHT_TICKS, true);
             clearHudNoise(context);
+            aimViewerDirectlyAtOpponent(
+                    context, server, playerName, bots.get(0).player().getScoreboardName());
             captureShot(context, outputDir, SHOT_ICE_RANGED);
         } finally {
             context.getInput().releaseKey(options -> options.keyUse);
@@ -1294,7 +1375,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     /**
      * Shot 5: Distinct sunlit sandstone and terracotta plaza arena in a Savanna/Desert biome with
-     * three clear, closer-proximity melee 1v1 duels on Roller Skates.
+     * first-person melee combat looking directly at the opponent, flanked by two background 1v1s.
      */
     private static void captureRollerMeleeCombatShot(
             final ClientGameTestContext context,
@@ -1309,26 +1390,27 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 viewerHero = arena.origin().add(forward.scale(1.0D));
         final Vec3 viewerStart = viewerHero.subtract(forward.scale(MELEE_VIEWER_LEAD));
 
-        // Duel A (Foreground center-left): Viewer vs bot 0 (~4.8 blocks apart, clear sightline).
-        final Vec3 duelAOppEnd = viewerHero.add(forward.scale(4.6D)).add(right.scale(-2.6D));
+        // Duel A (Foreground dead-center): Viewer vs bot 0 directly in front of first-person
+        // camera.
+        final Vec3 duelAOppEnd = viewerHero.add(forward.scale(3.8D));
 
-        // Duel B (Mid-left melee 1v1): bot 1 vs bot 2 (~3.8 blocks apart, separated from Duel A).
-        final Vec3 duelBLeftEnd = viewerHero.add(forward.scale(11.5D)).add(right.scale(-11.2D));
-        final Vec3 duelBRightEnd = viewerHero.add(forward.scale(13.5D)).add(right.scale(-7.8D));
+        // Duel B (Mid-left melee 1v1): bot 1 vs bot 2 framed cleanly left of Duel A.
+        final Vec3 duelBLeftEnd = viewerHero.add(forward.scale(11.0D)).add(right.scale(-8.2D));
+        final Vec3 duelBRightEnd = viewerHero.add(forward.scale(12.8D)).add(right.scale(-4.8D));
 
-        // Duel C (Mid-right melee 1v1): bot 3 vs bot 4 (side-by-side horizontally, zero overlap).
-        final Vec3 duelCLeftEnd = viewerHero.add(forward.scale(12.2D)).add(right.scale(6.6D));
-        final Vec3 duelCRightEnd = viewerHero.add(forward.scale(11.8D)).add(right.scale(10.8D));
+        // Duel C (Mid-right melee 1v1): bot 3 vs bot 4 framed cleanly right of Duel A.
+        final Vec3 duelCLeftEnd = viewerHero.add(forward.scale(12.5D)).add(right.scale(4.8D));
+        final Vec3 duelCRightEnd = viewerHero.add(forward.scale(11.2D)).add(right.scale(8.4D));
 
         final List<SkaterPlan> skaters =
                 List.of(
-                        // Duel A opponent: axe + raised shield vs viewer's Blue Ice Sword.
+                        // Duel A opponent: axe + raised shield directly facing viewer.
                         new SkaterPlan(
                                 bots.get(0),
-                                duelAOppEnd.add(right.scale(-2.6D)).add(forward.scale(1.6D)),
+                                duelAOppEnd.add(forward.scale(2.2D)).add(right.scale(-1.2D)),
                                 duelAOppEnd,
                                 yawTowards(duelAOppEnd, viewerHero),
-                                4.0F,
+                                2.0F,
                                 EnumSkateKind.ROLLER,
                                 DYE_CRIMSON,
                                 EnumArmorKit.FULL_IRON,
@@ -1393,21 +1475,18 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
                             .setBaseValue(MELEE_CAMERA_DISTANCE);
                     equipViewerRollerMelee(viewer, level);
-                    teleportPlayer(viewer, viewerStart, yaw, MELEE_PITCH);
+                    teleportPlayer(viewer, viewerStart, yaw, 4.0F);
                     stageSkatersAtStart(level, skaters);
                 });
 
         waitForPlayerAt(context, viewerStart);
         context.runOnClient(
                 client -> {
-                    client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    client.options.setCameraType(CameraType.FIRST_PERSON);
                     client.options.fov().set(NORMAL_FOV);
-                    client.player
-                            .getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(MELEE_CAMERA_DISTANCE);
                     client.player.getInventory().setSelectedSlot(SLOT_ZERO);
                     client.player.setYRot(yaw);
-                    client.player.setXRot(MELEE_PITCH);
+                    client.player.setXRot(4.0F);
                 });
         waitForSceneReady(context);
         server.runOnServer(
@@ -1433,7 +1512,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         cLeft.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
                         cRight.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
 
-                        spawnClashParticles(level, viewer.position().lerp(oppA.position(), 0.56D));
+                        spawnClashParticles(level, viewer.position().lerp(oppA.position(), 0.65D));
                         spawnClashParticles(level, bLeft.position().lerp(bRight.position(), 0.52D));
                         spawnClashParticles(level, cLeft.position().lerp(cRight.position(), 0.50D));
                     });
@@ -1443,11 +1522,72 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                     InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true));
             runSkatingTicks(context, server, skaters, MELEE_SWING_PRE_TICKS, true);
             clearHudNoise(context);
+            aimViewerDirectlyAtOpponent(
+                    context, server, playerName, bots.get(0).player().getScoreboardName());
             captureShot(context, outputDir, SHOT_ROLLER_MELEE);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
             stopBotActions(server, skaters);
         }
+    }
+
+    /**
+     * Aims the first-person camera directly at the live opponent entity's chest/torso and verifies
+     * the alignment so combat shots never look off to the side.
+     */
+    private static void aimViewerDirectlyAtOpponent(
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final String playerName,
+            final String opponentName) {
+        final float[] aimed = new float[2];
+        context.runOnClient(
+                client -> {
+                    require(
+                            client.player != null && client.level != null,
+                            "Expected live client player and level for combat aim");
+                    AbstractClientPlayer target = null;
+                    for (AbstractClientPlayer other : client.level.players()) {
+                        if (opponentName.equalsIgnoreCase(other.getScoreboardName())) {
+                            target = other;
+                            break;
+                        }
+                    }
+                    require(
+                            target != null,
+                            "Expected combat opponent " + opponentName + " on client");
+                    final Vec3 viewerEye = client.player.getEyePosition();
+                    final Vec3 targetCenter =
+                            target.position().add(0.0D, OPPONENT_AIM_TORSO_HEIGHT, 0.0D);
+                    final float aimYaw = yawTowards(viewerEye, targetCenter);
+                    final float aimPitch = pitchTowards(viewerEye, targetCenter);
+                    aimed[0] = aimYaw;
+                    aimed[1] = aimPitch;
+                    client.player.setYRot(aimYaw);
+                    client.player.yRotO = aimYaw;
+                    client.player.setYHeadRot(aimYaw);
+                    client.player.yHeadRotO = aimYaw;
+                    client.player.setXRot(aimPitch);
+                    client.player.xRotO = aimPitch;
+                    final Vec3 look = client.player.getViewVector(1.0F).normalize();
+                    final Vec3 expected = targetCenter.subtract(viewerEye).normalize();
+                    final double angleDeg =
+                            Math.toDegrees(Math.acos(Mth.clamp(look.dot(expected), -1.0D, 1.0D)));
+                    require(
+                            angleDeg <= MAX_COMBAT_AIM_ERROR_DEGREES,
+                            "Combat camera not aimed directly at "
+                                    + opponentName
+                                    + ": error="
+                                    + angleDeg
+                                    + " deg");
+                });
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer viewer = player(minecraftServer, playerName);
+                    viewer.setYRot(aimed[0]);
+                    viewer.setYHeadRot(aimed[0]);
+                    viewer.setXRot(aimed[1]);
+                });
     }
 
     private static void spawnClashParticles(final ServerLevel level, final Vec3 pos) {
@@ -1463,28 +1603,29 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         SceneSite oceanCloseup = null;
         SceneSite oceanSkating = null;
         SceneSite oceanCombat = null;
-        final int neededOceans =
-                (enabledShots.contains(1) ? 1 : 0)
-                        + (enabledShots.contains(2) ? 1 : 0)
-                        + (enabledShots.contains(4) ? 1 : 0);
-        if (neededOceans > 0) {
-            final List<SceneSite> openOceans = findHugeFlatFrozenOceans(level, neededOceans, seed);
+        final int neededRinks =
+                (enabledShots.contains(1) ? 1 : 0) + (enabledShots.contains(2) ? 1 : 0);
+        if (neededRinks > 0) {
+            final List<SceneSite> snowyRinks = findSnowyRimmedIceRinks(level, neededRinks, seed);
             int idx = 0;
-            if (enabledShots.contains(2)) {
-                oceanSkating = openOceans.get(idx++);
-                freezeOceanSurface(
-                        level, BlockPos.containing(oceanSkating.origin()), OCEAN_FREEZE_RADIUS);
-            }
-            if (enabledShots.contains(4)) {
-                oceanCombat = openOceans.get(idx++);
-                freezeOceanSurface(
-                        level, BlockPos.containing(oceanCombat.origin()), OCEAN_FREEZE_RADIUS);
-            }
             if (enabledShots.contains(1)) {
-                oceanCloseup = openOceans.get(idx++);
+                oceanCloseup = snowyRinks.get(idx++);
                 freezeOceanSurface(
                         level, BlockPos.containing(oceanCloseup.origin()), OCEAN_FREEZE_RADIUS);
+                clearStrayOceanIcebergs(level, oceanCloseup.origin(), oceanCloseup.yaw());
             }
+            if (enabledShots.contains(2)) {
+                oceanSkating = snowyRinks.get(idx++);
+                freezeOceanSurface(
+                        level, BlockPos.containing(oceanSkating.origin()), OCEAN_FREEZE_RADIUS);
+                clearStrayOceanIcebergs(level, oceanSkating.origin(), oceanSkating.yaw());
+            }
+        }
+        if (enabledShots.contains(4)) {
+            final List<SceneSite> openOceans = findHugeFlatFrozenOceans(level, 1, seed);
+            oceanCombat = openOceans.get(0);
+            freezeOceanSurface(
+                    level, BlockPos.containing(oceanCombat.origin()), OCEAN_FREEZE_RADIUS);
         }
 
         SceneSite skatePark = null;
@@ -1509,6 +1650,386 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 skatePark,
                 meleeArena);
         return new GallerySites(oceanCloseup, oceanSkating, oceanCombat, skatePark, meleeArena);
+    }
+
+    /**
+     * Locates massive naturally generated Frozen Ocean / frozen bay ice rinks framed by surrounding
+     * snowy land biomes (Snowy Plains, Snowy Taiga, Snowy Slopes, Grove, Frozen Peaks, Ice Spikes,
+     * Snowy Beach) with real snow on the ground.
+     */
+    private static List<SceneSite> findSnowyRimmedIceRinks(
+            final ServerLevel level, final int requiredCount, final String seed) {
+        final int seaLevel = level.getSeaLevel();
+        final List<ScoredPos> candidates = new ArrayList<>();
+        for (int x = -OCEAN_SCAN_HALF_EXTENT; x <= OCEAN_SCAN_HALF_EXTENT; x += OCEAN_SCAN_STEP) {
+            for (int z = -OCEAN_SCAN_HALF_EXTENT;
+                    z <= OCEAN_SCAN_HALF_EXTENT;
+                    z += OCEAN_SCAN_STEP) {
+                if (!isFrozenOcean(level.getUncachedNoiseBiome(x >> 2, seaLevel >> 2, z >> 2))) {
+                    continue;
+                }
+                final int score = scoreSnowyRinkNoise(level, x, z, seaLevel);
+                if (score > 0) {
+                    candidates.add(new ScoredPos(x, z, score));
+                }
+            }
+        }
+        require(
+                !candidates.isEmpty(),
+                "Seed '" + seed + "' yielded no snowy-rimmed frozen ice rink candidate");
+        candidates.sort(Comparator.comparingInt(ScoredPos::score).reversed());
+
+        final List<ScoredPos> distinctBasins = new ArrayList<>();
+        final int minSepSq = OCEAN_BASIN_MIN_SEPARATION * OCEAN_BASIN_MIN_SEPARATION;
+        for (ScoredPos candidate : candidates) {
+            boolean farEnough = true;
+            for (ScoredPos kept : distinctBasins) {
+                final long dx = candidate.x() - kept.x();
+                final long dz = candidate.z() - kept.z();
+                if (dx * dx + dz * dz < minSepSq) {
+                    farEnough = false;
+                    break;
+                }
+            }
+            if (farEnough) {
+                distinctBasins.add(candidate);
+                if (distinctBasins.size() >= OCEAN_TOP_BASINS) {
+                    break;
+                }
+            }
+        }
+
+        final List<ScoredSite> ranked = new ArrayList<>();
+        for (ScoredPos basin : distinctBasins) {
+            ScoredSite bestInBasin = null;
+            for (int dx = -OCEAN_FINE_RADIUS; dx <= OCEAN_FINE_RADIUS; dx += OCEAN_FINE_STEP) {
+                for (int dz = -OCEAN_FINE_RADIUS; dz <= OCEAN_FINE_RADIUS; dz += OCEAN_FINE_STEP) {
+                    final int x = basin.x() + dx;
+                    final int z = basin.z() + dz;
+                    if (!isFrozenOcean(
+                            level.getUncachedNoiseBiome(x >> 2, seaLevel >> 2, z >> 2))) {
+                        continue;
+                    }
+                    final ScoredSite probe = bestYawAtSnowyRink(level, x, z, seaLevel);
+                    if (bestInBasin == null || probe.score() > bestInBasin.score()) {
+                        bestInBasin = probe;
+                    }
+                }
+            }
+            if (bestInBasin != null && bestInBasin.skaterZoneObstructions() == 0) {
+                LOGGER.info(
+                        "Snowy-rimmed ice rink candidate at {} yaw {} score={} skaterObstructions={} nearObstructions={}",
+                        bestInBasin.site().origin(),
+                        bestInBasin.site().yaw(),
+                        bestInBasin.score(),
+                        bestInBasin.skaterZoneObstructions(),
+                        bestInBasin.nearObstructions());
+                ranked.add(bestInBasin);
+            }
+        }
+        ranked.sort(Comparator.comparingInt(ScoredSite::score).reversed());
+
+        final List<SceneSite> chosen = new ArrayList<>();
+        final int minSepSitesSq = SECOND_OCEAN_MIN_DIST * SECOND_OCEAN_MIN_DIST;
+        for (ScoredSite candidate : ranked) {
+            boolean farFromAll = true;
+            for (SceneSite kept : chosen) {
+                final double dx = kept.origin().x - candidate.site().origin().x;
+                final double dz = kept.origin().z - candidate.site().origin().z;
+                if (dx * dx + dz * dz < minSepSitesSq) {
+                    farFromAll = false;
+                    break;
+                }
+            }
+            if (farFromAll) {
+                chosen.add(candidate.site());
+                if (chosen.size() >= requiredCount) {
+                    break;
+                }
+            }
+        }
+        require(
+                chosen.size() >= requiredCount,
+                "Seed '"
+                        + seed
+                        + "' yielded only "
+                        + chosen.size()
+                        + " snowy-rimmed frozen ice rink site(s) (required "
+                        + requiredCount
+                        + ")");
+        return chosen;
+    }
+
+    private static int scoreSnowyRinkNoise(
+            final ServerLevel level, final int cx, final int cz, final int seaLevel) {
+        int innerFrozen = 0;
+        int innerLandPenalty = 0;
+        int outerSnowyLand = 0;
+        int outerWarmPenalty = 0;
+        for (int dx = -OCEAN_BASIN_CHECK_RADIUS;
+                dx <= OCEAN_BASIN_CHECK_RADIUS;
+                dx += OCEAN_BASIN_CHECK_STEP) {
+            for (int dz = -OCEAN_BASIN_CHECK_RADIUS;
+                    dz <= OCEAN_BASIN_CHECK_RADIUS;
+                    dz += OCEAN_BASIN_CHECK_STEP) {
+                final int distSq = dx * dx + dz * dz;
+                if (distSq > OCEAN_BASIN_CHECK_RADIUS * OCEAN_BASIN_CHECK_RADIUS) {
+                    continue;
+                }
+                final Holder<Biome> biome =
+                        level.getUncachedNoiseBiome((cx + dx) >> 2, seaLevel >> 2, (cz + dz) >> 2);
+                if (distSq <= 64 * 64) {
+                    if (isFrozenOcean(biome)) {
+                        innerFrozen++;
+                    } else {
+                        innerLandPenalty += 40;
+                    }
+                } else {
+                    if (isSnowyLandBiome(biome)) {
+                        outerSnowyLand++;
+                    } else if (!isFrozenOcean(biome)) {
+                        outerWarmPenalty += 12;
+                    }
+                }
+            }
+        }
+        if (innerFrozen < 6 || outerSnowyLand < 4) {
+            return Integer.MIN_VALUE;
+        }
+        return innerFrozen * 18 + outerSnowyLand * 22 - innerLandPenalty - outerWarmPenalty;
+    }
+
+    private static ScoredSite bestYawAtSnowyRink(
+            final ServerLevel level, final int x, final int z, final int seaLevel) {
+        ScoredSite best = null;
+        for (float yaw : VISTA_YAWS) {
+            final ScoredSite candidate = evaluateSnowyRinkVista(level, x, z, seaLevel, yaw);
+            if (best == null || candidate.score() > best.score()) {
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private static ScoredSite evaluateSnowyRinkVista(
+            final ServerLevel level,
+            final int x,
+            final int z,
+            final int seaLevel,
+            final float yaw) {
+        final Vec3 forward = horizontalForward(yaw);
+        final Vec3 right = horizontalRight(yaw);
+
+        int skaterZoneObstructions = 0;
+        int flatRink = 0;
+        int nearObstructions = 0;
+        int snowyBackdropHits = 0;
+        int snowyHillsHits = 0;
+        int nonSnowLandPenalty = 0;
+        int iceSpikesPenalty = 0;
+
+        for (int dist = -10; dist <= 52; dist += 4) {
+            final int maxSide = dist < 8 ? 16 : 36;
+            for (int side = -maxSide; side <= maxSide; side += 4) {
+                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
+                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
+                final int top = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz);
+                if (top > seaLevel) {
+                    final Holder<Biome> biome =
+                            level.getUncachedNoiseBiome(sx >> 2, seaLevel >> 2, sz >> 2);
+                    if (!isFrozenOcean(biome)) {
+                        skaterZoneObstructions++;
+                    } else {
+                        nearObstructions++;
+                    }
+                } else {
+                    flatRink++;
+                }
+            }
+        }
+
+        for (int dist = 60; dist <= 156; dist += 12) {
+            for (int side = -96; side <= 96; side += 12) {
+                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
+                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
+                final Holder<Biome> biome =
+                        level.getUncachedNoiseBiome(sx >> 2, seaLevel >> 2, sz >> 2);
+                final int topNoLeaves = surfaceY(level, sx, sz);
+                if (isSnowyLandBiome(biome) && topNoLeaves >= seaLevel) {
+                    final BlockState topBlock =
+                            level.getBlockState(new BlockPos(sx, topNoLeaves, sz));
+                    final BlockState groundBlock =
+                            level.getBlockState(new BlockPos(sx, topNoLeaves - 1, sz));
+                    if (topBlock.is(BlockTags.SNOW)
+                            || groundBlock.is(BlockTags.SNOW)
+                            || groundBlock.is(Blocks.SNOW_BLOCK)
+                            || groundBlock.is(Blocks.POWDER_SNOW)) {
+                        snowyBackdropHits++;
+                        if (topNoLeaves >= seaLevel + 3 && topNoLeaves <= seaLevel + 36) {
+                            snowyHillsHits++;
+                        }
+                    }
+                } else if (biome.is(Biomes.ICE_SPIKES)) {
+                    iceSpikesPenalty++;
+                } else if (!isFrozenOcean(biome) && topNoLeaves > seaLevel) {
+                    nonSnowLandPenalty++;
+                }
+            }
+        }
+
+        final int score =
+                flatRink * 6
+                        + Math.min(snowyBackdropHits, 60) * 32
+                        + Math.min(snowyHillsHits, 35) * 28
+                        - skaterZoneObstructions * 2000
+                        - nearObstructions * 120
+                        - nonSnowLandPenalty * 45
+                        - iceSpikesPenalty * 180;
+        return new ScoredSite(
+                new SceneSite(new Vec3(x + HALF_BLOCK, seaLevel, z + HALF_BLOCK), yaw),
+                score,
+                skaterZoneObstructions,
+                nearObstructions,
+                0);
+    }
+
+    private static boolean isSnowyLandBiome(final Holder<Biome> biome) {
+        return biome.is(Biomes.SNOWY_PLAINS)
+                || biome.is(Biomes.SNOWY_TAIGA)
+                || biome.is(Biomes.SNOWY_SLOPES)
+                || biome.is(Biomes.GROVE)
+                || biome.is(Biomes.FROZEN_PEAKS)
+                || biome.is(Biomes.JAGGED_PEAKS)
+                || biome.is(Biomes.SNOWY_BEACH);
+    }
+
+    /**
+     * Removes stray floating icebergs (including overhanging arches and iceberg snow-block edges
+     * spilling onto adjacent beaches) across the rink vista while leaving surrounding natural snowy
+     * hills, snow layers, and trees untouched.
+     */
+    private static void clearStrayOceanIcebergs(
+            final ServerLevel level, final Vec3 origin, final float vistaYaw) {
+        final Vec3 forward = horizontalForward(vistaYaw);
+        final Vec3 right = horizontalRight(vistaYaw);
+        final int seaY = level.getSeaLevel() - 1;
+        final int ox = Mth.floor(origin.x);
+        final int oz = Mth.floor(origin.z);
+        final int maxOffset = RINK_ICEBERG_CLEAR_DIST + RINK_ICEBERG_CLEAR_HALF_WIDTH;
+        final int boundRadius = Math.min(maxOffset, RINK_ICEBERG_CLEAR_DIST);
+        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+        for (int dx = -boundRadius; dx <= boundRadius; dx++) {
+            for (int dz = -boundRadius; dz <= boundRadius; dz++) {
+                final double along = dx * forward.x + dz * forward.z;
+                if (along < -20.0D || along > RINK_ICEBERG_CLEAR_DIST) {
+                    continue;
+                }
+                final double across = Math.abs(dx * right.x + dz * right.z);
+                if (across > RINK_ICEBERG_CLEAR_HALF_WIDTH) {
+                    continue;
+                }
+                final int bx = ox + dx;
+                final int bz = oz + dz;
+                final int top = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, bx, bz);
+                if (top <= seaY + 1) {
+                    continue;
+                }
+                final int maxClearY = Math.min(top, seaY + RINK_ICEBERG_MAX_HEIGHT);
+                final Holder<Biome> biome = level.getBiome(cursor.set(bx, seaY + 1, bz));
+                boolean clearColumn =
+                        isFrozenOcean(biome)
+                                || biome.is(Biomes.ICE_SPIKES)
+                                || columnHasPackedOrBlueIce(level, cursor, bx, bz, seaY, maxClearY);
+                if (!clearColumn
+                        && columnHasSnowBlockAboveSea(level, cursor, bx, bz, seaY, maxClearY)
+                        && hasNearbyFrozenOceanOrIceberg(level, cursor, bx, bz, seaY)) {
+                    clearColumn = true;
+                }
+                if (!clearColumn) {
+                    continue;
+                }
+                boolean clearedAny = false;
+                for (int y = maxClearY; y >= seaY + 1; y--) {
+                    final BlockState state = level.getBlockState(cursor.set(bx, y, bz));
+                    if (isIcebergMaterial(state)) {
+                        level.setBlock(
+                                cursor.set(bx, y, bz),
+                                Blocks.AIR.defaultBlockState(),
+                                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                        clearedAny = true;
+                    }
+                }
+                if (clearedAny) {
+                    final BlockState seaBlock = level.getBlockState(cursor.set(bx, seaY, bz));
+                    if (isIcebergMaterial(seaBlock) || seaBlock.is(Blocks.WATER)) {
+                        level.setBlock(
+                                cursor.set(bx, seaY, bz),
+                                Blocks.ICE.defaultBlockState(),
+                                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean columnHasPackedOrBlueIce(
+            final ServerLevel level,
+            final BlockPos.MutableBlockPos cursor,
+            final int bx,
+            final int bz,
+            final int minY,
+            final int maxY) {
+        for (int y = minY; y <= maxY; y++) {
+            final BlockState state = level.getBlockState(cursor.set(bx, y, bz));
+            if (state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean columnHasSnowBlockAboveSea(
+            final ServerLevel level,
+            final BlockPos.MutableBlockPos cursor,
+            final int bx,
+            final int bz,
+            final int seaY,
+            final int maxY) {
+        for (int y = seaY + 1; y <= maxY; y++) {
+            if (level.getBlockState(cursor.set(bx, y, bz)).is(Blocks.SNOW_BLOCK)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasNearbyFrozenOceanOrIceberg(
+            final ServerLevel level,
+            final BlockPos.MutableBlockPos cursor,
+            final int bx,
+            final int bz,
+            final int seaY) {
+        for (int ox = -RINK_ICEBERG_CORE_SEARCH_RADIUS;
+                ox <= RINK_ICEBERG_CORE_SEARCH_RADIUS;
+                ox += 2) {
+            for (int oz = -RINK_ICEBERG_CORE_SEARCH_RADIUS;
+                    oz <= RINK_ICEBERG_CORE_SEARCH_RADIUS;
+                    oz += 2) {
+                if (isFrozenOcean(level.getBiome(cursor.set(bx + ox, seaY + 1, bz + oz)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isIcebergMaterial(final BlockState state) {
+        return state.is(Blocks.PACKED_ICE)
+                || state.is(Blocks.BLUE_ICE)
+                || state.is(Blocks.ICE)
+                || state.is(Blocks.SNOW_BLOCK)
+                || state.is(Blocks.SNOW);
     }
 
     /**
