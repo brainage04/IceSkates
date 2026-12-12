@@ -1,0 +1,105 @@
+import groovy.json.JsonSlurper
+import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestOptions
+import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestProductionRunTask
+
+def galleryRunDir = layout.buildDirectory.dir('run/gallery')
+def galleryOutputDir = layout.buildDirectory.dir('gallery')
+def defaultGalleryRosterFile = new File(System.getProperty('user.home'), 'agent-work/gallery-roster.json')
+def galleryRosterB64 = System.getenv('GALLERY_ROSTER_B64')
+def galleryRosterPath = providers.gradleProperty('galleryRosterFile')
+		.orElse(providers.systemProperty('ice_skates.gallery.rosterFile'))
+		.orElse(defaultGalleryRosterFile.absolutePath)
+		.get()
+def decodedRosterFile = galleryRunDir.get().file('gallery-roster.json').asFile
+def galleryRosterText = null
+if (galleryRosterB64 != null && !galleryRosterB64.isBlank()) {
+	galleryRosterText = new String(
+			java.util.Base64.decoder.decode(galleryRosterB64.trim()),
+			java.nio.charset.StandardCharsets.UTF_8
+	)
+	galleryRosterPath = decodedRosterFile.absolutePath
+} else {
+	def rosterFile = new File(galleryRosterPath)
+	if (rosterFile.isFile()) {
+		galleryRosterText = rosterFile.getText('UTF-8')
+	}
+}
+def galleryShotsFilter = providers.gradleProperty('galleryShots')
+		.orElse(providers.systemProperty('ice_skates.gallery.shots'))
+		.orElse('all')
+		.get()
+def gallerySeed = providers.gradleProperty('gallerySeed')
+		.orElse(providers.systemProperty('ice_skates.gallery.seed'))
+		.orElse('8675309')
+		.get()
+def galleryUsername = providers.gradleProperty('galleryUsername').orNull
+if ((galleryUsername == null || galleryUsername.isBlank()) && galleryRosterText != null) {
+	def parsed = new JsonSlurper().parseText(galleryRosterText)
+	if (parsed instanceof Map && parsed.owner instanceof String && !parsed.owner.isBlank()) {
+		galleryUsername = parsed.owner
+	}
+}
+if (galleryUsername == null || galleryUsername.isBlank()) {
+	galleryUsername = 'Brainage'
+}
+
+def galleryGameTestJar = tasks.register('galleryGameTestJar', Jar) {
+	group = 'build'
+	description = 'Packages the standalone natural-world gallery capture suite.'
+	archiveClassifier.set('gallery')
+	from(sourceSets.named('recording').map { it.output })
+	from(file('src/gallery/resources'))
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+def prepareGalleryRun = tasks.register('prepareGalleryRun') {
+	group = 'verification'
+	description = 'Writes showcase options and EULA for the natural-world gallery capture run.'
+	outputs.file(galleryRunDir.map { it.file('eula.txt') })
+	outputs.file(galleryRunDir.map { it.file('options.txt') })
+	doLast {
+		def runPath = galleryRunDir.get().asFile.toPath()
+		java.nio.file.Files.createDirectories(runPath)
+		java.nio.file.Files.writeString(runPath.resolve('eula.txt'), "eula=true\n")
+		if (galleryRosterB64 != null && !galleryRosterB64.isBlank()) {
+			java.nio.file.Files.writeString(runPath.resolve('gallery-roster.json'), galleryRosterText)
+		}
+		def options = new LinkedHashMap(ClientGameTestOptions.options(
+				ClientGameTestOptions.Profile.SHOWCASE,
+				"",
+				true,
+				ClientGameTestOptions.DEFAULT_RECORDER_SCREEN,
+				false,
+				ClientGameTestOptions.DEFAULT_CAPTURE_FPS
+		))
+		options.put("renderClouds", "\"true\"")
+		options.put("biomeBlendRadius", "2")
+		options.put("entityDistanceScaling", "1.5")
+		options.put("mipmapLevels", "4")
+		def contents = options.collect { k, v -> "${k}:${v}" }.join("\n") + "\n"
+		java.nio.file.Files.writeString(runPath.resolve('options.txt'), contents)
+	}
+}
+
+tasks.register('captureGallery', ClientGameTestProductionRunTask) {
+	group = 'verification'
+	description = 'Captures natural-world 1920x1080 gallery screenshots without recorder HUD overlays.'
+	dependsOn(galleryGameTestJar, prepareGalleryRun)
+	runDir.set(galleryRunDir)
+	mods.from(galleryGameTestJar.flatMap { it.archiveFile })
+	runtimeLibraries.from(configurations.named('productionGameTestRuntimeLibraries'))
+	includeRuntimeLibrariesInClasspath()
+	useXVFB.set(true)
+	silenceAudio.set(true)
+	jvmArgs.addAll(
+			'-Dfabric.client.gametest',
+			'-Dfabric.client.gametest.disableNetworkSynchronizer=true',
+			'-Dminecraftmodconventions.clientGameTest=true',
+			'-Dminecraftmodconventions.clientGameTestRecorder.inputOverlay=false',
+			"-Dice_skates.gallery.outputDir=${galleryOutputDir.get().asFile.absolutePath}",
+			"-Dice_skates.gallery.rosterFile=${galleryRosterPath}",
+			"-Dice_skates.gallery.shots=${galleryShotsFilter}",
+			"-Dice_skates.gallery.seed=${gallerySeed}"
+	)
+	programArgs.addAll('--username', galleryUsername)
+}
