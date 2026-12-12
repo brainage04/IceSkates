@@ -39,6 +39,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -54,8 +55,10 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
@@ -70,6 +73,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
@@ -79,6 +83,7 @@ import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
@@ -128,13 +133,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final String FILTER_ALL = "all";
 
     private static final List<String> BOT_ROSTER_NAMES =
-            List.of(
-                    "156ee",
-                    "d3rLord3",
-                    "Deluxe_Dave",
-                    "GodsBoomm",
-                    "Hyeoni777",
-                    "NineTailDemonFox");
+            List.of("156ee", "d3rLord3", "Deluxe_Dave", "GodsBoomm", "Hyeoni777");
 
     private static final Identifier RECORDING_HUD_ID =
             Identifier.fromNamespaceAndPath(
@@ -164,10 +163,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final double HALF_BLOCK = 0.5D;
     private static final float QUARTER_TURN_DEGREES = 90.0F;
     private static final float HALF_TURN_DEGREES = 180.0F;
-    private static final double CROUCH_EYE_HEIGHT = 1.27D;
-    private static final double STAND_EYE_HEIGHT = 1.62D;
     private static final int SCENE_CLEANUP_RADIUS = 180;
     private static final double BOT_COAST_STEP_DIVISOR = 16.0D;
+    private static final double PARK_BOT_OFFSET_Y = 60.0D;
+    private static final double PARK_BOT_OFFSET_Z = -90.0D;
 
     // Frozen Ocean hillclimb search constants.
     private static final int OCEAN_SCAN_HALF_EXTENT = 5600;
@@ -175,20 +174,24 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int OCEAN_BASIN_CHECK_RADIUS = 160;
     private static final int OCEAN_BASIN_CHECK_STEP = 32;
     private static final int OCEAN_BASIN_MIN_SEPARATION = 384;
-    private static final int OCEAN_TOP_BASINS = 8;
+    private static final int OCEAN_TOP_BASINS = 10;
     private static final int OCEAN_FINE_RADIUS = 80;
     private static final int OCEAN_FINE_STEP = 32;
     private static final int OCEAN_HILLCLIMB_STEP_LARGE = 16;
     private static final int OCEAN_HILLCLIMB_STEP_SMALL = 8;
+    private static final int OCEAN_HILLCLIMB_MAX_ITERS = 8;
     private static final int OCEAN_FLAT_NEAR_MAX_DIST = 96;
     private static final int OCEAN_FLAT_NEAR_HALF_WIDTH = 56;
     private static final int OCEAN_FLAT_MID_MAX_DIST = 144;
     private static final int OCEAN_FLAT_MID_HALF_WIDTH = 80;
-    private static final int OCEAN_HORIZON_MIN_DIST = 152;
-    private static final int OCEAN_HORIZON_MAX_DIST = 224;
-    private static final int OCEAN_HORIZON_HALF_WIDTH = 112;
+    private static final int OCEAN_CENTER_LANE_HALF_WIDTH = 40;
+    private static final int OCEAN_SKATER_ZONE_MAX_DIST = 44;
+    private static final int OCEAN_SKATER_ZONE_HALF_WIDTH = 36;
+    private static final int OCEAN_SKATER_ZONE_STEP = 4;
+    private static final int MAX_OCEAN_NEAR_OBSTRUCTIONS = 5;
+    private static final int MAX_OCEAN_MID_OBSTRUCTIONS = 15;
     private static final int OCEAN_FREEZE_RADIUS = 120;
-    private static final int SECOND_OCEAN_MIN_DIST = 320;
+    private static final int SECOND_OCEAN_MIN_DIST = 512;
     private static final float[] VISTA_YAWS = {
         0.0F, 30.0F, 60.0F, 90.0F, 120.0F, 150.0F, 180.0F, -150.0F, -120.0F, -90.0F, -60.0F, -30.0F
     };
@@ -254,10 +257,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int DYE_PURPLE = 0x8932B8;
     private static final int DYE_EMERALD = 0x3AB3DA;
 
-    // Hotbar stack counts and slot indices.
     private static final int STACK_ARROWS = 64;
     private static final int STACK_STEAK = 24;
-    private static final int STACK_GOLDEN_CARROTS = 20;
+    private static final int STACK_PORKCHOP = 20;
     private static final int STACK_BREAD = 18;
     private static final int STACK_GAPPLES = 5;
     private static final int STACK_PEARLS = 8;
@@ -275,7 +277,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int SLOT_EIGHT = 8;
     private static final int SLOT_INV_ARROWS = 9;
 
-    // Output filenames (exact A-5224 names).
     private static final String SHOT_CLOSEUP = "01-ice-skates-closeup";
     private static final String SHOT_FROZEN_OCEAN = "02-frozen-ocean-ice-skating";
     private static final String SHOT_SKATE_PARK = "03-skate-park-roller-skating";
@@ -331,7 +332,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         .adjustSettings(uiState -> configureNormalWorld(uiState, seed))
                         .createServer(serverProperties)) {
             final List<GalleryBot> bots = new ArrayList<>();
-            boolean connected = false;
             try {
                 server.runOnServer(
                         minecraftServer -> {
@@ -340,14 +340,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                     !level.isFlat(),
                                     "Gallery world must be a normal Overworld, not superflat.");
                             configureDaylightAndRules(minecraftServer);
-                            final GallerySites sites = prepareNaturalSites(level, enabledShots);
+                            final GallerySites sites =
+                                    prepareNaturalSites(level, enabledShots, seed);
                             sitesHolder[0] = sites;
-                            final SceneSite respawnSite =
-                                    sites.oceanPrimary() != null
-                                            ? sites.oceanPrimary()
-                                            : sites.skatePark() != null
-                                                    ? sites.skatePark()
-                                                    : sites.meleeArena();
+                            final SceneSite respawnSite = firstNonNullSite(sites);
                             minecraftServer.setRespawnData(
                                     LevelData.RespawnData.of(
                                             level.dimension(),
@@ -364,30 +360,21 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
                 ClientGameTestServers.connectToDedicatedServer(
                         context, server, "IceSkates Natural Gallery");
-                connected = true;
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                context.runOnClient(
-                        client -> {
-                            client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
-                            client.options.broadcastOptions();
-                            client.options.particles().set(ParticleStatus.ALL);
-                            client.smartCull = false;
-                            client.gui.hud.getChat().clearMessages(false);
-                            client.gui.hud.setOverlayMessage(Component.empty(), false);
-                            client.gui.toastManager().clear();
-                        });
+                applyClientGallerySettings(context);
 
                 applyViewerRosterSkin(context, server, playerName, roster.viewer());
+                applyClientGallerySettings(context);
                 waitForRosterSkins(context);
 
                 final GallerySites sites = sitesHolder[0];
                 if (enabledShots.contains(1)) {
                     captureCloseupShot(
-                            context, server, playerName, bots, sites.oceanPrimary(), outputDir);
+                            context, server, playerName, bots, sites.oceanCloseup(), outputDir);
                 }
                 if (enabledShots.contains(2)) {
                     captureFrozenOceanShot(
-                            context, server, playerName, bots, sites.oceanPrimary(), outputDir);
+                            context, server, playerName, bots, sites.oceanSkating(), outputDir);
                 }
                 if (enabledShots.contains(3)) {
                     captureSkateParkShot(
@@ -422,12 +409,40 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 }
                             });
                 } finally {
-                    if (connected) {
-                        ClientGameTestServers.disconnectFromDedicatedServer(context);
-                    }
+                    ClientGameTestServers.disconnectFromDedicatedServer(context);
                 }
             }
         }
+    }
+
+    private static void applyClientGallerySettings(final ClientGameTestContext context) {
+        context.runOnClient(
+                client -> {
+                    client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
+                    client.options.broadcastOptions();
+                    client.options.particles().set(ParticleStatus.ALL);
+                    client.smartCull = false;
+                    client.gui.hud.getChat().clearMessages(false);
+                    client.gui.hud.setOverlayMessage(Component.empty(), false);
+                    client.gui.toastManager().clear();
+                });
+    }
+
+    private static SceneSite firstNonNullSite(final GallerySites sites) {
+        if (sites.oceanCloseup() != null) {
+            return sites.oceanCloseup();
+        }
+        if (sites.oceanSkating() != null) {
+            return sites.oceanSkating();
+        }
+        if (sites.oceanCombat() != null) {
+            return sites.oceanCombat();
+        }
+        if (sites.skatePark() != null) {
+            return sites.skatePark();
+        }
+        require(sites.meleeArena() != null, "Expected at least one prepared gallery site");
+        return sites.meleeArena();
     }
 
     private static Set<Integer> parseShotFilter(final String raw) {
@@ -558,17 +573,40 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         viewer.connection.send(
                                 new ClientboundPlayerInfoRemovePacket(List.of(viewer.getUUID())));
                         viewer.connection.send(addPacket);
+                        // AbstractClientPlayer caches its initial PlayerInfo
+                        // (AbstractClientPlayer.java:35-41). A same-dimension respawn recreates
+                        // LocalPlayer so it binds to the updated textured PlayerInfo
+                        // (ClientPacketListener.java:1251-1308).
+                        viewer.connection.send(
+                                new ClientboundRespawnPacket(
+                                        viewer.createCommonSpawnInfo(viewer.level()),
+                                        ClientboundRespawnPacket.KEEP_ALL_DATA));
+                        viewer.connection.send(
+                                new ClientboundGameEventPacket(
+                                        ClientboundGameEventPacket.LEVEL_CHUNKS_LOAD_START, 0.0F));
+                        viewer.connection.teleport(
+                                viewer.getX(),
+                                viewer.getY(),
+                                viewer.getZ(),
+                                viewer.getYRot(),
+                                viewer.getXRot());
                     } finally {
                         buf.release();
                     }
                 });
+        context.waitFor(
+                client ->
+                        client.gui.screen() == null
+                                && client.player != null
+                                && !client.player.isRemoved(),
+                SYNC_TIMEOUT_TICKS);
         context.waitTick();
     }
 
     private static void waitForRosterSkins(final ClientGameTestContext context) {
         context.waitFor(
                 client -> {
-                    if (client.getConnection() == null) {
+                    if (client.getConnection() == null || client.player == null) {
                         return false;
                     }
                     for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
@@ -579,28 +617,46 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             return false;
                         }
                     }
-                    return true;
+                    final PlayerSkin viewerSkin = client.player.getSkin();
+                    final String viewerPath = viewerSkin.body().texturePath().getPath();
+                    return viewerSkin.secure() && !isDefaultSkinPath(viewerPath);
                 },
                 SKIN_WAIT_TICKS);
         context.runOnClient(
                 client -> {
                     require(client.getConnection() != null, "Expected active client connection");
+                    require(client.player != null, "Expected active local player");
+                    require(client.level != null, "Expected active client level");
                     for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
-                        final String texturePath = info.getSkin().body().texturePath().getPath();
-                        LOGGER.info(
-                                "Verified Mojang skin '{}' -> {} (secure={})",
-                                info.getProfile().name(),
-                                texturePath,
-                                info.getSkin().secure());
-                        require(
-                                !texturePath.contains("entity/player/wide/")
-                                        && !texturePath.contains("entity/player/slim/"),
-                                "Player '"
-                                        + info.getProfile().name()
-                                        + "' fell back to default skin: "
-                                        + texturePath);
+                        assertVerifiedSkin(info.getProfile().name(), info.getSkin());
+                    }
+                    assertVerifiedSkin(
+                            client.player.getGameProfile().name() + " (LocalPlayer)",
+                            client.player.getSkin());
+                    for (AbstractClientPlayer entity : client.level.players()) {
+                        assertVerifiedSkin(
+                                entity.getGameProfile().name() + " (Entity)", entity.getSkin());
                     }
                 });
+    }
+
+    private static boolean isDefaultSkinPath(final String texturePath) {
+        return texturePath.contains("entity/player/wide/")
+                || texturePath.contains("entity/player/slim/");
+    }
+
+    private static void assertVerifiedSkin(final String label, final PlayerSkin skin) {
+        final String texturePath = skin.body().texturePath().getPath();
+        LOGGER.info(
+                "Verified Mojang skin '{}' -> {} (secure={})", label, texturePath, skin.secure());
+        require(
+                skin.secure() && !isDefaultSkinPath(texturePath),
+                "Player '"
+                        + label
+                        + "' did not load a verified Mojang skin: path="
+                        + texturePath
+                        + " secure="
+                        + skin.secure());
     }
 
     private static void configureNormalWorld(
@@ -644,6 +700,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.PVP, true, server);
         server.getGameRules().set(GameRules.SHOW_ADVANCEMENT_MESSAGES, false, server);
         server.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, server);
+        // Disable peaceful health/food regen so varied playthrough vitals persist until capture
+        // (GameRules.java:62, ServerPlayer.java:756-773, FoodData.java:44-59).
+        server.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
         // Disable waypoint locator bar via vanilla game rule (GameRules.java:49 in 26.3).
         server.getGameRules().set(GameRules.LOCATOR_BAR, false, server);
     }
@@ -721,17 +780,23 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         context.getInput().holdKey(options -> options.keyShift);
         context.getInput().holdKey(options -> options.keyUse);
         try {
+            final float crouchEyeHeight =
+                    server.computeOnServer(
+                            minecraftServer ->
+                                    bots.get(0).player().getDimensions(Pose.CROUCHING).eyeHeight());
             // Let crouch eye-height and shield raise settle, then aim friend directly at live
             // camera.
             for (int tick = 0; tick < CLOSEUP_POSE_TICKS; tick++) {
                 final Vec3 camPos =
                         context.computeOnClient(
                                 client -> client.gameRenderer.mainCamera().position());
-                final Vec3 friendEye = friendPos.add(0.0D, CROUCH_EYE_HEIGHT, 0.0D);
+                final Vec3 friendEye = friendPos.add(0.0D, crouchEyeHeight, 0.0D);
                 final float friendYaw = yawTowards(friendEye, camPos);
                 final float friendPitch = pitchTowards(friendEye, camPos);
                 server.runOnServer(
                         minecraftServer -> {
+                            final ServerPlayer viewer = player(minecraftServer, playerName);
+                            applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
                             final ServerPlayer friend = bots.get(0).player();
                             friend.setShiftKeyDown(true);
                             friend.setPose(Pose.CROUCHING);
@@ -905,35 +970,32 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 viewerHero = park.origin().add(forward.scale(2.5D));
         final Vec3 viewerStart = viewerHero.subtract(forward.scale(PARK_VIEWER_LEAD));
 
-        // 5 casual friends across the bowl, mini ramp, central funbox, half-pipe, and far quarter.
         final List<SkaterPlan> skaters =
                 List.of(
-                        // Carving up the visible back wall inside the recessed bowl on the left.
                         new SkaterPlan(
                                 bots.get(0),
                                 park.origin()
-                                        .add(forward.scale(17.5D))
-                                        .add(right.scale(-15.5D))
-                                        .add(0.0D, -2.5D, 0.0D),
+                                        .add(forward.scale(18.5D))
+                                        .add(right.scale(-13.5D))
+                                        .add(0.0D, -3.0D, 0.0D),
                                 park.origin()
-                                        .add(forward.scale(21.8D))
-                                        .add(right.scale(-11.5D))
+                                        .add(forward.scale(24.0D))
+                                        .add(right.scale(-12.5D))
                                         .add(0.0D, -1.0D, 0.0D),
-                                wrapDegrees(yaw + 38.0F),
-                                -4.0F,
+                                wrapDegrees(yaw + 14.0F),
+                                -6.0F,
                                 EnumSkateKind.ROLLER,
                                 DYE_CRIMSON,
                                 EnumArmorKit.CASUAL_NONE,
                                 EnumWeaponKit.EMPTY_CASUAL,
                                 EnumBotAction.SKATE),
-                        // Rolling across the open U-profile wooden mini ramp on the right.
                         new SkaterPlan(
                                 bots.get(1),
-                                park.origin().add(forward.scale(10.5D)).add(right.scale(13.5D)),
+                                park.origin().add(forward.scale(11.5D)).add(right.scale(13.5D)),
                                 park.origin()
-                                        .add(forward.scale(15.2D))
+                                        .add(forward.scale(15.0D))
                                         .add(right.scale(14.5D))
-                                        .add(0.0D, 0.75D, 0.0D),
+                                        .add(0.0D, 1.0D, 0.0D),
                                 wrapDegrees(yaw + 10.0F),
                                 -6.0F,
                                 EnumSkateKind.ROLLER,
@@ -941,7 +1003,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.CASUAL_NONE,
                                 EnumWeaponKit.EMPTY_CASUAL,
                                 EnumBotAction.SKATE),
-                        // Popping across the central funbox tabletop beside the grind rail.
                         new SkaterPlan(
                                 bots.get(2),
                                 park.origin()
@@ -959,14 +1020,13 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.CASUAL_NONE,
                                 EnumWeaponKit.EMPTY_CASUAL,
                                 EnumBotAction.SKATE),
-                        // Carving up the curved transition of the open vert half-pipe on the right.
                         new SkaterPlan(
                                 bots.get(3),
-                                park.origin().add(forward.scale(31.0D)).add(right.scale(13.5D)),
+                                park.origin().add(forward.scale(32.5D)).add(right.scale(13.5D)),
                                 park.origin()
-                                        .add(forward.scale(37.5D))
+                                        .add(forward.scale(38.0D))
                                         .add(right.scale(14.5D))
-                                        .add(0.0D, 1.5D, 0.0D),
+                                        .add(0.0D, 2.0D, 0.0D),
                                 wrapDegrees(yaw + 8.0F),
                                 -10.0F,
                                 EnumSkateKind.ROLLER,
@@ -974,10 +1034,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 EnumArmorKit.CASUAL_NONE,
                                 EnumWeaponKit.EMPTY_CASUAL,
                                 EnumBotAction.SKATE),
-                        // Cruising past the far concrete spine ramp toward the big quarter pipe.
                         new SkaterPlan(
                                 bots.get(4),
-                                park.origin().add(forward.scale(39.0D)).add(right.scale(-11.5D)),
+                                park.origin().add(forward.scale(39.5D)).add(right.scale(-11.5D)),
                                 park.origin().add(forward.scale(42.5D)).add(right.scale(-3.5D)),
                                 wrapDegrees(yaw + 58.0F),
                                 2.0F,
@@ -1169,36 +1228,37 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         final ServerPlayer cLeft = bots.get(3).player();
                         final ServerPlayer cRight = bots.get(4).player();
 
-                        // Clean 1v1 arrows strictly within each pair.
                         launchArrow(
                                 level,
                                 viewer,
                                 viewer.position()
                                         .add(forward.scale(3.0D))
                                         .add(right.scale(0.8D))
-                                        .add(0.0D, STAND_EYE_HEIGHT, 0.0D),
-                                oppA.position().add(0.0D, STAND_EYE_HEIGHT + 0.35D, 0.0D),
+                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT, 0.0D),
+                                oppA.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.35D, 0.0D),
                                 EnumArrowStyle.CRIT);
                         launchArrow(
                                 level,
                                 oppA,
-                                oppA.position().add(0.0D, STAND_EYE_HEIGHT + 0.1D, 0.0D),
+                                oppA.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.1D, 0.0D),
                                 viewer.position()
                                         .add(forward.scale(5.0D))
                                         .add(right.scale(2.8D))
-                                        .add(0.0D, STAND_EYE_HEIGHT + 0.55D, 0.0D),
+                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.55D, 0.0D),
                                 EnumArrowStyle.SPECTRAL);
                         launchArrow(
                                 level,
                                 bLeft,
-                                bLeft.position().add(0.0D, STAND_EYE_HEIGHT + 0.1D, 0.0D),
-                                bRight.position().add(0.0D, STAND_EYE_HEIGHT + 0.45D, 0.0D),
+                                bLeft.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.1D, 0.0D),
+                                bRight.position()
+                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.45D, 0.0D),
                                 EnumArrowStyle.CRIT);
                         launchArrow(
                                 level,
                                 cLeft,
-                                cLeft.position().add(0.0D, STAND_EYE_HEIGHT + 0.1D, 0.0D),
-                                cRight.position().add(0.0D, STAND_EYE_HEIGHT + 0.45D, 0.0D),
+                                cLeft.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.1D, 0.0D),
+                                cRight.position()
+                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.45D, 0.0D),
                                 EnumArrowStyle.SPECTRAL);
                     });
             runSkatingTicks(context, server, skaters, RANGED_ARROW_FLIGHT_TICKS, true);
@@ -1378,17 +1438,32 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static GallerySites prepareNaturalSites(
-            final ServerLevel level, final Set<Integer> enabledShots) {
-        SceneSite oceanPrimary = null;
+            final ServerLevel level, final Set<Integer> enabledShots, final String seed) {
+        SceneSite oceanCloseup = null;
+        SceneSite oceanSkating = null;
         SceneSite oceanCombat = null;
-        if (enabledShots.contains(1) || enabledShots.contains(2) || enabledShots.contains(4)) {
-            final List<SceneSite> openOceans = findHugeFlatFrozenOceans(level);
-            oceanPrimary = openOceans.get(0);
-            freezeOceanSurface(
-                    level, BlockPos.containing(oceanPrimary.origin()), OCEAN_FREEZE_RADIUS);
-            oceanCombat = openOceans.size() > 1 ? openOceans.get(1) : oceanPrimary;
-            freezeOceanSurface(
-                    level, BlockPos.containing(oceanCombat.origin()), OCEAN_FREEZE_RADIUS);
+        final int neededOceans =
+                (enabledShots.contains(1) ? 1 : 0)
+                        + (enabledShots.contains(2) ? 1 : 0)
+                        + (enabledShots.contains(4) ? 1 : 0);
+        if (neededOceans > 0) {
+            final List<SceneSite> openOceans = findHugeFlatFrozenOceans(level, neededOceans, seed);
+            int idx = 0;
+            if (enabledShots.contains(2)) {
+                oceanSkating = openOceans.get(idx++);
+                freezeOceanSurface(
+                        level, BlockPos.containing(oceanSkating.origin()), OCEAN_FREEZE_RADIUS);
+            }
+            if (enabledShots.contains(4)) {
+                oceanCombat = openOceans.get(idx++);
+                freezeOceanSurface(
+                        level, BlockPos.containing(oceanCombat.origin()), OCEAN_FREEZE_RADIUS);
+            }
+            if (enabledShots.contains(1)) {
+                oceanCloseup = openOceans.get(idx++);
+                freezeOceanSurface(
+                        level, BlockPos.containing(oceanCloseup.origin()), OCEAN_FREEZE_RADIUS);
+            }
         }
 
         SceneSite skatePark = null;
@@ -1406,20 +1481,21 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         }
 
         LOGGER.info(
-                "Prepared v2 natural gallery sites: oceanPrimary={}, oceanCombat={}, skatePark={}, meleeArena={}",
-                oceanPrimary,
+                "Prepared v2 natural gallery sites: oceanCloseup={}, oceanSkating={}, oceanCombat={}, skatePark={}, meleeArena={}",
+                oceanCloseup,
+                oceanSkating,
                 oceanCombat,
                 skatePark,
                 meleeArena);
-        return new GallerySites(oceanPrimary, oceanCombat, skatePark, meleeArena);
+        return new GallerySites(oceanCloseup, oceanSkating, oceanCombat, skatePark, meleeArena);
     }
 
     /**
      * Scans broad biome noise across the Overworld for the largest contiguous Frozen Ocean basins,
-     * then hillclimbs actual heightmaps to pick two distinct huge unobstructed flat Frozen Ocean
-     * vistas with little to no land or iceberg clutter in the middle.
+     * then hillclimbs actual heightmaps to pick distinct unobstructed flat Frozen Ocean vistas.
      */
-    private static List<SceneSite> findHugeFlatFrozenOceans(final ServerLevel level) {
+    private static List<SceneSite> findHugeFlatFrozenOceans(
+            final ServerLevel level, final int requiredCount, final String seed) {
         final int seaLevel = level.getSeaLevel();
         final List<ScoredPos> biomeCandidates = new ArrayList<>();
 
@@ -1486,29 +1562,48 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         climbed.score(),
                         climbed.nearObstructions(),
                         climbed.midObstructions());
-                rankedSites.add(climbed);
+                if (climbed.nearObstructions() <= MAX_OCEAN_NEAR_OBSTRUCTIONS
+                        && climbed.midObstructions() <= MAX_OCEAN_MID_OBSTRUCTIONS) {
+                    rankedSites.add(climbed);
+                }
             }
         }
-        require(!rankedSites.isEmpty(), "No flat Frozen Ocean candidate survived heightmap check");
         rankedSites.sort(Comparator.comparingInt(ScoredSite::score).reversed());
 
         final List<SceneSite> chosen = new ArrayList<>();
-        chosen.add(rankedSites.get(0).site());
-        final int minSecondSq = SECOND_OCEAN_MIN_DIST * SECOND_OCEAN_MIN_DIST;
-        for (int i = 1; i < rankedSites.size(); i++) {
-            final Vec3 a = chosen.get(0).origin();
-            final Vec3 b = rankedSites.get(i).site().origin();
-            final double dx = a.x - b.x;
-            final double dz = a.z - b.z;
-            if (dx * dx + dz * dz >= minSecondSq) {
-                chosen.add(rankedSites.get(i).site());
-                break;
+        final int minSepSitesSq = SECOND_OCEAN_MIN_DIST * SECOND_OCEAN_MIN_DIST;
+        for (ScoredSite candidate : rankedSites) {
+            boolean farFromAll = true;
+            for (SceneSite kept : chosen) {
+                final double dx = kept.origin().x - candidate.site().origin().x;
+                final double dz = kept.origin().z - candidate.site().origin().z;
+                if (dx * dx + dz * dz < minSepSitesSq) {
+                    farFromAll = false;
+                    break;
+                }
+            }
+            if (farFromAll) {
+                chosen.add(candidate.site());
+                if (chosen.size() >= requiredCount) {
+                    break;
+                }
             }
         }
-        if (chosen.size() < 2) {
-            final SceneSite first = chosen.get(0);
-            chosen.add(new SceneSite(first.origin(), wrapDegrees(first.yaw() + HALF_TURN_DEGREES)));
-        }
+        require(
+                chosen.size() >= requiredCount,
+                "Seed '"
+                        + seed
+                        + "' yielded only "
+                        + chosen.size()
+                        + " distinct unobstructed Frozen Ocean site(s) within +/-"
+                        + OCEAN_SCAN_HALF_EXTENT
+                        + " blocks (required "
+                        + requiredCount
+                        + ", limits near<="
+                        + MAX_OCEAN_NEAR_OBSTRUCTIONS
+                        + ", mid<="
+                        + MAX_OCEAN_MID_OBSTRUCTIONS
+                        + ")");
         return chosen;
     }
 
@@ -1548,7 +1643,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         for (int step : steps) {
             boolean improved = true;
             int iterations = 0;
-            while (improved && iterations < 8) {
+            while (improved && iterations < OCEAN_HILLCLIMB_MAX_ITERS) {
                 improved = false;
                 iterations++;
                 final int baseX = Mth.floor(current.site().origin().x);
@@ -1589,8 +1684,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     /**
-     * Strongly favors a huge flat unobstructed Frozen Ocean sheet across the entire foreground and
-     * midground while rewarding distant scenic icebergs or snowy peaks only on the far horizon.
+     * Strongly favors a huge flat unobstructed Frozen Ocean sheet across the foreground, midground,
+     * and center lane without rewarding central horizon icebergs.
      */
     private static ScoredSite evaluateFlatOceanVista(
             final ServerLevel level,
@@ -1603,12 +1698,25 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         int flatNear = 0;
         int nearObstructions = 0;
+        int skaterZoneObstructions = 0;
         int flatMid = 0;
         int midObstructions = 0;
-        int distantScenery = 0;
+        int centerMidObstructions = 0;
         int nonFrozenPenalty = 0;
 
-        // Check immediate player ring behind and beside viewer too so Shot 1 & 2 stay 100% open.
+        // Fine 4-block check across the foreground skater corridor so no iceberg or ice pillar
+        // blocks any skater or sightline.
+        for (int dist = -8; dist <= OCEAN_SKATER_ZONE_MAX_DIST; dist += OCEAN_SKATER_ZONE_STEP) {
+            final int maxSide = dist < 8 ? 16 : OCEAN_SKATER_ZONE_HALF_WIDTH;
+            for (int side = -maxSide; side <= maxSide; side += OCEAN_SKATER_ZONE_STEP) {
+                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
+                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
+                if (loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz) > seaLevel) {
+                    skaterZoneObstructions++;
+                }
+            }
+        }
+
         for (int dist = -16; dist <= OCEAN_FLAT_NEAR_MAX_DIST; dist += 8) {
             final int maxSide = dist < 16 ? 24 : OCEAN_FLAT_NEAR_HALF_WIDTH;
             for (int side = -maxSide; side <= maxSide; side += 8) {
@@ -1639,29 +1747,20 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     flatMid++;
                 } else {
                     midObstructions++;
-                }
-            }
-        }
-
-        for (int dist = OCEAN_HORIZON_MIN_DIST; dist <= OCEAN_HORIZON_MAX_DIST; dist += 24) {
-            for (int side = -OCEAN_HORIZON_HALF_WIDTH;
-                    side <= OCEAN_HORIZON_HALF_WIDTH;
-                    side += 24) {
-                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
-                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
-                final int top = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz);
-                if (top >= seaLevel + 4) {
-                    distantScenery++;
+                    if (Math.abs(side) <= OCEAN_CENTER_LANE_HALF_WIDTH) {
+                        centerMidObstructions++;
+                    }
                 }
             }
         }
 
         final int score =
                 flatNear * 14
-                        + flatMid * 6
-                        + Math.min(distantScenery, 12) * 8
-                        - nearObstructions * 320
-                        - midObstructions * 45
+                        + flatMid * 8
+                        - skaterZoneObstructions * 1600
+                        - nearObstructions * 360
+                        - midObstructions * 55
+                        - centerMidObstructions * 120
                         - nonFrozenPenalty * 35;
         return new ScoredSite(
                 new SceneSite(new Vec3(x + HALF_BLOCK, seaLevel, z + HALF_BLOCK), yaw),
@@ -1846,9 +1945,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     /**
-     * Builds a large, proper 55x63 Minecraft skate park in a natural Plains/Meadow clearing with a
-     * recessed concrete bowl, wooden mini ramp, full vert half-pipe, central funbox + grind rails +
-     * stair/hubba set, angled banks, spine ramp, and perimeter quarter pipes.
+     * Builds a 55x63 skate park in a Plains/Meadow clearing with a recessed concrete bowl, wooden
+     * mini ramp, vert half-pipe, central funbox with grind rails and hubba ledge, angled banks,
+     * spine ramp, and perimeter quarter pipes.
      */
     private static void buildLargeSkatePark(final ServerLevel level, final SceneSite park) {
         final int ox = Mth.floor(park.origin().x);
@@ -1897,8 +1996,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         // 2. Recessed Skate Bowl (left midground: f=9..25, r=-21..-7, dug 3 blocks deep).
         buildRecessedBowl(level, ox, fy, oz, fwd, right, 9, 25, -21, -7);
 
-        // 3. Central Street Funbox + Pyramid Banks + Grind Rail + Stair Set & Hubba (f=14..24,
-        // r=-3..+4).
+        // 3. Central street funbox, grind rails, and hubba ledge (f=14..24, r=-3..+4).
         buildCentralFunboxAndRails(level, ox, fy, oz, fwd, right);
 
         // 4. Compact Wooden Mini Ramp (right foreground: open U-profile facing park center).
@@ -2406,6 +2504,150 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             final int oz,
             final Direction fwd,
             final Direction right) {
+        // Angled concrete bank ramp along the left-back side (f=28..38, r=-22..-19) facing +right.
+        for (int f = 28; f <= 38; f++) {
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    f,
+                    -22,
+                    Blocks.POLISHED_ANDESITE.defaultBlockState());
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 2,
+                    oz,
+                    fwd,
+                    right,
+                    f,
+                    -22,
+                    Blocks.CONCRETE.pick(DyeColor.ORANGE).defaultBlockState());
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    f,
+                    -21,
+                    Blocks.POLISHED_ANDESITE.defaultBlockState());
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 2,
+                    oz,
+                    fwd,
+                    right,
+                    f,
+                    -21,
+                    Blocks.POLISHED_ANDESITE_STAIRS
+                            .defaultBlockState()
+                            .setValue(StairBlock.FACING, right.getOpposite())
+                            .setValue(StairBlock.HALF, Half.BOTTOM));
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    f,
+                    -20,
+                    Blocks.POLISHED_ANDESITE_STAIRS
+                            .defaultBlockState()
+                            .setValue(StairBlock.FACING, right.getOpposite())
+                            .setValue(StairBlock.HALF, Half.BOTTOM));
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    f,
+                    -19,
+                    Blocks.POLISHED_ANDESITE_SLAB
+                            .defaultBlockState()
+                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+        }
+
+        // Front-right concrete bank ramp (f=2..5, r=12..21) sloping toward the main runway.
+        for (int r = 12; r <= 21; r++) {
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    2,
+                    r,
+                    Blocks.SMOOTH_STONE_SLAB
+                            .defaultBlockState()
+                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    3,
+                    r,
+                    Blocks.POLISHED_ANDESITE_STAIRS
+                            .defaultBlockState()
+                            .setValue(StairBlock.FACING, fwd)
+                            .setValue(StairBlock.HALF, Half.BOTTOM));
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    4,
+                    r,
+                    Blocks.POLISHED_ANDESITE.defaultBlockState());
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 2,
+                    oz,
+                    fwd,
+                    right,
+                    4,
+                    r,
+                    Blocks.POLISHED_ANDESITE_STAIRS
+                            .defaultBlockState()
+                            .setValue(StairBlock.FACING, fwd)
+                            .setValue(StairBlock.HALF, Half.BOTTOM));
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 1,
+                    oz,
+                    fwd,
+                    right,
+                    5,
+                    r,
+                    Blocks.POLISHED_ANDESITE.defaultBlockState());
+            setParkBlock(
+                    level,
+                    ox,
+                    fy + 2,
+                    oz,
+                    fwd,
+                    right,
+                    5,
+                    r,
+                    Blocks.SMOOTH_STONE.defaultBlockState());
+        }
+
         // Double-sided concrete spine transfer ramp at f=31..39, r=-18..-8.
         for (int r = -18; r <= -8; r++) {
             setParkBlock(
@@ -3192,7 +3434,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         viewer.getInventory().setItem(SLOT_TWO, new ItemStack(Items.BOW));
         viewer.getInventory().setItem(SLOT_THREE, new ItemStack(Items.ENDER_PEARL, STACK_PEARLS));
         viewer.getInventory()
-                .setItem(SLOT_FOUR, new ItemStack(Items.GOLDEN_CARROT, STACK_GOLDEN_CARROTS));
+                .setItem(SLOT_FOUR, new ItemStack(Items.COOKED_PORKCHOP, STACK_PORKCHOP));
         viewer.getInventory().setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
         viewer.getInventory().setItem(SLOT_SIX, new ItemStack(Items.LAVA_BUCKET));
         viewer.getInventory().setItem(SLOT_SEVEN, new ItemStack(Items.COBBLESTONE, STACK_BLOCKS));
@@ -3396,7 +3638,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     private static void parkBot(final ServerPlayer bot, final Vec3 anchor) {
         bot.setGameMode(GameType.SPECTATOR);
-        teleportPlayer(bot, anchor.add(0.0D, 60.0D, -90.0D), 0.0F, 0.0F);
+        teleportPlayer(bot, anchor.add(0.0D, PARK_BOT_OFFSET_Y, PARK_BOT_OFFSET_Z), 0.0F, 0.0F);
     }
 
     private static void teleportPlayer(
@@ -3555,7 +3797,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             SceneSite site, int score, int nearObstructions, int midObstructions) {}
 
     private record GallerySites(
-            SceneSite oceanPrimary,
+            SceneSite oceanCloseup,
+            SceneSite oceanSkating,
             SceneSite oceanCombat,
             SceneSite skatePark,
             SceneSite meleeArena) {}
@@ -3632,12 +3875,32 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 }
                             },
                             connection);
-            server.getPlayerList()
-                    .placeNewPlayer(
-                            connection, player, CommonListenerCookie.createInitial(profile, false));
-            player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-            player.setGameMode(GameType.SURVIVAL);
-            return new GalleryBot(server, player, channel);
+            boolean placed = false;
+            try {
+                server.getPlayerList()
+                        .placeNewPlayer(
+                                connection,
+                                player,
+                                CommonListenerCookie.createInitial(profile, false));
+                placed = true;
+                player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+                player.setGameMode(GameType.SURVIVAL);
+                return new GalleryBot(server, player, channel);
+            } catch (RuntimeException failure) {
+                if (placed) {
+                    try {
+                        server.getPlayerList().remove(player);
+                    } catch (RuntimeException cleanup) {
+                        failure.addSuppressed(cleanup);
+                    }
+                }
+                try {
+                    channel.close();
+                } catch (RuntimeException cleanup) {
+                    failure.addSuppressed(cleanup);
+                }
+                throw failure;
+            }
         }
 
         private ServerPlayer player() {
@@ -3646,9 +3909,26 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         @Override
         public void close() {
-            this.player.stopUsingItem();
-            this.server.getPlayerList().remove(this.player);
-            this.channel.close();
+            RuntimeException primary = null;
+            try {
+                this.player.stopUsingItem();
+                this.server.getPlayerList().remove(this.player);
+            } catch (RuntimeException failure) {
+                primary = failure;
+            } finally {
+                try {
+                    this.channel.close();
+                } catch (RuntimeException cleanup) {
+                    if (primary == null) {
+                        primary = cleanup;
+                    } else {
+                        primary.addSuppressed(cleanup);
+                    }
+                }
+            }
+            if (primary != null) {
+                throw primary;
+            }
         }
     }
 }

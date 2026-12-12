@@ -1,9 +1,12 @@
 {
 	"schemaVersion": 1,
 	"id": "ice_skates-gallery",
-	"version": "1.0.0",
+	"version": "${mod_version}",
 	"name": "IceSkates Natural Gallery Capture",
 	"environment": "client",
+	"depends": {
+		"ice_skates": "*"
+	},
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"io.github.brainage04.ice_skates.IceSkatesNaturalGallery"
