@@ -141,7 +141,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final double OPPONENT_AIM_TORSO_HEIGHT = 1.15D;
     private static final double MAX_COMBAT_AIM_ERROR_DEGREES = 1.5D;
     private static final int RINK_ICEBERG_CLEAR_DIST = 220;
-    private static final int RINK_ICEBERG_CLEAR_HALF_WIDTH = 220;
+    private static final int RINK_ICEBERG_CLEAR_BACK = 20;
+    private static final int RINK_ICEBERG_CLEAR_HALF_WIDTH = 170;
     private static final int RINK_ICEBERG_MAX_HEIGHT = 48;
     private static final int RINK_ICEBERG_CORE_SEARCH_RADIUS = 6;
 
@@ -240,8 +241,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final double PARK_VIEWER_LEAD = 3.6D;
 
     // Shot 4: Distinct Frozen Ocean ranged 1v1 combat.
-    private static final double RANGED_CAMERA_DISTANCE = 4.8D;
-    private static final float RANGED_PITCH = 9.0F;
     private static final int RANGED_SKATE_TICKS = 18;
     private static final int RANGED_ARROW_FLIGHT_TICKS = 5;
     private static final double RANGED_ARROW_SPEED = 2.1D;
@@ -252,8 +251,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int ARENA_BACK_EXTENT = 12;
     private static final int ARENA_FRONT_EXTENT = 30;
     private static final int ARENA_CLEAR_HEIGHT = 16;
-    private static final double MELEE_CAMERA_DISTANCE = 4.5D;
-    private static final float MELEE_PITCH = 12.0F;
+    private static final float MELEE_PITCH = 4.0F;
     private static final int MELEE_SKATE_TICKS = 14;
     private static final int MELEE_SWING_PRE_TICKS = 2;
     private static final double MELEE_VIEWER_LEAD = 2.8D;
@@ -939,15 +937,14 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 viewerHero = oceanSite.origin().add(forward.scale(4.0D));
         final Vec3 viewerStart = viewerHero.subtract(forward.scale(OCEAN_VIEWER_LEAD));
 
-        // Skaters carving in distinct directions around the massive snowy-rimmed ice rink.
         final Vec3 s0Start = viewerHero.add(forward.scale(15.0D)).add(right.scale(-3.5D));
         final Vec3 s0End = viewerHero.add(forward.scale(11.5D)).add(right.scale(-10.5D));
         final Vec3 s1Start = viewerHero.add(forward.scale(11.5D)).add(right.scale(4.5D));
         final Vec3 s1End = viewerHero.add(forward.scale(14.5D)).add(right.scale(12.5D));
         final Vec3 s2Start = viewerHero.add(forward.scale(29.0D)).add(right.scale(-2.0D));
         final Vec3 s2End = viewerHero.add(forward.scale(19.0D)).add(right.scale(-6.0D));
-        final Vec3 s3Start = viewerHero.add(forward.scale(28.0D)).add(right.scale(18.0D));
-        final Vec3 s3End = viewerHero.add(forward.scale(23.5D)).add(right.scale(8.5D));
+        final Vec3 s3Start = viewerHero.add(forward.scale(30.0D)).add(right.scale(4.0D));
+        final Vec3 s3End = viewerHero.add(forward.scale(22.0D)).add(right.scale(9.5D));
         final Vec3 s4Start = viewerHero.add(forward.scale(21.0D)).add(right.scale(-19.0D));
         final Vec3 s4End = viewerHero.add(forward.scale(30.0D)).add(right.scale(-12.5D));
 
@@ -1287,8 +1284,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     resetScene(level, viewerHero, bots);
                     freezeOceanSurface(level, BlockPos.containing(viewerHero), OCEAN_FREEZE_RADIUS);
                     viewer.setGameMode(GameType.SURVIVAL);
-                    viewer.getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(RANGED_CAMERA_DISTANCE);
                     equipViewerIceRanged(viewer, level);
                     teleportPlayer(viewer, viewerStart, yaw, 0.0F);
                     stageSkatersAtStart(level, skaters);
@@ -1472,10 +1467,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     final ServerLevel level = viewer.level();
                     resetScene(level, arena.origin(), bots);
                     viewer.setGameMode(GameType.SURVIVAL);
-                    viewer.getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(MELEE_CAMERA_DISTANCE);
                     equipViewerRollerMelee(viewer, level);
-                    teleportPlayer(viewer, viewerStart, yaw, 4.0F);
+                    teleportPlayer(viewer, viewerStart, yaw, MELEE_PITCH);
                     stageSkatersAtStart(level, skaters);
                 });
 
@@ -1486,7 +1479,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     client.options.fov().set(NORMAL_FOV);
                     client.player.getInventory().setSelectedSlot(SLOT_ZERO);
                     client.player.setYRot(yaw);
-                    client.player.setXRot(4.0F);
+                    client.player.setXRot(MELEE_PITCH);
                 });
         waitForSceneReady(context);
         server.runOnServer(
@@ -1603,6 +1596,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         SceneSite oceanCloseup = null;
         SceneSite oceanSkating = null;
         SceneSite oceanCombat = null;
+        final List<SceneSite> usedOceanSites = new ArrayList<>();
         final int neededRinks =
                 (enabledShots.contains(1) ? 1 : 0) + (enabledShots.contains(2) ? 1 : 0);
         if (neededRinks > 0) {
@@ -1610,19 +1604,20 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             int idx = 0;
             if (enabledShots.contains(1)) {
                 oceanCloseup = snowyRinks.get(idx++);
+                usedOceanSites.add(oceanCloseup);
                 freezeOceanSurface(
                         level, BlockPos.containing(oceanCloseup.origin()), OCEAN_FREEZE_RADIUS);
-                clearStrayOceanIcebergs(level, oceanCloseup.origin(), oceanCloseup.yaw());
             }
             if (enabledShots.contains(2)) {
                 oceanSkating = snowyRinks.get(idx++);
+                usedOceanSites.add(oceanSkating);
                 freezeOceanSurface(
                         level, BlockPos.containing(oceanSkating.origin()), OCEAN_FREEZE_RADIUS);
-                clearStrayOceanIcebergs(level, oceanSkating.origin(), oceanSkating.yaw());
             }
         }
         if (enabledShots.contains(4)) {
-            final List<SceneSite> openOceans = findHugeFlatFrozenOceans(level, 1, seed);
+            final List<SceneSite> openOceans =
+                    findHugeFlatFrozenOceans(level, 1, seed, usedOceanSites);
             oceanCombat = openOceans.get(0);
             freezeOceanSurface(
                     level, BlockPos.containing(oceanCombat.origin()), OCEAN_FREEZE_RADIUS);
@@ -1654,8 +1649,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     /**
      * Locates massive naturally generated Frozen Ocean / frozen bay ice rinks framed by surrounding
-     * snowy land biomes (Snowy Plains, Snowy Taiga, Snowy Slopes, Grove, Frozen Peaks, Ice Spikes,
-     * Snowy Beach) with real snow on the ground.
+     * snowy land biomes (Snowy Plains, Snowy Taiga, Snowy Slopes, Grove, Frozen Peaks, Jagged
+     * Peaks, Snowy Beach) with real snow on the ground.
      */
     private static List<SceneSite> findSnowyRimmedIceRinks(
             final ServerLevel level, final int requiredCount, final String seed) {
@@ -1860,10 +1855,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             level.getBlockState(new BlockPos(sx, topNoLeaves, sz));
                     final BlockState groundBlock =
                             level.getBlockState(new BlockPos(sx, topNoLeaves - 1, sz));
-                    if (topBlock.is(BlockTags.SNOW)
-                            || groundBlock.is(BlockTags.SNOW)
-                            || groundBlock.is(Blocks.SNOW_BLOCK)
-                            || groundBlock.is(Blocks.POWDER_SNOW)) {
+                    if (topBlock.is(BlockTags.SNOW) || groundBlock.is(BlockTags.SNOW)) {
                         snowyBackdropHits++;
                         if (topNoLeaves >= seaLevel + 3 && topNoLeaves <= seaLevel + 36) {
                             snowyHillsHits++;
@@ -1904,9 +1896,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     /**
-     * Removes stray floating icebergs (including overhanging arches and iceberg snow-block edges
-     * spilling onto adjacent beaches) across the rink vista while leaving surrounding natural snowy
-     * hills, snow layers, and trees untouched.
+     * Removes stray floating icebergs (including overhanging arches and packed/blue-ice or
+     * snow-block edges spilling onto adjacent beaches) across the rotated rink vista while leaving
+     * surrounding natural snowy mountain biomes, snow layers on land, and trees untouched.
      */
     private static void clearStrayOceanIcebergs(
             final ServerLevel level, final Vec3 origin, final float vistaYaw) {
@@ -1915,14 +1907,34 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final int seaY = level.getSeaLevel() - 1;
         final int ox = Mth.floor(origin.x);
         final int oz = Mth.floor(origin.z);
-        final int maxOffset = RINK_ICEBERG_CLEAR_DIST + RINK_ICEBERG_CLEAR_HALF_WIDTH;
-        final int boundRadius = Math.min(maxOffset, RINK_ICEBERG_CLEAR_DIST);
+        final double[] alongCorners = {-RINK_ICEBERG_CLEAR_BACK, RINK_ICEBERG_CLEAR_DIST};
+        final double[] acrossCorners = {
+            -RINK_ICEBERG_CLEAR_HALF_WIDTH, RINK_ICEBERG_CLEAR_HALF_WIDTH
+        };
+        double minDxD = Double.POSITIVE_INFINITY;
+        double maxDxD = Double.NEGATIVE_INFINITY;
+        double minDzD = Double.POSITIVE_INFINITY;
+        double maxDzD = Double.NEGATIVE_INFINITY;
+        for (double a : alongCorners) {
+            for (double s : acrossCorners) {
+                final double cx = forward.x * a + right.x * s;
+                final double cz = forward.z * a + right.z * s;
+                minDxD = Math.min(minDxD, cx);
+                maxDxD = Math.max(maxDxD, cx);
+                minDzD = Math.min(minDzD, cz);
+                maxDzD = Math.max(maxDzD, cz);
+            }
+        }
+        final int minDx = Mth.floor(minDxD);
+        final int maxDx = Mth.ceil(maxDxD);
+        final int minDz = Mth.floor(minDzD);
+        final int maxDz = Mth.ceil(maxDzD);
         final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-        for (int dx = -boundRadius; dx <= boundRadius; dx++) {
-            for (int dz = -boundRadius; dz <= boundRadius; dz++) {
+        for (int dx = minDx; dx <= maxDx; dx++) {
+            for (int dz = minDz; dz <= maxDz; dz++) {
                 final double along = dx * forward.x + dz * forward.z;
-                if (along < -20.0D || along > RINK_ICEBERG_CLEAR_DIST) {
+                if (along < -RINK_ICEBERG_CLEAR_BACK || along > RINK_ICEBERG_CLEAR_DIST) {
                     continue;
                 }
                 final double across = Math.abs(dx * right.x + dz * right.z);
@@ -1937,13 +1949,16 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 }
                 final int maxClearY = Math.min(top, seaY + RINK_ICEBERG_MAX_HEIGHT);
                 final Holder<Biome> biome = level.getBiome(cursor.set(bx, seaY + 1, bz));
+                if (isSnowyMountainBiome(biome)) {
+                    continue;
+                }
+                final boolean oceanOrSpikes = isFrozenOcean(biome) || biome.is(Biomes.ICE_SPIKES);
                 boolean clearColumn =
-                        isFrozenOcean(biome)
-                                || biome.is(Biomes.ICE_SPIKES)
+                        oceanOrSpikes
                                 || columnHasPackedOrBlueIce(level, cursor, bx, bz, seaY, maxClearY);
                 if (!clearColumn
                         && columnHasSnowBlockAboveSea(level, cursor, bx, bz, seaY, maxClearY)
-                        && hasNearbyFrozenOceanOrIceberg(level, cursor, bx, bz, seaY)) {
+                        && hasNearbyFrozenOcean(level, cursor, bx, bz, seaY)) {
                     clearColumn = true;
                 }
                 if (!clearColumn) {
@@ -1952,7 +1967,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 boolean clearedAny = false;
                 for (int y = maxClearY; y >= seaY + 1; y--) {
                     final BlockState state = level.getBlockState(cursor.set(bx, y, bz));
-                    if (isIcebergMaterial(state)) {
+                    final boolean remove =
+                            oceanOrSpikes ? isIcebergMaterial(state) : isSolidIcebergBlock(state);
+                    if (remove) {
                         level.setBlock(
                                 cursor.set(bx, y, bz),
                                 Blocks.AIR.defaultBlockState(),
@@ -1971,6 +1988,20 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 }
             }
         }
+    }
+
+    private static boolean isSnowyMountainBiome(final Holder<Biome> biome) {
+        return biome.is(Biomes.SNOWY_SLOPES)
+                || biome.is(Biomes.GROVE)
+                || biome.is(Biomes.FROZEN_PEAKS)
+                || biome.is(Biomes.JAGGED_PEAKS);
+    }
+
+    private static boolean isSolidIcebergBlock(final BlockState state) {
+        return state.is(Blocks.PACKED_ICE)
+                || state.is(Blocks.BLUE_ICE)
+                || state.is(Blocks.ICE)
+                || state.is(Blocks.SNOW_BLOCK);
     }
 
     private static boolean columnHasPackedOrBlueIce(
@@ -2004,7 +2035,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         return false;
     }
 
-    private static boolean hasNearbyFrozenOceanOrIceberg(
+    private static boolean hasNearbyFrozenOcean(
             final ServerLevel level,
             final BlockPos.MutableBlockPos cursor,
             final int bx,
@@ -2037,7 +2068,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
      * then hillclimbs actual heightmaps to pick distinct unobstructed flat Frozen Ocean vistas.
      */
     private static List<SceneSite> findHugeFlatFrozenOceans(
-            final ServerLevel level, final int requiredCount, final String seed) {
+            final ServerLevel level,
+            final int requiredCount,
+            final String seed,
+            final List<SceneSite> excludedSites) {
         final int seaLevel = level.getSeaLevel();
         final List<ScoredPos> biomeCandidates = new ArrayList<>();
 
@@ -2118,6 +2152,17 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final int minSepSitesSq = SECOND_OCEAN_MIN_DIST * SECOND_OCEAN_MIN_DIST;
         for (ScoredSite candidate : rankedSites) {
             boolean farFromAll = true;
+            for (SceneSite excluded : excludedSites) {
+                final double dx = excluded.origin().x - candidate.site().origin().x;
+                final double dz = excluded.origin().z - candidate.site().origin().z;
+                if (dx * dx + dz * dz < minSepSitesSq) {
+                    farFromAll = false;
+                    break;
+                }
+            }
+            if (!farFromAll) {
+                continue;
+            }
             for (SceneSite kept : chosen) {
                 final double dx = kept.origin().x - candidate.site().origin().x;
                 final double dz = kept.origin().z - candidate.site().origin().z;
