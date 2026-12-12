@@ -416,6 +416,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     if (primaryFailure != null) {
                         primaryFailure.addSuppressed(teardownFailure);
                     } else {
+                        primaryFailure = teardownFailure;
                         throw teardownFailure;
                     }
                 } finally {
@@ -2059,7 +2060,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 Blocks.POLISHED_DEEPSLATE);
 
         // 6. Concrete banks (left-back f=28..38 r=-22..-19, front-right f=2..5 r=12..21) and spine
-        // ramp (f=31..39 r=-18..-8).
+        // ramp (f=31..38 r=-18..-8).
         buildBanksAndSpine(level, ox, fy, oz, fwd, right);
 
         // 7. Large Far Wall Quarter Pipe (f=46..54, r=-24..+24, 4 blocks tall with orange coping).
@@ -2672,7 +2673,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     Blocks.SMOOTH_STONE.defaultBlockState());
         }
 
-        // Double-sided concrete spine transfer ramp at f=31..39, r=-18..-8.
+        // Double-sided concrete spine transfer ramp at f=31..38, r=-18..-8.
         for (int r = -18; r <= -8; r++) {
             setParkBlock(
                     level,
