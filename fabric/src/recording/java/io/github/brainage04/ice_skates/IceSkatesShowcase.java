@@ -5,6 +5,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import io.github.brainage04.minecraftmodconventions.StageOptions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -170,6 +171,10 @@ public final class IceSkatesShowcase {
      */
     public static void setUp(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        ClientGameTestStages.allowSettingForTake(
+                context, "renderDistance", "the runway is filmed out to the chunks the pad shows");
+        ClientGameTestStages.allowSettingForTake(
+                context, "cameraType", "the film cuts between first and third person views");
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player =
@@ -362,7 +367,7 @@ public final class IceSkatesShowcase {
         waitForChunkWindow(context);
         ClientGameTestWaits.waitForRenderSettled(context, SETTLE_TICKS, LOAD_TIMEOUT_TICKS);
         context.waitTicks(CAPTION_LEAD_TICKS);
-        ClientGameTestStages.markStage(id);
+        ClientGameTestStages.markStage(id, StageOptions.DEFAULT.withLiveCaption());
         context.waitTicks(REST_TICKS / 2);
 
         final TestInput input = context.getInput();
