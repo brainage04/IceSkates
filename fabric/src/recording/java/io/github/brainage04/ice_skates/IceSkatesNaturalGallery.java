@@ -32,6 +32,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -75,6 +76,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -164,12 +167,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int SKIN_WAIT_TICKS = 400;
     private static final int SETTLE_TICKS = 10;
     private static final int MAX_PLAYERS = 10;
-
-    private static final int TIME_SHOT1_MORNING = 4200;
-    private static final int TIME_SHOT2_CRISP = 2600;
-    private static final int TIME_SHOT3_MIDDAY = 5800;
-    private static final int TIME_SHOT4_LATE_SUN = 12350;
-    private static final int TIME_SHOT5_MORNING = 3400;
 
     private static final double HALF_BLOCK = 0.5D;
     private static final float QUARTER_TURN_DEGREES = 90.0F;
@@ -285,11 +282,26 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int SLOT_EIGHT = 8;
     private static final int SLOT_INV_ARROWS = 9;
 
-    private static final String SHOT_CLOSEUP = "01-ice-skates-closeup";
-    private static final String SHOT_FROZEN_OCEAN = "02-frozen-ocean-ice-skating";
-    private static final String SHOT_SKATE_PARK = "03-skate-park-roller-skating";
-    private static final String SHOT_ICE_RANGED = "04-ice-skating-ranged-combat";
-    private static final String SHOT_ROLLER_MELEE = "05-roller-skating-melee-combat";
+    enum EnumGalleryShot {
+        CLOSEUP("01-ice-skates-closeup", 4200),
+        FROZEN_OCEAN("02-frozen-ocean-ice-skating", 2600),
+        SKATE_PARK("03-skate-park-roller-skating", 5800),
+        ICE_RANGED("04-ice-skating-ranged-combat", 12350),
+        ROLLER_MELEE("05-roller-skating-melee-combat", 3400);
+
+        final String filename;
+        final int ticks;
+
+        EnumGalleryShot(final String filename, final int ticks) {
+            this.filename = filename;
+            this.ticks = ticks;
+        }
+
+        void setTime(final MinecraftServer server) {
+            server.clockManager()
+                    .setTotalTicks(server.registryAccess().getOrThrow(WorldClocks.OVERWORLD), this.ticks);
+        }
+    }
 
     @Override
     public void runTest(final ClientGameTestContext context) {
@@ -775,7 +787,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static void configureDaylightAndRules(final MinecraftServer server) {
-        setWorldTime(server, TIME_SHOT1_MORNING);
+        EnumGalleryShot.CLOSEUP.setTime(server);
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
@@ -790,13 +802,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
         // Disable waypoint locator bar via vanilla game rule (GameRules.java:49 in 26.3).
         server.getGameRules().set(GameRules.LOCATOR_BAR, false, server);
-    }
-
-    private static void setWorldTime(final MinecraftServer server, final int ticks) {
-        server.getCommands()
-                .performPrefixedCommand(
-                        server.createCommandSourceStack().withSuppressedOutput(),
-                        "time set " + ticks);
     }
 
     /**
@@ -823,7 +828,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT1_MORNING);
+                    EnumGalleryShot.CLOSEUP.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerPos, bots);
@@ -906,7 +911,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 context.waitTick();
             }
             clearHudNoise(context);
-            captureShot(context, outputDir, SHOT_CLOSEUP);
+            captureShot(context, outputDir, EnumGalleryShot.CLOSEUP);
         } finally {
             context.getInput().releaseKey(options -> options.keyUse);
             context.getInput().releaseKey(options -> options.keyShift);
@@ -1008,7 +1013,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT2_CRISP);
+                    EnumGalleryShot.FROZEN_OCEAN.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerHero, bots);
@@ -1042,7 +1047,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             startBotActions(server, skaters);
             runSkatingTicks(context, server, skaters, OCEAN_SKATE_TICKS, false);
             clearHudNoise(context);
-            captureShot(context, outputDir, SHOT_FROZEN_OCEAN);
+            captureShot(context, outputDir, EnumGalleryShot.FROZEN_OCEAN);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
             stopBotActions(server, skaters);
@@ -1145,7 +1150,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT3_MIDDAY);
+                    EnumGalleryShot.SKATE_PARK.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, park.origin(), bots);
@@ -1178,7 +1183,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         try {
             runSkatingTicks(context, server, skaters, PARK_SKATE_TICKS, false);
             clearHudNoise(context);
-            captureShot(context, outputDir, SHOT_SKATE_PARK);
+            captureShot(context, outputDir, EnumGalleryShot.SKATE_PARK);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
         }
@@ -1278,7 +1283,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT4_LATE_SUN);
+                    EnumGalleryShot.ICE_RANGED.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerHero, bots);
@@ -1360,7 +1365,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             clearHudNoise(context);
             aimViewerDirectlyAtOpponent(
                     context, server, playerName, bots.get(0).player().getScoreboardName());
-            captureShot(context, outputDir, SHOT_ICE_RANGED);
+            captureShot(context, outputDir, EnumGalleryShot.ICE_RANGED);
         } finally {
             context.getInput().releaseKey(options -> options.keyUse);
             context.getInput().releaseKey(options -> options.keyUp);
@@ -1462,7 +1467,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT5_MORNING);
+                    EnumGalleryShot.ROLLER_MELEE.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, arena.origin(), bots);
@@ -1517,7 +1522,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             clearHudNoise(context);
             aimViewerDirectlyAtOpponent(
                     context, server, playerName, bots.get(0).player().getScoreboardName());
-            captureShot(context, outputDir, SHOT_ROLLER_MELEE);
+            captureShot(context, outputDir, EnumGalleryShot.ROLLER_MELEE);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
             stopBotActions(server, skaters);
@@ -3952,24 +3957,26 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         viewer.getInventory().setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
         viewer.getInventory().setSelectedSlot(SLOT_ZERO);
 
-        viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        viewer.setItemSlot(EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ICE, null, true));
-        viewer.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        equipCloseupArmor(
+                viewer::setItemSlot, Items.DIAMOND_CHESTPLATE, skateStack(level, EnumSkateKind.ICE, null, true));
         applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
     }
 
     private static void equipBotCloseup(final ServerPlayer bot, final ServerLevel level) {
         bot.getInventory().clearContent();
-        bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-        bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        bot.setItemSlot(
-                EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ICE, DYE_CRIMSON, false));
+        equipCloseupArmor(
+                bot::setItemSlot, Items.IRON_CHESTPLATE, skateStack(level, EnumSkateKind.ICE, DYE_CRIMSON, false));
         bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
-        bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         applyPlaythroughVitals(bot, 20.0F, 0.0F, 20, 15, 0.30F);
+    }
+
+    static void equipCloseupArmor(
+            final BiConsumer<EquipmentSlot, ItemStack> equip, final Item chest, final ItemStack skates) {
+        equip.accept(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        equip.accept(EquipmentSlot.CHEST, new ItemStack(chest));
+        equip.accept(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+        equip.accept(EquipmentSlot.FEET, skates);
+        equip.accept(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
     }
 
     /**
@@ -4267,9 +4274,24 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static void captureShot(
-            final ClientGameTestContext context, final Path outputDir, final String name) {
+            final ClientGameTestContext context, final Path outputDir, final EnumGalleryShot shot) {
+        context.runOnClient(
+                client -> {
+                    require(client.level.getOverworldClockTime() == shot.ticks,
+                            shot.filename + ": client clock does not match the shot");
+                    final float light = client.level.environmentAttributes()
+                            .getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, client.player.position());
+                    require(light == EnvironmentAttributes.SKY_LIGHT_FACTOR.defaultValue(),
+                            shot.filename + ": dim skylight at tick " + shot.ticks);
+                    if (shot == EnumGalleryShot.CLOSEUP) {
+                        for (final AbstractClientPlayer skater : client.level.players()) {
+                            require(!skater.isHolding(Items.SHIELD),
+                                    shot.filename + ": shield on " + skater.getScoreboardName());
+                        }
+                    }
+                });
         context.takeScreenshot(
-                TestScreenshotOptions.of(name)
+                TestScreenshotOptions.of(shot.filename)
                         .disableCounterPrefix()
                         .withSize(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT)
                         .withDestinationDir(outputDir));
