@@ -153,7 +153,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int SCREENSHOT_WIDTH = 1920;
     private static final int SCREENSHOT_HEIGHT = 1080;
     private static final int GALLERY_GUI_SCALE = 3;
-    private static final int GALLERY_VIEW_DISTANCE = 16;
+    private static final int GALLERY_VIEW_DISTANCE = 32;
     private static final int GALLERY_SIMULATION_DISTANCE = 8;
     private static final int NORMAL_FOV = 70;
     private static final int CHUNK_WINDOW_RADIUS = 12;
@@ -165,11 +165,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int SETTLE_TICKS = 10;
     private static final int MAX_PLAYERS = 10;
 
-    private static final int TIME_SHOT1_MORNING = 4200;
-    private static final int TIME_SHOT2_CRISP = 2600;
-    private static final int TIME_SHOT3_MIDDAY = 5800;
-    private static final int TIME_SHOT4_LATE_SUN = 12350;
-    private static final int TIME_SHOT5_MORNING = 3400;
+    private static final int TIME_DAYTIME = 6000;
+    private static final int TIME_SUNSET = 12800;
 
     private static final double HALF_BLOCK = 0.5D;
     private static final float QUARTER_TURN_DEGREES = 90.0F;
@@ -775,7 +772,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static void configureDaylightAndRules(final MinecraftServer server) {
-        setWorldTime(server, TIME_SHOT1_MORNING);
+        setWorldTime(server, TIME_DAYTIME);
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
@@ -823,7 +820,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT1_MORNING);
+                    setWorldTime(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerPos, bots);
@@ -1008,7 +1005,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT2_CRISP);
+                    setWorldTime(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerHero, bots);
@@ -1145,7 +1142,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT3_MIDDAY);
+                    setWorldTime(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, park.origin(), bots);
@@ -1278,7 +1275,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT4_LATE_SUN);
+                    setWorldTime(minecraftServer, TIME_SUNSET);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerHero, bots);
@@ -1462,7 +1459,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SHOT5_MORNING);
+                    setWorldTime(minecraftServer, TIME_DAYTIME);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, arena.origin(), bots);
