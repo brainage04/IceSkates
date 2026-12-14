@@ -163,7 +163,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int GALLERY_VIEW_DISTANCE = 32;
     private static final int GALLERY_SIMULATION_DISTANCE = 8;
     private static final int NORMAL_FOV = 70;
-    private static final int CHUNK_WINDOW_RADIUS = 12;
+    private static final int CHUNK_WINDOW_RADIUS = GALLERY_VIEW_DISTANCE - 2;
     private static final int CHUNK_WAIT_TIMEOUT_TICKS = 1800;
     private static final int RENDER_STABLE_TICKS = 12;
     private static final int RENDER_WAIT_TIMEOUT_TICKS = 600;
@@ -810,7 +810,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.LOCATOR_BAR, false, server);
     }
 
-    /** Both skaters crouch on the ice and look into the camera. */
     private static void captureCloseupShot(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
