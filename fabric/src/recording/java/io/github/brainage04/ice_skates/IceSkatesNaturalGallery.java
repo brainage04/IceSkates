@@ -3217,13 +3217,19 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             bot.setYHeadRot(plan.yaw());
                             bot.setYBodyRot(plan.yaw());
                             bot.setXRot(plan.pitch());
-                            bot.setDeltaMovement(delta);
+                            bot.setDeltaMovement(paths == null ? delta : Vec3.ZERO);
                             bot.setOnGround(true);
                             bot.doTick();
                             if (paths != null && !bot.position().equals(nextPos)) {
                                 throw new IllegalStateException(
-                                        "Park skater " + index + " at frame " + frame + ": expected "
-                                                + nextPos + ", got " + bot.position());
+                                        "Park skater "
+                                                + index
+                                                + " at frame "
+                                                + frame
+                                                + ": expected "
+                                                + nextPos
+                                                + ", got "
+                                                + bot.position());
                             }
                             if (spawnParticles) {
                                 final ParticleOptions particle =
@@ -3628,6 +3634,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                     !skater.isHolding(Items.SHIELD),
                                     shot.filename + ": shield on " + skater.getScoreboardName());
                         }
+                        client.particleEngine.clearParticles();
                     }
                 });
         context.takeScreenshot(
