@@ -33,7 +33,8 @@ final class IceSkatesNaturalGalleryTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         final HolderLookup.Provider registries = VanillaRegistries.createWorldLookup();
-        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(registries)
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS
+                .build(registries)
                 .forEach(DataComponentInitializers.PendingComponents::apply);
         day = registries.getOrThrow(Timelines.OVERWORLD_DAY).value();
     }
