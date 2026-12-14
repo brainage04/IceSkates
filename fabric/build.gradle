@@ -3,6 +3,10 @@ import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGame
 import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGameTestProductionRunTask
 import org.gradle.api.GradleException
 
+dependencies {
+	testImplementation files({ sourceSets.recording.output })
+}
+
 def galleryRunDir = layout.buildDirectory.dir('run/gallery')
 def galleryOutputDir = layout.buildDirectory.dir('gallery')
 def stagedRosterFile = galleryRunDir.map { it.file('gallery-roster.json') }

@@ -32,6 +32,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -73,8 +74,12 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -105,13 +110,15 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBannerBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Half;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelData;
@@ -164,9 +171,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int SKIN_WAIT_TICKS = 400;
     private static final int SETTLE_TICKS = 10;
     private static final int MAX_PLAYERS = 10;
-
-    private static final int TIME_DAYTIME = 6000;
-    private static final int TIME_SUNSET = 12800;
+    private static final int GALLERY_DAYTIME = 6000;
 
     private static final double HALF_BLOCK = 0.5D;
     private static final float QUARTER_TURN_DEGREES = 90.0F;
@@ -232,8 +237,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int PARK_FRONT_EXTENT = 54;
     private static final int PARK_CLEAR_HEIGHT = 18;
     private static final int PARK_BLEND_MARGIN = 4;
-    private static final double PARK_CAMERA_DISTANCE = 6.0D;
-    private static final float PARK_SKATE_PITCH = 16.5F;
+    private static final double PARK_CAMERA_DISTANCE = 7.5D;
+    private static final float PARK_SKATE_PITCH = 19.0F;
     private static final int PARK_SKATE_TICKS = 16;
     private static final double PARK_VIEWER_LEAD = 3.6D;
 
@@ -282,11 +287,27 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int SLOT_EIGHT = 8;
     private static final int SLOT_INV_ARROWS = 9;
 
-    private static final String SHOT_CLOSEUP = "01-ice-skates-closeup";
-    private static final String SHOT_FROZEN_OCEAN = "02-frozen-ocean-ice-skating";
-    private static final String SHOT_SKATE_PARK = "03-skate-park-roller-skating";
-    private static final String SHOT_ICE_RANGED = "04-ice-skating-ranged-combat";
-    private static final String SHOT_ROLLER_MELEE = "05-roller-skating-melee-combat";
+    enum EnumGalleryShot {
+        CLOSEUP("01-ice-skates-closeup", GALLERY_DAYTIME),
+        FROZEN_OCEAN("02-frozen-ocean-ice-skating", GALLERY_DAYTIME),
+        SKATE_PARK("03-skate-park-roller-skating", GALLERY_DAYTIME),
+        ICE_RANGED("04-ice-skating-ranged-combat", GALLERY_DAYTIME),
+        ROLLER_MELEE("05-roller-skating-melee-combat", GALLERY_DAYTIME);
+
+        final String filename;
+        final int ticks;
+
+        EnumGalleryShot(final String filename, final int ticks) {
+            this.filename = filename;
+            this.ticks = ticks;
+        }
+
+        void setTime(final MinecraftServer server) {
+            server.clockManager()
+                    .setTotalTicks(
+                            server.registryAccess().getOrThrow(WorldClocks.OVERWORLD), this.ticks);
+        }
+    }
 
     @Override
     public void runTest(final ClientGameTestContext context) {
@@ -772,7 +793,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static void configureDaylightAndRules(final MinecraftServer server) {
-        setWorldTime(server, TIME_DAYTIME);
+        EnumGalleryShot.CLOSEUP.setTime(server);
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
@@ -789,18 +810,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         server.getGameRules().set(GameRules.LOCATOR_BAR, false, server);
     }
 
-    private static void setWorldTime(final MinecraftServer server, final int ticks) {
-        server.getCommands()
-                .performPrefixedCommand(
-                        server.createCommandSourceStack().withSuppressedOutput(),
-                        "time set " + ticks);
-    }
-
-    /**
-     * Shot 1: Brainage and 156ee standing side-by-side on natural Frozen Ocean ice, both wearing
-     * Ice Skates, both crouching/shifting, both looking straight into the camera while holding
-     * swords and raising shields ("saying cheese"). Roller skates sit cleanly in the hotbar.
-     */
+    /** Both skaters crouch on the ice and look into the camera. */
     private static void captureCloseupShot(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -820,7 +830,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_DAYTIME);
+                    EnumGalleryShot.CLOSEUP.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerPos, bots);
@@ -830,16 +840,26 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.setGameMode(GameType.SURVIVAL);
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
                             .setBaseValue(CLOSEUP_CAMERA_DISTANCE);
-                    equipViewerCloseup(viewer, level);
+                    equipCloseup(
+                            viewer.getInventory(),
+                            viewer::setItemSlot,
+                            true,
+                            skateStack(level, EnumSkateKind.ICE, null, true));
+                    viewer.getInventory().setSelectedSlot(SLOT_ZERO);
+                    applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
                     teleportPlayer(viewer, viewerPos, cameraYaw, CLOSEUP_PITCH);
 
                     final ServerPlayer friend = bots.get(0).player();
                     friend.setGameMode(GameType.SURVIVAL);
-                    equipBotCloseup(friend, level);
+                    equipCloseup(
+                            friend.getInventory(),
+                            friend::setItemSlot,
+                            false,
+                            skateStack(level, EnumSkateKind.ICE, DYE_CRIMSON, false));
+                    applyPlaythroughVitals(friend, 20.0F, 0.0F, 20, 15, 0.30F);
                     teleportPlayer(friend, friendPos, cameraYaw, CLOSEUP_PITCH);
                     friend.setShiftKeyDown(true);
                     friend.setPose(Pose.CROUCHING);
-                    friend.startUsingItem(InteractionHand.OFF_HAND);
                     syncBotState(level, friend);
                 });
 
@@ -861,14 +881,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         waitForSceneReady(context);
 
         context.getInput().holdKey(options -> options.keyShift);
-        context.getInput().holdKey(options -> options.keyUse);
         try {
             final float crouchEyeHeight =
                     server.computeOnServer(
                             minecraftServer ->
                                     bots.get(0).player().getDimensions(Pose.CROUCHING).eyeHeight());
-            // Let crouch eye-height and shield raise settle, then aim friend directly at live
-            // camera.
             for (int tick = 0; tick < CLOSEUP_POSE_TICKS; tick++) {
                 final Vec3 camPos =
                         context.computeOnClient(
@@ -883,9 +900,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             final ServerPlayer friend = bots.get(0).player();
                             friend.setShiftKeyDown(true);
                             friend.setPose(Pose.CROUCHING);
-                            if (!friend.isUsingItem()) {
-                                friend.startUsingItem(InteractionHand.OFF_HAND);
-                            }
                             friend.setYRot(friendYaw);
                             friend.setYBodyRot(friendYaw);
                             friend.setYHeadRot(friendYaw);
@@ -903,14 +917,12 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 context.waitTick();
             }
             clearHudNoise(context);
-            captureShot(context, outputDir, SHOT_CLOSEUP);
+            captureShot(context, outputDir, EnumGalleryShot.CLOSEUP);
         } finally {
-            context.getInput().releaseKey(options -> options.keyUse);
             context.getInput().releaseKey(options -> options.keyShift);
             server.runOnServer(
                     minecraftServer -> {
                         final ServerPlayer friend = bots.get(0).player();
-                        friend.stopUsingItem();
                         friend.setShiftKeyDown(false);
                         friend.setPose(Pose.STANDING);
                     });
@@ -1005,7 +1017,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_DAYTIME);
+                    EnumGalleryShot.FROZEN_OCEAN.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerHero, bots);
@@ -1037,20 +1049,34 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         context.getInput().holdKey(options -> options.keyUp);
         try {
             startBotActions(server, skaters);
-            runSkatingTicks(context, server, skaters, OCEAN_SKATE_TICKS, false);
+            runSkatingTicks(context, server, skaters, OCEAN_SKATE_TICKS, EnumMotion.LINEAR);
             clearHudNoise(context);
-            captureShot(context, outputDir, SHOT_FROZEN_OCEAN);
+            captureShot(context, outputDir, EnumGalleryShot.FROZEN_OCEAN);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
             stopBotActions(server, skaters);
         }
     }
 
-    /**
-     * Shot 3: Large, proper skate park (quarter pipes, half pipe, mini ramp, recessed bowl, banks,
-     * funbox + grind rails) in a natural Plains/Meadow biome. All players skate casually wearing
-     * Roller Skates with zero combat armor and zero combat items.
-     */
+    private static SkaterPlan parkSkater(
+            final GalleryBot bot,
+            final Vec3 start,
+            final Vec3 end,
+            final float pitch,
+            final int dye) {
+        return new SkaterPlan(
+                bot,
+                start,
+                end,
+                yawTowards(start, end),
+                pitch,
+                EnumSkateKind.ROLLER,
+                dye,
+                EnumArmorKit.CASUAL_NONE,
+                EnumWeaponKit.EMPTY_CASUAL,
+                EnumBotAction.SKATE);
+    }
+
     private static void captureSkateParkShot(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -1066,7 +1092,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         final List<SkaterPlan> skaters =
                 List.of(
-                        new SkaterPlan(
+                        parkSkater(
                                 bots.get(0),
                                 park.origin()
                                         .add(forward.scale(18.5D))
@@ -1074,75 +1100,50 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(0.0D, -3.0D, 0.0D),
                                 park.origin()
                                         .add(forward.scale(24.0D))
-                                        .add(right.scale(-12.5D))
+                                        .add(right.scale(-12.0D))
                                         .add(0.0D, -1.0D, 0.0D),
-                                wrapDegrees(yaw + 14.0F),
                                 -6.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_CRIMSON,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_CRIMSON),
+                        parkSkater(
                                 bots.get(1),
                                 park.origin().add(forward.scale(11.5D)).add(right.scale(13.5D)),
                                 park.origin()
                                         .add(forward.scale(15.0D))
-                                        .add(right.scale(14.5D))
+                                        .add(right.scale(12.0D))
                                         .add(0.0D, 1.0D, 0.0D),
-                                wrapDegrees(yaw + 10.0F),
                                 -6.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_CYAN,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_CYAN),
+                        parkSkater(
                                 bots.get(2),
                                 park.origin()
                                         .add(forward.scale(16.0D))
-                                        .add(right.scale(-1.2D))
+                                        .add(right.scale(-2.5D))
                                         .add(0.0D, 1.0D, 0.0D),
                                 park.origin()
                                         .add(forward.scale(21.0D))
-                                        .add(right.scale(0.6D))
+                                        .add(right.scale(-1.5D))
                                         .add(0.0D, 1.0D, 0.0D),
-                                wrapDegrees(yaw + 18.0F),
                                 2.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_AMBER,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_AMBER),
+                        parkSkater(
                                 bots.get(3),
                                 park.origin().add(forward.scale(32.5D)).add(right.scale(13.5D)),
                                 park.origin()
                                         .add(forward.scale(38.0D))
-                                        .add(right.scale(14.5D))
+                                        .add(right.scale(12.0D))
                                         .add(0.0D, 2.0D, 0.0D),
-                                wrapDegrees(yaw + 8.0F),
                                 -10.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_PURPLE,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_PURPLE),
+                        parkSkater(
                                 bots.get(4),
                                 park.origin().add(forward.scale(39.5D)).add(right.scale(-11.5D)),
                                 park.origin().add(forward.scale(42.5D)).add(right.scale(-3.5D)),
-                                wrapDegrees(yaw + 58.0F),
                                 2.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_NAVY,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE));
+                                DYE_NAVY));
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_DAYTIME);
+                    EnumGalleryShot.SKATE_PARK.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, park.origin(), bots);
@@ -1173,9 +1174,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         context.getInput().holdKey(options -> options.keyUp);
         try {
-            runSkatingTicks(context, server, skaters, PARK_SKATE_TICKS, false);
+            runSkatingTicks(context, server, skaters, PARK_SKATE_TICKS, EnumMotion.PARK);
             clearHudNoise(context);
-            captureShot(context, outputDir, SHOT_SKATE_PARK);
+            captureShot(context, outputDir, EnumGalleryShot.SKATE_PARK);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
         }
@@ -1275,7 +1276,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_SUNSET);
+                    EnumGalleryShot.ICE_RANGED.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, viewerHero, bots);
@@ -1307,7 +1308,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     server,
                     skaters,
                     RANGED_SKATE_TICKS - RANGED_ARROW_FLIGHT_TICKS,
-                    false);
+                    EnumMotion.LINEAR);
             server.runOnServer(
                     minecraftServer -> {
                         final ServerPlayer viewer = player(minecraftServer, playerName);
@@ -1353,11 +1354,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.45D, 0.0D),
                                 EnumArrowStyle.SPECTRAL);
                     });
-            runSkatingTicks(context, server, skaters, RANGED_ARROW_FLIGHT_TICKS, true);
+            runSkatingTicks(context, server, skaters, RANGED_ARROW_FLIGHT_TICKS, EnumMotion.COAST);
             clearHudNoise(context);
             aimViewerDirectlyAtOpponent(
                     context, server, playerName, bots.get(0).player().getScoreboardName());
-            captureShot(context, outputDir, SHOT_ICE_RANGED);
+            captureShot(context, outputDir, EnumGalleryShot.ICE_RANGED);
         } finally {
             context.getInput().releaseKey(options -> options.keyUse);
             context.getInput().releaseKey(options -> options.keyUp);
@@ -1459,7 +1460,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         server.runOnServer(
                 minecraftServer -> {
-                    setWorldTime(minecraftServer, TIME_DAYTIME);
+                    EnumGalleryShot.ROLLER_MELEE.setTime(minecraftServer);
                     final ServerPlayer viewer = player(minecraftServer, playerName);
                     final ServerLevel level = viewer.level();
                     resetScene(level, arena.origin(), bots);
@@ -1487,7 +1488,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         try {
             startBotActions(server, skaters);
             runSkatingTicks(
-                    context, server, skaters, MELEE_SKATE_TICKS - MELEE_SWING_PRE_TICKS, false);
+                    context,
+                    server,
+                    skaters,
+                    MELEE_SKATE_TICKS - MELEE_SWING_PRE_TICKS,
+                    EnumMotion.LINEAR);
             server.runOnServer(
                     minecraftServer -> {
                         final ServerPlayer viewer = player(minecraftServer, playerName);
@@ -1510,11 +1515,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     client ->
                             client.player.swing(
                                     InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true));
-            runSkatingTicks(context, server, skaters, MELEE_SWING_PRE_TICKS, true);
+            runSkatingTicks(context, server, skaters, MELEE_SWING_PRE_TICKS, EnumMotion.COAST);
             clearHudNoise(context);
             aimViewerDirectlyAtOpponent(
                     context, server, playerName, bots.get(0).player().getScoreboardName());
-            captureShot(context, outputDir, SHOT_ROLLER_MELEE);
+            captureShot(context, outputDir, EnumGalleryShot.ROLLER_MELEE);
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
             stopBotActions(server, skaters);
@@ -2531,1030 +2536,338 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         return Math.min(bgScenery, 180) - reliefPenalty * 3 - waterPenalty;
     }
 
-    /**
-     * Builds a 55x63 skate park in a Plains/Meadow clearing with a recessed concrete bowl, wooden
-     * mini ramp, vert half-pipe, central funbox with grind rails and hubba ledge, angled banks,
-     * spine ramp, and perimeter quarter pipes.
-     */
     private static void buildLargeSkatePark(final ServerLevel level, final SceneSite park) {
-        final int ox = Mth.floor(park.origin().x);
-        final int fy = Mth.floor(park.origin().y) - 1;
-        final int oz = Mth.floor(park.origin().z);
-        final Direction fwd = directionFromCardinalYaw(park.yaw());
-        final Direction right = fwd.getClockWise();
-        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        final Direction forward = directionFromCardinalYaw(park.yaw());
+        new SkatePark(
+                        level,
+                        BlockPos.containing(park.origin()).below(),
+                        forward,
+                        forward.getClockWise())
+                .build();
+    }
 
-        // 1. Main clean concrete & smooth-stone skate deck + smooth grass perimeter blend.
-        for (int f = -PARK_BACK_EXTENT - PARK_BLEND_MARGIN;
-                f <= PARK_FRONT_EXTENT + PARK_BLEND_MARGIN;
-                f++) {
-            for (int r = -PARK_HALF_WIDTH - PARK_BLEND_MARGIN;
-                    r <= PARK_HALF_WIDTH + PARK_BLEND_MARGIN;
-                    r++) {
-                final int bx = ox + fwd.getStepX() * f + right.getStepX() * r;
-                final int bz = oz + fwd.getStepZ() * f + right.getStepZ() * r;
-                final boolean inside =
-                        f >= -PARK_BACK_EXTENT
-                                && f <= PARK_FRONT_EXTENT
-                                && Math.abs(r) <= PARK_HALF_WIDTH;
-                if (!inside) {
-                    blendPerimeterGrass(level, cursor, bx, fy, bz);
-                    continue;
-                }
-                final boolean border =
-                        f == -PARK_BACK_EXTENT
-                                || f == PARK_FRONT_EXTENT
-                                || Math.abs(r) == PARK_HALF_WIDTH;
-                final boolean accentLine = Math.abs(r) == 7 || f == 8 || f == 27 || f == 42;
-                final Block floorBlock;
-                if (border) {
-                    floorBlock = Blocks.POLISHED_ANDESITE;
-                } else if (accentLine) {
-                    floorBlock = Blocks.CONCRETE.pick(DyeColor.GRAY);
-                } else if ((Math.abs(f) + Math.abs(r)) % 8 == 0) {
-                    floorBlock = Blocks.SMOOTH_STONE;
-                } else {
-                    floorBlock = Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY);
-                }
-                setCourtColumn(level, cursor, bx, fy, bz, floorBlock, PARK_CLEAR_HEIGHT);
+    private record SkatePark(
+            ServerLevel level, BlockPos floor, Direction forward, Direction right) {
+        private static final Block TEAL = Blocks.CONCRETE.pick(DyeColor.CYAN);
+        private static final Block COPPER =
+                Blocks.CUT_COPPER.waxed().pick(WeatheringCopper.WeatherState.UNAFFECTED);
+        private static final Block PATINA =
+                Blocks.CUT_COPPER.waxed().pick(WeatheringCopper.WeatherState.WEATHERED);
+        private static final Block TRIM = Blocks.POLISHED_DEEPSLATE;
+        private static final int BAY = 4;
+
+        private void build() {
+            this.deck();
+            this.bowl();
+            this.street();
+            this.halfPipe(6, 18, 9, 21, 2, true);
+            for (int r = 10; r <= 20; r++) {
+                this.transition(3, r, this.forward, 2);
+            }
+            this.halfPipe(22, 42, 9, 25, 4, false);
+            this.quarters();
+            this.grandstand();
+            this.lamp(8, -20, 0);
+            this.lamp(20, 9, 0);
+            this.lamp(34, -20, 0);
+            this.lamp(44, 20, 0);
+            this.lamp(52, -16, 4);
+            this.lamp(52, 16, 4);
+            final List<Feature> trees =
+                    this.level
+                            .getBiome(this.floor.above())
+                            .value()
+                            .getGenerationSettings()
+                            .features()
+                            .stream()
+                            .flatMap(step -> step.stream())
+                            .flatMap(placed -> placed.value().getFeatures())
+                            .map(Holder::value)
+                            .filter(TreeFeature.class::isInstance)
+                            .toList();
+            require(!trees.isEmpty(), "No native tree features for skate park at " + this.floor);
+            this.plant(trees, 5, -23);
+            this.plant(trees, 16, 24);
+            this.plant(trees, 31, -24);
+            this.plant(trees, 45, -24);
+            this.plant(trees, 48, 23);
+            this.plant(trees, 49, -21);
+        }
+
+        private void put(final int f, final int r, final int y, final BlockState state) {
+            setParkBlock(
+                    this.level,
+                    this.floor.getX(),
+                    this.floor.getY() + y,
+                    this.floor.getZ(),
+                    this.forward,
+                    this.right,
+                    f,
+                    r,
+                    state);
+        }
+
+        private void put(final int f, final int r, final int y, final Block block) {
+            this.put(f, r, y, block.defaultBlockState());
+        }
+
+        private void post(
+                final int f, final int r, final int bottom, final int top, final Block block) {
+            for (int y = bottom; y <= top; y++) {
+                this.put(f, r, y, block);
             }
         }
 
-        // 2. Recessed Skate Bowl (left midground: f=9..25, r=-21..-7, dug 3 blocks deep).
-        buildRecessedBowl(level, ox, fy, oz, fwd, right, 9, 25, -21, -7);
+        private void deck() {
+            final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+            final int width = PARK_HALF_WIDTH + PARK_BLEND_MARGIN;
+            for (int f = -PARK_BACK_EXTENT - PARK_BLEND_MARGIN;
+                    f <= PARK_FRONT_EXTENT + PARK_BLEND_MARGIN;
+                    f++) {
+                for (int r = -width; r <= width; r++) {
+                    final int x =
+                            this.floor.getX()
+                                    + this.forward.getStepX() * f
+                                    + this.right.getStepX() * r;
+                    final int z =
+                            this.floor.getZ()
+                                    + this.forward.getStepZ() * f
+                                    + this.right.getStepZ() * r;
+                    final int end = Math.min(f + PARK_BACK_EXTENT, PARK_FRONT_EXTENT - f);
+                    final int side = PARK_HALF_WIDTH - Math.abs(r);
+                    final int edge = Math.min(Math.min(end, side), end + side - 5);
+                    if (edge < 0) {
+                        blendPerimeterGrass(this.level, cursor, x, this.floor.getY(), z);
+                        continue;
+                    }
+                    final Block paving;
+                    if (edge == 0) {
+                        paving = TRIM;
+                    } else if (edge <= 2) {
+                        paving = Blocks.POLISHED_ANDESITE;
+                    } else if (Math.abs(r) == 5) {
+                        paving = TEAL;
+                    } else if (Math.abs(r) == 6 || (f == 9 - Math.abs(r) && Math.abs(r) < 4)) {
+                        paving = Blocks.SMOOTH_QUARTZ;
+                    } else if (Math.abs(r) < 5) {
+                        paving = Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY);
+                    } else {
+                        paving = Blocks.SMOOTH_STONE;
+                    }
+                    setCourtColumn(
+                            this.level, cursor, x, this.floor.getY(), z, paving, PARK_CLEAR_HEIGHT);
+                }
+            }
+        }
 
-        // 3. Central street funbox, grind rails, and hubba ledge (f=14..24, r=-3..+4).
-        buildCentralFunboxAndRails(level, ox, fy, oz, fwd, right);
+        private void bowl() {
+            final int radius = 7;
+            final int depth = 3;
+            for (int f = 6; f <= 26; f++) {
+                for (int r = -20; r <= -6; r++) {
+                    final int df = f - 16;
+                    final int dr = r + 13;
+                    final int end = Math.max(0, Math.abs(df) - 3);
+                    final int ring = Mth.ceil(Math.sqrt(end * end + dr * dr));
+                    if (ring > radius) {
+                        continue;
+                    }
+                    final Direction uphill =
+                            end > Math.abs(dr)
+                                    ? (df > 0 ? this.forward : this.forward.getOpposite())
+                                    : (dr > 0 ? this.right : this.right.getOpposite());
+                    this.put(f, r, -depth - 1, Blocks.STONE);
+                    this.put(f, r, -depth, Blocks.SMOOTH_QUARTZ);
+                    this.post(f, r, 1 - depth, 0, Blocks.AIR);
+                    if (ring == radius) {
+                        this.put(f, r, -2, Blocks.SMOOTH_QUARTZ);
+                        this.put(f, r, -1, TEAL);
+                        this.put(f, r, 0, TRIM);
+                    } else if (ring >= radius - 2) {
+                        final int y = ring - radius;
+                        this.post(f, r, 1 - depth, y - 1, Blocks.SMOOTH_QUARTZ);
+                        this.put(
+                                f,
+                                r,
+                                y,
+                                Blocks.SMOOTH_QUARTZ_STAIRS
+                                        .defaultBlockState()
+                                        .setValue(StairBlock.FACING, uphill));
+                    } else if (ring == radius - 3) {
+                        this.put(f, r, 1 - depth, Blocks.SMOOTH_QUARTZ_SLAB);
+                    }
+                }
+            }
+        }
 
-        // 4. Compact Wooden Mini Ramp (right foreground: open U-profile facing park center).
-        buildOpenProfileHalfPipe(
-                level,
-                ox,
-                fy,
-                oz,
-                fwd,
-                right,
-                6,
-                18,
-                10,
-                22,
-                2,
-                Blocks.OAK_PLANKS,
-                Blocks.OAK_STAIRS,
-                Blocks.OAK_SLAB,
-                Blocks.SPRUCE_PLANKS);
+        private void street() {
+            for (int r = -3; r <= 3; r++) {
+                this.transition(14, r, this.forward, 1);
+                this.transition(24, r, this.forward.getOpposite(), 1);
+                for (int f = 16; f <= 22; f++) {
+                    this.put(f, r, 1, Math.abs(r) == 3 ? COPPER : Blocks.SMOOTH_STONE);
+                }
+            }
+            for (int f = 16; f <= 22; f++) {
+                this.put(f, 2, 2, railAlong(this.forward));
+                this.put(f, 4, 1, TRIM);
+                if (f > 16 && f < 22) {
+                    this.put(f, 4, 2, Blocks.POLISHED_DEEPSLATE_SLAB);
+                }
+            }
+            for (int f = 6; f <= 11; f++) {
+                this.put(f, -4, 1, railAlong(this.forward));
+            }
+            for (int r = -17; r <= -8; r++) {
+                this.transition(31, r, this.forward, 2);
+                this.transition(38, r, this.forward.getOpposite(), 2);
+                this.put(34, r, 1, TRIM);
+                this.put(35, r, 1, TRIM);
+                this.put(34, r, 2, TEAL);
+                this.put(35, r, 2, COPPER);
+            }
+        }
 
-        // 5. Tall Full Vert Half-Pipe (right midground/back: open U-profile facing park center).
-        buildOpenProfileHalfPipe(
-                level,
-                ox,
-                fy,
-                oz,
-                fwd,
-                right,
-                22,
-                42,
-                10,
-                25,
-                4,
-                Blocks.BIRCH_PLANKS,
-                Blocks.BIRCH_STAIRS,
-                Blocks.BIRCH_SLAB,
-                Blocks.POLISHED_DEEPSLATE);
+        private void transition(final int f, final int r, final Direction uphill, final int rise) {
+            final int df =
+                    uphill == this.forward ? 1 : uphill == this.forward.getOpposite() ? -1 : 0;
+            final int dr = uphill == this.right ? 1 : uphill == this.right.getOpposite() ? -1 : 0;
+            this.put(f, r, 1, Blocks.SMOOTH_STONE_SLAB);
+            final BlockState step =
+                    Blocks.SMOOTH_QUARTZ_STAIRS
+                            .defaultBlockState()
+                            .setValue(StairBlock.FACING, uphill);
+            for (int h = 1; h <= rise; h++) {
+                this.post(f + df * h, r + dr * h, 1, h - 1, TRIM);
+                this.put(f + df * h, r + dr * h, h, step);
+            }
+        }
 
-        // 6. Concrete banks (left-back f=28..38 r=-22..-19, front-right f=2..5 r=12..21) and spine
-        // ramp (f=31..38 r=-18..-8).
-        buildBanksAndSpine(level, ox, fy, oz, fwd, right);
+        private void halfPipe(
+                final int near,
+                final int far,
+                final int left,
+                final int rightEdge,
+                final int rise,
+                final boolean entryBank) {
+            for (int r = left; r <= rightEdge; r++) {
+                this.transition(near + rise + 2, r, this.forward.getOpposite(), rise);
+                this.transition(far - rise - 2, r, this.forward, rise);
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    final int back = sign < 0 ? near : far;
+                    final boolean rib = (r - left) % BAY == 0;
+                    this.post(back - sign, r, 1, rise - 1, TEAL);
+                    this.put(back - sign, r, rise, COPPER);
+                    this.put(back, r, 1, TRIM);
+                    if (rib) {
+                        this.post(back, r, 2, rise - 1, Blocks.STRIPPED_SPRUCE_LOG);
+                    }
+                    this.put(back, r, rise, Blocks.SMOOTH_STONE);
+                    if (!entryBank || back == far) {
+                        this.put(back, r, rise + 1, railAlong(this.right));
+                    }
+                }
+            }
+        }
 
-        // 7. Large Far Wall Quarter Pipe (f=46..54, r=-24..+24, 4 blocks tall with orange coping).
-        buildQuarterPipeBack(level, ox, fy, oz, fwd, right, 46, -24, 24);
+        private void quarters() {
+            for (int f = 28; f <= 33; f++) {
+                this.transition(f, -18, this.right.getOpposite(), 2);
+                this.put(f, -21, 1, TRIM);
+                this.put(f, -21, 2, COPPER);
+            }
+            for (int f = 35; f <= 43; f++) {
+                this.transition(f, -19, this.right.getOpposite(), 3);
+                this.post(f, -23, 1, 2, TRIM);
+                this.put(f, -23, 3, COPPER);
+                this.put(f, -23, 4, railAlong(this.forward));
+            }
+            for (int r = -17; r <= 17; r++) {
+                final int rise = Math.abs(r) < 6 ? 2 : 4;
+                this.transition(50 - rise, r, this.forward, rise);
+                for (int f = 51; f <= 53; f++) {
+                    this.post(f, r, 1, rise - 1, TRIM);
+                    this.put(f, r, rise, f == 51 ? COPPER : Blocks.SMOOTH_STONE);
+                }
+                this.put(53, r, rise + 1, railAlong(this.right));
+            }
+        }
 
-        // 8. Left Side Quarter Pipe (f=6..42, r=-27..-23).
-        buildQuarterPipeLeft(level, ox, fy, oz, fwd, right, 6, 42, -27);
-
-        // 9. Modern park lamp posts and spectator benches.
-        placeParkLampPost(level, ox, fy, oz, fwd, right, 2, PARK_HALF_WIDTH);
-        placeParkLampPost(level, ox, fy, oz, fwd, right, 18, PARK_HALF_WIDTH);
-        placeParkLampPost(level, ox, fy, oz, fwd, right, 41, PARK_HALF_WIDTH);
-        placeParkLampPost(level, ox, fy, oz, fwd, right, 2, -PARK_HALF_WIDTH);
-        placeParkLampPost(level, ox, fy + 4, oz, fwd, right, PARK_FRONT_EXTENT, -22);
-        placeParkLampPost(level, ox, fy + 4, oz, fwd, right, PARK_FRONT_EXTENT, 0);
-        placeParkLampPost(level, ox, fy + 4, oz, fwd, right, PARK_FRONT_EXTENT, 22);
-
-        for (int f = -2; f <= 4; f++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    PARK_HALF_WIDTH - 1,
+        private void grandstand() {
+            final BlockState seat =
                     Blocks.SPRUCE_STAIRS
                             .defaultBlockState()
-                            .setValue(StairBlock.FACING, right)
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-        }
-    }
-
-    private static void buildRecessedBowl(
-            final ServerLevel level,
-            final int ox,
-            final int fy,
-            final int oz,
-            final Direction fwd,
-            final Direction right,
-            final int fMin,
-            final int fMax,
-            final int rMin,
-            final int rMax) {
-        final int bowlFloorY = fy - 3;
-        for (int f = fMin; f <= fMax; f++) {
-            for (int r = rMin; r <= rMax; r++) {
-                final int distF = Math.min(f - fMin, fMax - f);
-                final int distR = Math.min(r - rMin, rMax - r);
-                final int edgeDist = Math.min(distF, distR);
-
-                // Carve down to bowlFloorY and ensure solid concrete base underneath.
-                for (int y = bowlFloorY + 1; y <= fy + 2; y++) {
-                    setParkBlock(
-                            level, ox, y, oz, fwd, right, f, r, Blocks.AIR.defaultBlockState());
+                            .setValue(StairBlock.FACING, this.right.getOpposite());
+            for (int f = 12; f <= 24; f++) {
+                for (int row = 0; row < 4; row++) {
+                    this.post(f, -22 - row, 1, row, TRIM);
+                    this.put(f, -22 - row, row + 1, seat);
                 }
-                setParkBlock(
-                        level,
-                        ox,
-                        bowlFloorY - 1,
-                        oz,
-                        fwd,
-                        right,
-                        f,
-                        r,
-                        Blocks.STONE.defaultBlockState());
-                setParkBlock(
-                        level,
-                        ox,
-                        bowlFloorY,
-                        oz,
-                        fwd,
-                        right,
-                        f,
-                        r,
-                        Blocks.SMOOTH_QUARTZ.defaultBlockState());
-
-                if (edgeDist == 0) {
-                    // Coping rim & cyan tile band at main deck level.
-                    setParkBlock(
-                            level,
-                            ox,
-                            bowlFloorY + 1,
-                            oz,
-                            fwd,
-                            right,
+                this.post(f, -26, 1, 4, TRIM);
+                this.put(f, -26, 5, railAlong(this.forward));
+                if (f % BAY == 0) {
+                    this.post(f, -26, 5, 7, Blocks.STRIPPED_SPRUCE_LOG);
+                    this.post(f, -21, 1, 7, Blocks.STRIPPED_SPRUCE_LOG);
+                    this.put(
                             f,
-                            r,
-                            Blocks.CONCRETE.pick(DyeColor.WHITE).defaultBlockState());
-                    setParkBlock(
-                            level,
-                            ox,
-                            bowlFloorY + 2,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.CONCRETE.pick(DyeColor.CYAN).defaultBlockState());
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.POLISHED_DEEPSLATE.defaultBlockState());
-                } else if (edgeDist == 1) {
-                    // Steep upper transition wall (stairs facing inward).
-                    final Direction wallDir =
-                            bowlInwardDir(f, r, fMin, fMax, rMin, rMax, fwd, right);
-                    setParkBlock(
-                            level,
-                            ox,
-                            bowlFloorY + 1,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.SMOOTH_QUARTZ.defaultBlockState());
-                    setParkBlock(
-                            level,
-                            ox,
-                            bowlFloorY + 2,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.SMOOTH_QUARTZ_STAIRS
+                            -20,
+                            7,
+                            Blocks.WALL_BANNER
+                                    .pick(f % (2 * BAY) == 0 ? DyeColor.ORANGE : DyeColor.CYAN)
                                     .defaultBlockState()
-                                    .setValue(StairBlock.FACING, wallDir.getOpposite())
-                                    .setValue(StairBlock.HALF, Half.BOTTOM));
-                } else if (edgeDist == 2) {
-                    // Lower curved transition (stairs + slab toe).
-                    final Direction wallDir =
-                            bowlInwardDir(f, r, fMin, fMax, rMin, rMax, fwd, right);
-                    setParkBlock(
-                            level,
-                            ox,
-                            bowlFloorY + 1,
-                            oz,
-                            fwd,
-                            right,
+                                    .setValue(WallBannerBlock.FACING, this.right));
+                    this.put(f, -22, 7, Blocks.SPRUCE_PLANKS);
+                    this.put(
                             f,
-                            r,
-                            Blocks.SMOOTH_QUARTZ_STAIRS
+                            -22,
+                            6,
+                            Blocks.LANTERN
                                     .defaultBlockState()
-                                    .setValue(StairBlock.FACING, wallDir.getOpposite())
-                                    .setValue(StairBlock.HALF, Half.BOTTOM));
-                } else if (edgeDist == 3) {
-                    setParkBlock(
-                            level,
-                            ox,
-                            bowlFloorY + 1,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.SMOOTH_QUARTZ_SLAB
-                                    .defaultBlockState()
-                                    .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
+                                    .setValue(LanternBlock.HANGING, true));
                 }
             }
-        }
-    }
-
-    private static Direction bowlInwardDir(
-            final int f,
-            final int r,
-            final int fMin,
-            final int fMax,
-            final int rMin,
-            final int rMax,
-            final Direction fwd,
-            final Direction right) {
-        final int dfMin = f - fMin;
-        final int dfMax = fMax - f;
-        final int drMin = r - rMin;
-        final int drMax = rMax - r;
-        final int min = Math.min(Math.min(dfMin, dfMax), Math.min(drMin, drMax));
-        if (min == dfMin) {
-            return fwd;
-        }
-        if (min == dfMax) {
-            return fwd.getOpposite();
-        }
-        if (min == drMin) {
-            return right;
-        }
-        return right.getOpposite();
-    }
-
-    private static void buildCentralFunboxAndRails(
-            final ServerLevel level,
-            final int ox,
-            final int fy,
-            final int oz,
-            final Direction fwd,
-            final Direction right) {
-        // Low-profile street funbox (f=14..24, r=-3..+3) so rear spine and quarter pipe stay clear.
-        for (int r = -3; r <= 3; r++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    14,
-                    r,
-                    Blocks.SMOOTH_STONE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    15,
-                    r,
-                    Blocks.POLISHED_ANDESITE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd)
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-
-            for (int f = 16; f <= 22; f++) {
-                final Block topBlock =
-                        Math.abs(r) == 3
-                                ? Blocks.CONCRETE.pick(DyeColor.ORANGE)
-                                : Blocks.SMOOTH_STONE;
-                setParkBlock(level, ox, fy + 1, oz, fwd, right, f, r, topBlock.defaultBlockState());
-            }
-
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    23,
-                    r,
-                    Blocks.POLISHED_ANDESITE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd.getOpposite())
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    24,
-                    r,
-                    Blocks.SMOOTH_STONE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-        }
-
-        // Grind rail along the right side of the funbox tabletop (r=+2, f=16..22).
-        for (int f = 16; f <= 22; f++) {
-            setParkBlock(level, ox, fy + 2, oz, fwd, right, f, 2, railAlong(fwd));
-        }
-
-        // Standalone flatbar street grind rail on the front-left runway (r=-4, f=6..11).
-        for (int f = 6; f <= 11; f++) {
-            setParkBlock(level, ox, fy + 1, oz, fwd, right, f, -4, railAlong(fwd));
-        }
-
-        // Sloped hubba ledge along the right edge of the funbox (r=+4).
-        for (int f = 15; f <= 21; f++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    4,
-                    Blocks.POLISHED_DEEPSLATE.defaultBlockState());
-            if (f >= 16 && f <= 20) {
-                setParkBlock(
-                        level,
-                        ox,
-                        fy + 2,
-                        oz,
-                        fwd,
-                        right,
-                        f,
-                        4,
-                        Blocks.POLISHED_DEEPSLATE_SLAB
-                                .defaultBlockState()
-                                .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-            }
-        }
-    }
-
-    /**
-     * Builds a classic U-shaped half-pipe or mini ramp whose opposing curved transitions face each
-     * other along {@code fwd}, leaving the entire U-profile open toward the center of the park.
-     */
-    private static void buildOpenProfileHalfPipe(
-            final ServerLevel level,
-            final int ox,
-            final int fy,
-            final int oz,
-            final Direction fwd,
-            final Direction right,
-            final int fMin,
-            final int fMax,
-            final int rMin,
-            final int rMax,
-            final int wallHeight,
-            final Block deckBlock,
-            final Block stairBlock,
-            final Block slabBlock,
-            final Block sideTrim) {
-        final int deckDepth = 2;
-        for (int f = fMin; f <= fMax; f++) {
-            final int distFront = f - fMin;
-            final int distBack = fMax - f;
-            for (int r = rMin; r <= rMax; r++) {
-                final boolean isSideFace = r == rMin || r == rMax;
-
-                // Front opposing deck + curved transition facing +fwd.
-                if (distFront < deckDepth) {
-                    for (int dy = 1; dy <= wallHeight; dy++) {
-                        final Block b = (dy == wallHeight) ? deckBlock : sideTrim;
-                        setParkBlock(
-                                level, ox, fy + dy, oz, fwd, right, f, r, b.defaultBlockState());
+            for (int f = 11; f <= 25; f++) {
+                for (int r = -27; r <= -20; r++) {
+                    final boolean eave = r == -20 || r == -27;
+                    this.put(f, r, 8, eave ? Blocks.DARK_OAK_SLAB : Blocks.SPRUCE_PLANKS);
+                    if (r >= -25 && r <= -22) {
+                        this.put(f, r, 9, f % BAY == 0 ? COPPER : PATINA);
                     }
-                    if (distFront == 0) {
-                        setParkBlock(
-                                level,
-                                ox,
-                                fy + wallHeight + 1,
-                                oz,
-                                fwd,
-                                right,
-                                f,
-                                r,
-                                Blocks.IRON_BARS.defaultBlockState());
-                    }
-                } else if (distFront < deckDepth + wallHeight) {
-                    final int step = distFront - deckDepth;
-                    final int height = wallHeight - step;
-                    for (int dy = 1; dy < height; dy++) {
-                        setParkBlock(
-                                level,
-                                ox,
-                                fy + dy,
-                                oz,
-                                fwd,
-                                right,
-                                f,
-                                r,
-                                (isSideFace ? sideTrim : deckBlock).defaultBlockState());
-                    }
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy + height,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            stairBlock
-                                    .defaultBlockState()
-                                    .setValue(StairBlock.FACING, fwd.getOpposite())
-                                    .setValue(StairBlock.HALF, Half.BOTTOM));
-                } else if (distFront == deckDepth + wallHeight) {
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy + 1,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            slabBlock
-                                    .defaultBlockState()
-                                    .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-                }
-
-                // Back opposing deck + curved transition facing -fwd.
-                if (distBack < deckDepth) {
-                    for (int dy = 1; dy <= wallHeight; dy++) {
-                        final Block b = (dy == wallHeight) ? deckBlock : sideTrim;
-                        setParkBlock(
-                                level, ox, fy + dy, oz, fwd, right, f, r, b.defaultBlockState());
-                    }
-                    if (distBack == 0) {
-                        setParkBlock(
-                                level,
-                                ox,
-                                fy + wallHeight + 1,
-                                oz,
-                                fwd,
-                                right,
-                                f,
-                                r,
-                                Blocks.IRON_BARS.defaultBlockState());
-                    }
-                } else if (distBack < deckDepth + wallHeight) {
-                    final int step = distBack - deckDepth;
-                    final int height = wallHeight - step;
-                    for (int dy = 1; dy < height; dy++) {
-                        setParkBlock(
-                                level,
-                                ox,
-                                fy + dy,
-                                oz,
-                                fwd,
-                                right,
-                                f,
-                                r,
-                                (isSideFace ? sideTrim : deckBlock).defaultBlockState());
-                    }
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy + height,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            stairBlock
-                                    .defaultBlockState()
-                                    .setValue(StairBlock.FACING, fwd)
-                                    .setValue(StairBlock.HALF, Half.BOTTOM));
-                } else if (distBack == deckDepth + wallHeight) {
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy + 1,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            slabBlock
-                                    .defaultBlockState()
-                                    .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
                 }
             }
         }
-    }
 
-    private static void buildBanksAndSpine(
-            final ServerLevel level,
-            final int ox,
-            final int fy,
-            final int oz,
-            final Direction fwd,
-            final Direction right) {
-        // Angled concrete bank ramp along the left-back side (f=28..38, r=-22..-19) facing +right.
-        for (int f = 28; f <= 38; f++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    -22,
-                    Blocks.POLISHED_ANDESITE.defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 2,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    -22,
-                    Blocks.CONCRETE.pick(DyeColor.ORANGE).defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    -21,
-                    Blocks.POLISHED_ANDESITE.defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 2,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    -21,
-                    Blocks.POLISHED_ANDESITE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, right.getOpposite())
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    -20,
-                    Blocks.POLISHED_ANDESITE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, right.getOpposite())
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    -19,
-                    Blocks.POLISHED_ANDESITE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-        }
-
-        // Front-right concrete bank ramp (f=2..5, r=12..21) rising toward the mini ramp deck.
-        for (int r = 12; r <= 21; r++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    2,
-                    r,
-                    Blocks.SMOOTH_STONE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    3,
-                    r,
-                    Blocks.POLISHED_ANDESITE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd)
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    4,
-                    r,
-                    Blocks.POLISHED_ANDESITE.defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 2,
-                    oz,
-                    fwd,
-                    right,
-                    4,
-                    r,
-                    Blocks.POLISHED_ANDESITE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd)
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    5,
-                    r,
-                    Blocks.POLISHED_ANDESITE.defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 2,
-                    oz,
-                    fwd,
-                    right,
-                    5,
-                    r,
-                    Blocks.SMOOTH_STONE.defaultBlockState());
-        }
-
-        // Double-sided concrete spine transfer ramp at f=31..38, r=-18..-8.
-        for (int r = -18; r <= -8; r++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    31,
-                    r,
-                    Blocks.STONE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    32,
-                    r,
-                    Blocks.STONE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd)
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    33,
-                    r,
-                    Blocks.SMOOTH_STONE.defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 2,
-                    oz,
-                    fwd,
-                    right,
-                    33,
-                    r,
-                    Blocks.STONE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd)
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            // Spine coping crest (f=34..35).
-            for (int f = 34; f <= 35; f++) {
-                setParkBlock(
-                        level,
-                        ox,
-                        fy + 1,
-                        oz,
-                        fwd,
-                        right,
+        private void lamp(final int f, final int r, final int base) {
+            this.put(f, r, base + 1, TRIM);
+            this.post(f, r, base + 2, base + 5, Blocks.SPRUCE_FENCE);
+            this.put(f, r, base + 6, COPPER);
+            this.put(f, r, base + 7, Blocks.POLISHED_DEEPSLATE_SLAB);
+            for (int side = -1; side <= 1; side += 2) {
+                this.put(f, r + side, base + 6, Blocks.DARK_OAK_PLANKS);
+                this.put(
                         f,
-                        r,
-                        Blocks.POLISHED_DEEPSLATE.defaultBlockState());
-                setParkBlock(
-                        level,
-                        ox,
-                        fy + 2,
-                        oz,
-                        fwd,
-                        right,
-                        f,
-                        r,
-                        Blocks.CONCRETE.pick(DyeColor.CYAN).defaultBlockState());
+                        r + side,
+                        base + 5,
+                        Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
             }
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    36,
-                    r,
-                    Blocks.SMOOTH_STONE.defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 2,
-                    oz,
-                    fwd,
-                    right,
-                    36,
-                    r,
-                    Blocks.STONE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd.getOpposite())
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    37,
-                    r,
-                    Blocks.STONE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, fwd.getOpposite())
-                            .setValue(StairBlock.HALF, Half.BOTTOM));
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    38,
-                    r,
-                    Blocks.STONE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
         }
-    }
 
-    private static void buildQuarterPipeBack(
-            final ServerLevel level,
-            final int ox,
-            final int fy,
-            final int oz,
-            final Direction fwd,
-            final Direction right,
-            final int fStart,
-            final int rMin,
-            final int rMax) {
-        for (int r = rMin; r <= rMax; r++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    fStart,
-                    r,
-                    Blocks.POLISHED_DEEPSLATE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-            for (int step = 1; step <= 4; step++) {
-                final int f = fStart + step;
-                for (int dy = 1; dy < step; dy++) {
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy + dy,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        private void plant(final List<Feature> trees, final int f, final int r) {
+            for (int df = -3; df <= 3; df++) {
+                for (int dr = -2; dr <= 2; dr++) {
+                    if (df * df + 2 * dr * dr <= 9) {
+                        this.put(f + df, r + dr, 0, Blocks.GRASS_BLOCK);
+                    }
                 }
-                setParkBlock(
-                        level,
-                        ox,
-                        fy + step,
-                        oz,
-                        fwd,
-                        right,
-                        f,
-                        r,
-                        Blocks.POLISHED_DEEPSLATE_STAIRS
-                                .defaultBlockState()
-                                .setValue(StairBlock.FACING, fwd)
-                                .setValue(StairBlock.HALF, Half.BOTTOM));
             }
-            for (int f = fStart + 5; f <= PARK_FRONT_EXTENT; f++) {
-                for (int dy = 1; dy <= 3; dy++) {
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy + dy,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.STONE_BRICKS.defaultBlockState());
-                }
-                final Block deckBlock =
-                        (f == fStart + 5)
-                                ? Blocks.CONCRETE.pick(DyeColor.ORANGE)
-                                : Blocks.SMOOTH_STONE;
-                setParkBlock(
-                        level, ox, fy + 4, oz, fwd, right, f, r, deckBlock.defaultBlockState());
-            }
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 5,
-                    oz,
-                    fwd,
-                    right,
-                    PARK_FRONT_EXTENT,
-                    r,
-                    Blocks.IRON_BARS.defaultBlockState());
+            final BlockPos pos =
+                    this.floor.relative(this.forward, f).relative(this.right, r).above();
+            final RandomSource random = RandomSource.create(this.level.getSeed() ^ pos.asLong());
+            final Feature tree = trees.get(random.nextInt(trees.size()));
+            require(
+                    tree.place(this.level, this.level.getChunkSource().getGenerator(), random, pos),
+                    "Could not grow skate park tree at " + pos);
         }
-    }
-
-    private static void buildQuarterPipeLeft(
-            final ServerLevel level,
-            final int ox,
-            final int fy,
-            final int oz,
-            final Direction fwd,
-            final Direction right,
-            final int fMin,
-            final int fMax,
-            final int rWall) {
-        for (int f = fMin; f <= fMax; f++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    rWall + 4,
-                    Blocks.POLISHED_DEEPSLATE_SLAB
-                            .defaultBlockState()
-                            .setValue(SlabBlock.TYPE, SlabType.BOTTOM));
-            for (int step = 1; step <= 3; step++) {
-                final int r = rWall + 4 - step;
-                for (int dy = 1; dy < step; dy++) {
-                    setParkBlock(
-                            level,
-                            ox,
-                            fy + dy,
-                            oz,
-                            fwd,
-                            right,
-                            f,
-                            r,
-                            Blocks.POLISHED_DEEPSLATE.defaultBlockState());
-                }
-                setParkBlock(
-                        level,
-                        ox,
-                        fy + step,
-                        oz,
-                        fwd,
-                        right,
-                        f,
-                        r,
-                        Blocks.POLISHED_DEEPSLATE_STAIRS
-                                .defaultBlockState()
-                                .setValue(StairBlock.FACING, right.getOpposite())
-                                .setValue(StairBlock.HALF, Half.BOTTOM));
-            }
-            for (int dy = 1; dy <= 2; dy++) {
-                setParkBlock(
-                        level,
-                        ox,
-                        fy + dy,
-                        oz,
-                        fwd,
-                        right,
-                        f,
-                        rWall,
-                        Blocks.STONE_BRICKS.defaultBlockState());
-            }
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 3,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    rWall,
-                    Blocks.CONCRETE.pick(DyeColor.CYAN).defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 4,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    rWall,
-                    Blocks.IRON_BARS.defaultBlockState());
-        }
-    }
-
-    private static void placeParkLampPost(
-            final ServerLevel level,
-            final int ox,
-            final int baseY,
-            final int oz,
-            final Direction fwd,
-            final Direction right,
-            final int f,
-            final int r) {
-        setParkBlock(
-                level,
-                ox,
-                baseY + 1,
-                oz,
-                fwd,
-                right,
-                f,
-                r,
-                Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState());
-        setParkBlock(
-                level, ox, baseY + 2, oz, fwd, right, f, r, Blocks.IRON_BARS.defaultBlockState());
-        setParkBlock(
-                level, ox, baseY + 3, oz, fwd, right, f, r, Blocks.IRON_BARS.defaultBlockState());
-        setParkBlock(
-                level, ox, baseY + 4, oz, fwd, right, f, r, Blocks.LANTERN.defaultBlockState());
     }
 
     /**
@@ -3841,22 +3154,56 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 });
     }
 
+    private enum EnumMotion {
+        LINEAR,
+        COAST,
+        PARK
+    }
+
+    private static Vec3[][] parkPaths(
+            final ServerLevel level, final List<SkaterPlan> skaters, final int ticks) {
+        final Vec3[][] paths = new Vec3[skaters.size()][ticks];
+        final Vec3 drop = new Vec3(0, -PARK_CLEAR_HEIGHT, 0);
+        for (int index = 0; index < skaters.size(); index++) {
+            final SkaterPlan plan = skaters.get(index);
+            final ServerPlayer bot = plan.bot().player();
+            final double above = Math.max(plan.startPos().y, plan.endPos().y) + 1;
+            for (int step = 0; step < ticks; step++) {
+                final Vec3 point = plan.startPos().lerp(plan.endPos(), (step + 1.0D) / ticks);
+                final AABB box =
+                        bot.getDimensions(Pose.STANDING).makeBoundingBox(point.x, above, point.z);
+                final Vec3 fall = Entity.collideBoundingBox(bot, drop, box, level, List.of());
+                require(fall.y > drop.y, "Missing skate park surface under " + point);
+                paths[index][step] = new Vec3(point.x, above + fall.y, point.z);
+            }
+        }
+        return paths;
+    }
+
     private static void runSkatingTicks(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final List<SkaterPlan> skaters,
             final int ticks,
-            final boolean continuePastEnd) {
+            final EnumMotion motion) {
+        final Vec3[][] paths =
+                motion == EnumMotion.PARK
+                        ? server.computeOnServer(s -> parkPaths(s.overworld(), skaters, ticks))
+                        : null;
         for (int step = 1; step <= ticks; step++) {
+            final int frame = step - 1;
             final double progress = (double) step / (double) Math.max(ticks, 1);
             final boolean spawnParticles = (step % 2 == 0);
             server.runOnServer(
                     minecraftServer -> {
                         final ServerLevel level = minecraftServer.overworld();
-                        for (SkaterPlan plan : skaters) {
+                        for (int index = 0; index < skaters.size(); index++) {
+                            final SkaterPlan plan = skaters.get(index);
                             final ServerPlayer bot = plan.bot().player();
                             final Vec3 nextPos;
-                            if (continuePastEnd) {
+                            if (paths != null) {
+                                nextPos = paths[index][frame];
+                            } else if (motion == EnumMotion.COAST) {
                                 final Vec3 vel =
                                         plan.endPos()
                                                 .subtract(plan.startPos())
@@ -3871,9 +3218,20 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             bot.setYHeadRot(plan.yaw());
                             bot.setYBodyRot(plan.yaw());
                             bot.setXRot(plan.pitch());
-                            bot.setDeltaMovement(delta);
+                            bot.setDeltaMovement(paths == null ? delta : Vec3.ZERO);
                             bot.setOnGround(true);
                             bot.doTick();
+                            if (paths != null && !bot.position().equals(nextPos)) {
+                                throw new IllegalStateException(
+                                        "Park skater "
+                                                + index
+                                                + " at frame "
+                                                + frame
+                                                + ": expected "
+                                                + nextPos
+                                                + ", got "
+                                                + bot.position());
+                            }
                             if (spawnParticles) {
                                 final ParticleOptions particle =
                                         plan.skateKind() == EnumSkateKind.ICE
@@ -3931,42 +3289,33 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         level.addFreshEntity(projectile);
     }
 
-    /**
-     * Standard hotbar for Shot 1: sword, axe, bow, pick, food, gapples, roller skates, blocks,
-     * water.
-     */
-    private static void equipViewerCloseup(final ServerPlayer viewer, final ServerLevel level) {
-        viewer.getInventory().clearContent();
-        viewer.getInventory().setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
-        viewer.getInventory().setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
-        viewer.getInventory().setItem(SLOT_TWO, new ItemStack(Items.BOW));
-        viewer.getInventory().setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
-        viewer.getInventory().setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
-        viewer.getInventory().setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
-        viewer.getInventory().setItem(SLOT_SIX, new ItemStack(ModItems.rollerSkates()));
-        viewer.getInventory().setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
-        viewer.getInventory().setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
-        viewer.getInventory().setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
-        viewer.getInventory().setSelectedSlot(SLOT_ZERO);
-
-        viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        viewer.setItemSlot(EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ICE, null, true));
-        viewer.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-        applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
-    }
-
-    private static void equipBotCloseup(final ServerPlayer bot, final ServerLevel level) {
-        bot.getInventory().clearContent();
-        bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-        bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        bot.setItemSlot(
-                EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ICE, DYE_CRIMSON, false));
-        bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
-        bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-        applyPlaythroughVitals(bot, 20.0F, 0.0F, 20, 15, 0.30F);
+    static void equipCloseup(
+            final Container inventory,
+            final BiConsumer<EquipmentSlot, ItemStack> equip,
+            final boolean viewer,
+            final ItemStack skates) {
+        inventory.clearContent();
+        if (viewer) {
+            inventory.setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
+            inventory.setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
+            inventory.setItem(SLOT_TWO, new ItemStack(Items.BOW));
+            inventory.setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
+            inventory.setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
+            inventory.setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
+            inventory.setItem(SLOT_SIX, new ItemStack(ModItems.rollerSkates()));
+            inventory.setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
+            inventory.setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
+            inventory.setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
+        } else {
+            equip.accept(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
+        }
+        equip.accept(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        equip.accept(
+                EquipmentSlot.CHEST,
+                new ItemStack(viewer ? Items.DIAMOND_CHESTPLATE : Items.IRON_CHESTPLATE));
+        equip.accept(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+        equip.accept(EquipmentSlot.FEET, skates);
+        equip.accept(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
     }
 
     /**
@@ -4264,9 +3613,33 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static void captureShot(
-            final ClientGameTestContext context, final Path outputDir, final String name) {
+            final ClientGameTestContext context, final Path outputDir, final EnumGalleryShot shot) {
+        context.runOnClient(
+                client -> {
+                    final long actual = client.level.getOverworldClockTime();
+                    require(
+                            actual == shot.ticks,
+                            shot.filename + ": expected tick " + shot.ticks + ", got " + actual);
+                    final float light =
+                            client.level
+                                    .environmentAttributes()
+                                    .getValue(
+                                            EnvironmentAttributes.SKY_LIGHT_FACTOR,
+                                            client.player.position());
+                    require(
+                            light == EnvironmentAttributes.SKY_LIGHT_FACTOR.defaultValue(),
+                            shot.filename + ": dim skylight at tick " + shot.ticks);
+                    if (shot == EnumGalleryShot.CLOSEUP) {
+                        for (final AbstractClientPlayer skater : client.level.players()) {
+                            require(
+                                    !skater.isHolding(Items.SHIELD),
+                                    shot.filename + ": shield on " + skater.getScoreboardName());
+                        }
+                        client.particleEngine.clearParticles();
+                    }
+                });
         context.takeScreenshot(
-                TestScreenshotOptions.of(name)
+                TestScreenshotOptions.of(shot.filename)
                         .disableCounterPrefix()
                         .withSize(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT)
                         .withDestinationDir(outputDir));
