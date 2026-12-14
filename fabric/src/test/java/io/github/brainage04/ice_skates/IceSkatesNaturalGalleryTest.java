@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import io.github.brainage04.ice_skates.IceSkatesNaturalGallery.EnumGalleryShot;
 import java.util.List;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -23,15 +26,20 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 final class IceSkatesNaturalGalleryTest {
+    private static Timeline day;
+
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        final HolderLookup.Provider registries = VanillaRegistries.createWorldLookup();
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(registries)
+                .forEach(DataComponentInitializers.PendingComponents::apply);
+        day = registries.getOrThrow(Timelines.OVERWORLD_DAY).value();
     }
 
     @Test
     void everyShotHasFullOverworldDaylight() {
-        final Timeline day = VanillaRegistries.createWorldLookup().getOrThrow(Timelines.OVERWORLD_DAY).value();
         final ServerClockInstance clock = new ServerClockInstance();
         final AttributeTrackSampler<Float, ?> light =
                 day.createTrackSampler(EnvironmentAttributes.SKY_LIGHT_FACTOR, ignored -> clock);

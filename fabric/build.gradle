@@ -4,7 +4,7 @@ import io.github.brainage04.minecraftmodconventions.gradle.production.ClientGame
 import org.gradle.api.GradleException
 
 dependencies {
-	testImplementation sourceSets.recording.output
+	testImplementation files({ sourceSets.recording.output })
 }
 
 def galleryRunDir = layout.buildDirectory.dir('run/gallery')
