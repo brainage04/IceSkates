@@ -74,6 +74,8 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -109,13 +111,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelData;
@@ -836,12 +839,23 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.setGameMode(GameType.SURVIVAL);
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
                             .setBaseValue(CLOSEUP_CAMERA_DISTANCE);
-                    equipViewerCloseup(viewer, level);
+                    equipCloseup(
+                            viewer.getInventory(),
+                            viewer::setItemSlot,
+                            true,
+                            skateStack(level, EnumSkateKind.ICE, null, true));
+                    viewer.getInventory().setSelectedSlot(SLOT_ZERO);
+                    applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
                     teleportPlayer(viewer, viewerPos, cameraYaw, CLOSEUP_PITCH);
 
                     final ServerPlayer friend = bots.get(0).player();
                     friend.setGameMode(GameType.SURVIVAL);
-                    equipBotCloseup(friend, level);
+                    equipCloseup(
+                            friend.getInventory(),
+                            friend::setItemSlot,
+                            false,
+                            skateStack(level, EnumSkateKind.ICE, DYE_CRIMSON, false));
+                    applyPlaythroughVitals(friend, 20.0F, 0.0F, 20, 15, 0.30F);
                     teleportPlayer(friend, friendPos, cameraYaw, CLOSEUP_PITCH);
                     friend.setShiftKeyDown(true);
                     friend.setPose(Pose.CROUCHING);
@@ -1034,7 +1048,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         context.getInput().holdKey(options -> options.keyUp);
         try {
             startBotActions(server, skaters);
-            runSkatingTicks(context, server, skaters, OCEAN_SKATE_TICKS, false);
+            runSkatingTicks(context, server, skaters, OCEAN_SKATE_TICKS, EnumMotion.LINEAR);
             clearHudNoise(context);
             captureShot(context, outputDir, EnumGalleryShot.FROZEN_OCEAN);
         } finally {
@@ -1043,11 +1057,25 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         }
     }
 
-    /**
-     * Shot 3: Large, proper skate park (quarter pipes, half pipe, mini ramp, recessed bowl, banks,
-     * funbox + grind rails) in a natural Plains/Meadow biome. All players skate casually wearing
-     * Roller Skates with zero combat armor and zero combat items.
-     */
+    private static SkaterPlan parkSkater(
+            final GalleryBot bot,
+            final Vec3 start,
+            final Vec3 end,
+            final float pitch,
+            final int dye) {
+        return new SkaterPlan(
+                bot,
+                start,
+                end,
+                yawTowards(start, end),
+                pitch,
+                EnumSkateKind.ROLLER,
+                dye,
+                EnumArmorKit.CASUAL_NONE,
+                EnumWeaponKit.EMPTY_CASUAL,
+                EnumBotAction.SKATE);
+    }
+
     private static void captureSkateParkShot(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -1063,38 +1091,28 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         final List<SkaterPlan> skaters =
                 List.of(
-                        new SkaterPlan(
+                        parkSkater(
                                 bots.get(0),
                                 park.origin()
                                         .add(forward.scale(18.5D))
                                         .add(right.scale(-13.5D))
                                         .add(0.0D, -3.0D, 0.0D),
                                 park.origin()
-                                        .add(forward.scale(24.25D))
+                                        .add(forward.scale(24.0D))
                                         .add(right.scale(-12.0D))
                                         .add(0.0D, -1.0D, 0.0D),
-                                wrapDegrees(yaw + 14.0F),
                                 -6.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_CRIMSON,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_CRIMSON),
+                        parkSkater(
                                 bots.get(1),
                                 park.origin().add(forward.scale(11.5D)).add(right.scale(13.5D)),
                                 park.origin()
-                                        .add(forward.scale(15.25D))
+                                        .add(forward.scale(15.0D))
                                         .add(right.scale(12.0D))
                                         .add(0.0D, 1.0D, 0.0D),
-                                wrapDegrees(yaw + 10.0F),
                                 -6.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_CYAN,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_CYAN),
+                        parkSkater(
                                 bots.get(2),
                                 park.origin()
                                         .add(forward.scale(16.0D))
@@ -1104,38 +1122,23 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(forward.scale(21.0D))
                                         .add(right.scale(-1.5D))
                                         .add(0.0D, 1.0D, 0.0D),
-                                wrapDegrees(yaw + 18.0F),
                                 2.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_AMBER,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_AMBER),
+                        parkSkater(
                                 bots.get(3),
                                 park.origin().add(forward.scale(32.5D)).add(right.scale(13.5D)),
                                 park.origin()
-                                        .add(forward.scale(38.25D))
+                                        .add(forward.scale(38.0D))
                                         .add(right.scale(12.0D))
                                         .add(0.0D, 2.0D, 0.0D),
-                                wrapDegrees(yaw + 8.0F),
                                 -10.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_PURPLE,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
+                                DYE_PURPLE),
+                        parkSkater(
                                 bots.get(4),
                                 park.origin().add(forward.scale(39.5D)).add(right.scale(-11.5D)),
                                 park.origin().add(forward.scale(42.5D)).add(right.scale(-3.5D)),
-                                wrapDegrees(yaw + 58.0F),
                                 2.0F,
-                                EnumSkateKind.ROLLER,
-                                DYE_NAVY,
-                                EnumArmorKit.CASUAL_NONE,
-                                EnumWeaponKit.EMPTY_CASUAL,
-                                EnumBotAction.SKATE));
+                                DYE_NAVY));
 
         server.runOnServer(
                 minecraftServer -> {
@@ -1170,7 +1173,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         context.getInput().holdKey(options -> options.keyUp);
         try {
-            runSkatingTicks(context, server, skaters, PARK_SKATE_TICKS, false);
+            runSkatingTicks(context, server, skaters, PARK_SKATE_TICKS, EnumMotion.PARK);
             clearHudNoise(context);
             captureShot(context, outputDir, EnumGalleryShot.SKATE_PARK);
         } finally {
@@ -1304,7 +1307,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     server,
                     skaters,
                     RANGED_SKATE_TICKS - RANGED_ARROW_FLIGHT_TICKS,
-                    false);
+                    EnumMotion.LINEAR);
             server.runOnServer(
                     minecraftServer -> {
                         final ServerPlayer viewer = player(minecraftServer, playerName);
@@ -1350,7 +1353,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.45D, 0.0D),
                                 EnumArrowStyle.SPECTRAL);
                     });
-            runSkatingTicks(context, server, skaters, RANGED_ARROW_FLIGHT_TICKS, true);
+            runSkatingTicks(context, server, skaters, RANGED_ARROW_FLIGHT_TICKS, EnumMotion.COAST);
             clearHudNoise(context);
             aimViewerDirectlyAtOpponent(
                     context, server, playerName, bots.get(0).player().getScoreboardName());
@@ -1484,7 +1487,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         try {
             startBotActions(server, skaters);
             runSkatingTicks(
-                    context, server, skaters, MELEE_SKATE_TICKS - MELEE_SWING_PRE_TICKS, false);
+                    context,
+                    server,
+                    skaters,
+                    MELEE_SKATE_TICKS - MELEE_SWING_PRE_TICKS,
+                    EnumMotion.LINEAR);
             server.runOnServer(
                     minecraftServer -> {
                         final ServerPlayer viewer = player(minecraftServer, playerName);
@@ -1507,7 +1514,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     client ->
                             client.player.swing(
                                     InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true));
-            runSkatingTicks(context, server, skaters, MELEE_SWING_PRE_TICKS, true);
+            runSkatingTicks(context, server, skaters, MELEE_SWING_PRE_TICKS, EnumMotion.COAST);
             clearHudNoise(context);
             aimViewerDirectlyAtOpponent(
                     context, server, playerName, bots.get(0).player().getScoreboardName());
@@ -2565,12 +2572,25 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             this.lamp(44, 20, 0);
             this.lamp(52, -16, 4);
             this.lamp(52, 16, 4);
-            this.grove(5, -23, 7);
-            this.grove(16, 24, 9);
-            this.grove(32, -25, 8);
-            this.grove(45, -24, 10);
-            this.grove(48, 23, 7);
-            this.grove(50, -22, 6);
+            final List<Feature> trees =
+                    this.level
+                            .getBiome(this.floor.above())
+                            .value()
+                            .getGenerationSettings()
+                            .features()
+                            .stream()
+                            .flatMap(step -> step.stream())
+                            .flatMap(placed -> placed.value().getFeatures())
+                            .map(Holder::value)
+                            .filter(TreeFeature.class::isInstance)
+                            .toList();
+            require(!trees.isEmpty(), "No native tree features for skate park at " + this.floor);
+            this.plant(trees, 5, -23);
+            this.plant(trees, 16, 24);
+            this.plant(trees, 31, -24);
+            this.plant(trees, 45, -24);
+            this.plant(trees, 48, 23);
+            this.plant(trees, 49, -21);
         }
 
         private void put(final int f, final int r, final int y, final BlockState state) {
@@ -2710,7 +2730,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         private void transition(final int f, final int r, final Direction uphill, final int rise) {
             final int df =
                     uphill == this.forward ? 1 : uphill == this.forward.getOpposite() ? -1 : 0;
-            final int dr = uphill == this.right.getOpposite() ? -1 : 0;
+            final int dr = uphill == this.right ? 1 : uphill == this.right.getOpposite() ? -1 : 0;
             this.put(f, r, 1, Blocks.SMOOTH_STONE_SLAB);
             final BlockState step =
                     Blocks.SMOOTH_QUARTZ_STAIRS
@@ -2742,7 +2762,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         this.post(back, r, 2, rise - 1, Blocks.STRIPPED_SPRUCE_LOG);
                     }
                     this.put(back, r, rise, Blocks.SMOOTH_STONE);
-                    if (!entryBank || back == far || r == left || r == rightEdge) {
+                    if (!entryBank || back == far) {
                         this.put(back, r, rise + 1, railAlong(this.right));
                     }
                 }
@@ -2777,7 +2797,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     Blocks.SPRUCE_STAIRS
                             .defaultBlockState()
                             .setValue(StairBlock.FACING, this.right.getOpposite());
-            for (int f = 12; f <= 28; f++) {
+            for (int f = 12; f <= 24; f++) {
                 for (int row = 0; row < 4; row++) {
                     this.post(f, -22 - row, 1, row, TRIM);
                     this.put(f, -22 - row, row + 1, seat);
@@ -2785,7 +2805,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 this.post(f, -26, 1, 4, TRIM);
                 this.put(f, -26, 5, railAlong(this.forward));
                 if (f % BAY == 0) {
-                    this.post(f, -26, 5, 8, Blocks.STRIPPED_SPRUCE_LOG);
+                    this.post(f, -26, 5, 7, Blocks.STRIPPED_SPRUCE_LOG);
                     this.post(f, -21, 1, 7, Blocks.STRIPPED_SPRUCE_LOG);
                     this.put(
                             f,
@@ -2805,7 +2825,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                     .setValue(LanternBlock.HANGING, true));
                 }
             }
-            for (int f = 11; f <= 29; f++) {
+            for (int f = 11; f <= 25; f++) {
                 for (int r = -27; r <= -20; r++) {
                     final boolean eave = r == -20 || r == -27;
                     this.put(f, r, 8, eave ? Blocks.DARK_OAK_SLAB : Blocks.SPRUCE_PLANKS);
@@ -2831,58 +2851,21 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             }
         }
 
-        private void grove(final int f, final int r, final int height) {
-            final boolean birch = height % 2 == 0;
-            final Block wood = birch ? Blocks.BIRCH_LOG : Blocks.OAK_LOG;
-            final BlockState leaves =
-                    (birch ? Blocks.BIRCH_LEAVES : Blocks.OAK_LEAVES)
-                            .defaultBlockState()
-                            .setValue(LeavesBlock.PERSISTENT, true);
+        private void plant(final List<Feature> trees, final int f, final int r) {
             for (int df = -3; df <= 3; df++) {
                 for (int dr = -2; dr <= 2; dr++) {
                     if (df * df + 2 * dr * dr <= 9) {
-                        this.put(
-                                f + df,
-                                r + dr,
-                                0,
-                                Math.abs(df) < 2 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK);
-                        if (Math.abs(dr) == 1 && df >= -1 && df <= 2) {
-                            this.put(
-                                    f + df,
-                                    r + dr,
-                                    1,
-                                    Blocks.AZALEA_LEAVES
-                                            .defaultBlockState()
-                                            .setValue(LeavesBlock.PERSISTENT, true));
-                        }
+                        this.put(f + df, r + dr, 0, Blocks.GRASS_BLOCK);
                     }
                 }
             }
-            this.post(f, r, 1, height, wood);
-            for (int branch = -1; branch <= 1; branch++) {
-                final int crown = height - Math.abs(branch) * 2 + branch;
-                final int offset = branch * Integer.signum(r);
-                if (branch != 0) {
-                    this.put(f + branch, r, crown, wood);
-                }
-                this.put(f + branch, r + offset, crown, wood);
-                for (int df = -2; df <= 2; df++) {
-                    for (int dr = -2; dr <= 2; dr++) {
-                        for (int dy = -1; dy <= 2; dy++) {
-                            if (df * df + dr * dr + dy * dy <= 5) {
-                                final BlockPos pos =
-                                        this.floor
-                                                .relative(this.forward, f + branch + df)
-                                                .relative(this.right, r + offset + dr)
-                                                .above(crown + dy);
-                                if (this.level.isEmptyBlock(pos)) {
-                                    this.level.setBlock(pos, leaves, Block.UPDATE_CLIENTS);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            final BlockPos pos =
+                    this.floor.relative(this.forward, f).relative(this.right, r).above();
+            final RandomSource random = RandomSource.create(this.level.getSeed() ^ pos.asLong());
+            final Feature tree = trees.get(random.nextInt(trees.size()));
+            require(
+                    tree.place(this.level, this.level.getChunkSource().getGenerator(), random, pos),
+                    "Could not grow skate park tree at " + pos);
         }
     }
 
@@ -3170,22 +3153,56 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 });
     }
 
+    private enum EnumMotion {
+        LINEAR,
+        COAST,
+        PARK
+    }
+
+    private static Vec3[][] parkPaths(
+            final ServerLevel level, final List<SkaterPlan> skaters, final int ticks) {
+        final Vec3[][] paths = new Vec3[skaters.size()][ticks];
+        final Vec3 drop = new Vec3(0, -PARK_CLEAR_HEIGHT, 0);
+        for (int index = 0; index < skaters.size(); index++) {
+            final SkaterPlan plan = skaters.get(index);
+            final ServerPlayer bot = plan.bot().player();
+            final double above = Math.max(plan.startPos().y, plan.endPos().y) + 1;
+            for (int step = 0; step < ticks; step++) {
+                final Vec3 point = plan.startPos().lerp(plan.endPos(), (step + 1.0D) / ticks);
+                final AABB box =
+                        bot.getDimensions(Pose.STANDING).makeBoundingBox(point.x, above, point.z);
+                final Vec3 fall = Entity.collideBoundingBox(bot, drop, box, level, List.of());
+                require(fall.y > drop.y, "Missing skate park surface under " + point);
+                paths[index][step] = new Vec3(point.x, above + fall.y, point.z);
+            }
+        }
+        return paths;
+    }
+
     private static void runSkatingTicks(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final List<SkaterPlan> skaters,
             final int ticks,
-            final boolean continuePastEnd) {
+            final EnumMotion motion) {
+        final Vec3[][] paths =
+                motion == EnumMotion.PARK
+                        ? server.computeOnServer(s -> parkPaths(s.overworld(), skaters, ticks))
+                        : null;
         for (int step = 1; step <= ticks; step++) {
+            final int frame = step - 1;
             final double progress = (double) step / (double) Math.max(ticks, 1);
             final boolean spawnParticles = (step % 2 == 0);
             server.runOnServer(
                     minecraftServer -> {
                         final ServerLevel level = minecraftServer.overworld();
-                        for (SkaterPlan plan : skaters) {
+                        for (int index = 0; index < skaters.size(); index++) {
+                            final SkaterPlan plan = skaters.get(index);
                             final ServerPlayer bot = plan.bot().player();
                             final Vec3 nextPos;
-                            if (continuePastEnd) {
+                            if (paths != null) {
+                                nextPos = paths[index][frame];
+                            } else if (motion == EnumMotion.COAST) {
                                 final Vec3 vel =
                                         plan.endPos()
                                                 .subtract(plan.startPos())
@@ -3260,49 +3277,33 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         level.addFreshEntity(projectile);
     }
 
-    /**
-     * Standard hotbar for Shot 1: sword, axe, bow, pick, food, gapples, roller skates, blocks,
-     * water.
-     */
-    private static void equipViewerCloseup(final ServerPlayer viewer, final ServerLevel level) {
-        viewer.getInventory().clearContent();
-        viewer.getInventory().setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
-        viewer.getInventory().setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
-        viewer.getInventory().setItem(SLOT_TWO, new ItemStack(Items.BOW));
-        viewer.getInventory().setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
-        viewer.getInventory().setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
-        viewer.getInventory().setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
-        viewer.getInventory().setItem(SLOT_SIX, new ItemStack(ModItems.rollerSkates()));
-        viewer.getInventory().setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
-        viewer.getInventory().setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
-        viewer.getInventory().setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
-        viewer.getInventory().setSelectedSlot(SLOT_ZERO);
-
-        equipCloseupArmor(
-                viewer::setItemSlot,
-                Items.DIAMOND_CHESTPLATE,
-                skateStack(level, EnumSkateKind.ICE, null, true));
-        applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
-    }
-
-    private static void equipBotCloseup(final ServerPlayer bot, final ServerLevel level) {
-        bot.getInventory().clearContent();
-        equipCloseupArmor(
-                bot::setItemSlot,
-                Items.IRON_CHESTPLATE,
-                skateStack(level, EnumSkateKind.ICE, DYE_CRIMSON, false));
-        bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
-        applyPlaythroughVitals(bot, 20.0F, 0.0F, 20, 15, 0.30F);
-    }
-
-    static void equipCloseupArmor(
+    static void equipCloseup(
+            final Container inventory,
             final BiConsumer<EquipmentSlot, ItemStack> equip,
-            final Item chest,
+            final boolean viewer,
             final ItemStack skates) {
+        inventory.clearContent();
+        if (viewer) {
+            inventory.setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
+            inventory.setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
+            inventory.setItem(SLOT_TWO, new ItemStack(Items.BOW));
+            inventory.setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
+            inventory.setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
+            inventory.setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
+            inventory.setItem(SLOT_SIX, new ItemStack(ModItems.rollerSkates()));
+            inventory.setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
+            inventory.setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
+            inventory.setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
+        } else {
+            equip.accept(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
+        }
         equip.accept(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        equip.accept(EquipmentSlot.CHEST, new ItemStack(chest));
+        equip.accept(
+                EquipmentSlot.CHEST,
+                new ItemStack(viewer ? Items.DIAMOND_CHESTPLATE : Items.IRON_CHESTPLATE));
         equip.accept(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
         equip.accept(EquipmentSlot.FEET, skates);
+        equip.accept(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
     }
 
     /**
@@ -3603,9 +3604,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             final ClientGameTestContext context, final Path outputDir, final EnumGalleryShot shot) {
         context.runOnClient(
                 client -> {
+                    final long actual = client.level.getOverworldClockTime();
                     require(
-                            client.level.getOverworldClockTime() == shot.ticks,
-                            shot.filename + ": client clock does not match the shot");
+                            actual == shot.ticks,
+                            shot.filename + ": expected tick " + shot.ticks + ", got " + actual);
                     final float light =
                             client.level
                                     .environmentAttributes()
