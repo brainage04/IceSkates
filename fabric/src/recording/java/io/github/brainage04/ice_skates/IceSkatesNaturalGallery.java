@@ -3220,6 +3220,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             bot.setDeltaMovement(delta);
                             bot.setOnGround(true);
                             bot.doTick();
+                            if (paths != null && !bot.position().equals(nextPos)) {
+                                throw new IllegalStateException(
+                                        "Park skater " + index + " at frame " + frame + ": expected "
+                                                + nextPos + ", got " + bot.position());
+                            }
                             if (spawnParticles) {
                                 final ParticleOptions particle =
                                         plan.skateKind() == EnumSkateKind.ICE
