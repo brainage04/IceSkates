@@ -3470,8 +3470,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         }
                     }
                     require(visible > 1, shot.filename + ": no other skaters");
-                    System.out.println(
-                            shot.filename + ": equal equipment on " + visible + " players");
+                    LOGGER.info("{}: equal equipment on {} players", shot.filename, visible);
                     if (shot == EnumGalleryShot.CLOSEUP) {
                         for (final AbstractClientPlayer skater : client.level.players()) {
                             require(
