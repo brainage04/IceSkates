@@ -29,6 +29,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Properties;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -301,6 +302,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     @Override
     public void runTest(final ClientGameTestContext context) {
+        final String seed = System.getProperty("gallery.seed");
+        if (seed == null || seed.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing gallery.seed: run with MMC gallery.init.gradle");
+        }
         final String outputDirValue = System.getProperty(OUTPUT_DIR_PROPERTY);
         require(
                 outputDirValue != null && !outputDirValue.isBlank(),
@@ -313,7 +319,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 "Required system property " + ROSTER_FILE_PROPERTY + " is not set");
         final GalleryRoster roster = loadRoster(Path.of(rosterPathValue));
 
-        final String seed = System.getProperty("gallery.seed");
         final Set<Integer> enabledShots =
                 parseShotFilter(System.getProperty(SHOTS_FILTER_PROPERTY, FILTER_ALL));
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
@@ -378,10 +383,23 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 ClientGameTestServers.connectToDedicatedServer(
                         context, server, "IceSkates Natural Gallery");
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                java.util.ServiceLoader.load(FabricClientGameTest.class)
+                final long actualSeed = server.computeOnServer(s -> s.overworld().getSeed());
+                if (actualSeed != Long.parseLong(seed)) {
+                    throw new IllegalStateException("Wrong gallery world seed: " + actualSeed);
+                }
+                ServiceLoader.load(FabricClientGameTest.class).stream()
+                        .filter(
+                                provider ->
+                                        provider.type()
+                                                .getName()
+                                                .equals(
+                                                        "io.github.brainage04.gallery.GalleryTerrain"))
                         .findFirst()
                         .orElseThrow(
-                                () -> new IllegalStateException("Run with MMC gallery.init.gradle"))
+                                () ->
+                                        new IllegalStateException(
+                                                "Missing GalleryTerrain: run with MMC gallery.init.gradle"))
+                        .get()
                         .runTest(context);
                 applyClientGallerySettings(context);
 
@@ -1175,7 +1193,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         final List<SkaterPlan> skaters =
                 List.of(
-                        // Duel A opponent facing viewer directly with bow drawn.
                         new SkaterPlan(
                                 bots.get(0),
                                 duelAOppEnd.add(forward.scale(5.0D)).add(right.scale(1.8D)),
@@ -1184,7 +1201,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 0.0F,
                                 EnumSkateKind.ICE,
                                 EnumBotAction.DRAW_BOW),
-                        // Duel B left duelist drawing bow toward Duel B right.
                         new SkaterPlan(
                                 bots.get(1),
                                 duelBLeftEnd.add(right.scale(-5.5D)).add(forward.scale(-3.0D)),
@@ -1193,7 +1209,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 0.0F,
                                 EnumSkateKind.ICE,
                                 EnumBotAction.DRAW_BOW),
-                        // Duel B right duelist couching Diamond Spear + shield toward Duel B left.
                         new SkaterPlan(
                                 bots.get(2),
                                 duelBRightEnd.add(forward.scale(5.5D)).add(right.scale(3.5D)),
@@ -1202,7 +1217,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 0.0F,
                                 EnumSkateKind.ICE,
                                 EnumBotAction.DRAW_BOW),
-                        // Duel C left duelist drawing bow toward Duel C right.
                         new SkaterPlan(
                                 bots.get(3),
                                 duelCLeftEnd.add(forward.scale(5.5D)).add(right.scale(-3.5D)),
@@ -1211,7 +1225,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 0.0F,
                                 EnumSkateKind.ICE,
                                 EnumBotAction.DRAW_BOW),
-                        // Duel C right duelist skating with Iron Spear + shield toward Duel C left.
                         new SkaterPlan(
                                 bots.get(4),
                                 duelCRightEnd.add(right.scale(5.5D)).add(forward.scale(-3.0D)),
@@ -1344,7 +1357,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         final List<SkaterPlan> skaters =
                 List.of(
-                        // Duel A opponent: axe + raised shield directly facing viewer.
                         new SkaterPlan(
                                 bots.get(0),
                                 duelAOppEnd.add(forward.scale(2.2D)).add(right.scale(-1.2D)),
@@ -1353,7 +1365,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 2.0F,
                                 EnumSkateKind.ROLLER,
                                 EnumBotAction.RAISE_SHIELD),
-                        // Duel B left: Diamond Spear (no shield) couching into Duel B right.
                         new SkaterPlan(
                                 bots.get(1),
                                 duelBLeftEnd.add(right.scale(-2.6D)).add(forward.scale(-1.6D)),
@@ -1362,7 +1373,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 2.0F,
                                 EnumSkateKind.ROLLER,
                                 EnumBotAction.SWING_MELEE),
-                        // Duel B right: Packed Ice Sword + raised shield.
                         new SkaterPlan(
                                 bots.get(2),
                                 duelBRightEnd.add(right.scale(2.4D)).add(forward.scale(1.6D)),
@@ -1371,7 +1381,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 2.0F,
                                 EnumSkateKind.ROLLER,
                                 EnumBotAction.RAISE_SHIELD),
-                        // Duel C left: Diamond Axe (no shield) swinging at Duel C right.
                         new SkaterPlan(
                                 bots.get(3),
                                 duelCLeftEnd.add(right.scale(-2.4D)).add(forward.scale(-1.6D)),
@@ -1380,7 +1389,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 2.0F,
                                 EnumSkateKind.ROLLER,
                                 EnumBotAction.SWING_MELEE),
-                        // Duel C right: Diamond Sword (no shield) swinging back.
                         new SkaterPlan(
                                 bots.get(4),
                                 duelCRightEnd.add(right.scale(2.4D)).add(forward.scale(1.4D)),
@@ -1573,7 +1581,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
         LOGGER.info(
                 "Prepared v2 natural gallery sites: oceanCloseup={}, oceanSkating={},"
-                    + " oceanCombat={}, skatePark={}, meleeArena={}",
+                        + " oceanCombat={}, skatePark={}, meleeArena={}",
                 oceanCloseup,
                 oceanSkating,
                 oceanCombat,
@@ -1649,7 +1657,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             if (bestInBasin != null && bestInBasin.skaterZoneObstructions() == 0) {
                 LOGGER.info(
                         "Snowy-rimmed ice rink candidate at {} yaw {} score={}"
-                            + " skaterObstructions={} nearObstructions={}",
+                                + " skaterObstructions={} nearObstructions={}",
                         bestInBasin.site().origin(),
                         bestInBasin.site().yaw(),
                         bestInBasin.score(),
@@ -2069,7 +2077,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 final ScoredSite climbed = hillclimbOceanSite(level, bestInBasin, seaLevel);
                 LOGGER.info(
                         "Frozen Ocean basin candidate at {} yaw {} score={}"
-                            + " skaterZoneObstructions={} nearObstructions={} midObstructions={}",
+                                + " skaterZoneObstructions={} nearObstructions={} midObstructions={}",
                         climbed.site().origin(),
                         climbed.site().yaw(),
                         climbed.score(),
