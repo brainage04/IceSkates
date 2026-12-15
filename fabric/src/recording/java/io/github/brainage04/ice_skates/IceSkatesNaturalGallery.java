@@ -237,8 +237,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final int PARK_FRONT_EXTENT = 54;
     private static final int PARK_CLEAR_HEIGHT = 18;
     private static final int PARK_BLEND_MARGIN = 4;
-    private static final double PARK_CAMERA_DISTANCE = 7.5D;
-    private static final float PARK_SKATE_PITCH = 19.0F;
+    private static final double PARK_CAMERA_DISTANCE = 6.0D;
+    private static final float PARK_SKATE_PITCH = 16.5F;
     private static final int PARK_SKATE_TICKS = 16;
     private static final double PARK_VIEWER_LEAD = 3.6D;
 
