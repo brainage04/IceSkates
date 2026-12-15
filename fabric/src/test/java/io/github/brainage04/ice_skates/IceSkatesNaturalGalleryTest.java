@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.brainage04.ice_skates.IceSkatesNaturalGallery.EnumGalleryShot;
 import io.github.brainage04.ice_skates.item.ModItems;
-import java.util.List;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentInitializers;
@@ -55,23 +54,19 @@ final class IceSkatesNaturalGalleryTest {
     }
 
     @Test
-    void neitherCloseupSkaterEquipsAShield() {
-        for (final boolean viewer : List.of(true, false)) {
-            final SimpleContainer inventory = new SimpleContainer(Inventory.INVENTORY_SIZE);
-            final EntityEquipment kit = new EntityEquipment();
-            kit.set(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            IceSkatesNaturalGallery.equipCloseup(
-                    inventory, kit::set, viewer, new ItemStack(ModItems.iceSkates()));
-            assertTrue(kit.get(EquipmentSlot.FEET).is(ModItems.iceSkates()));
-            if (viewer) {
-                assertTrue(inventory.getItem(0).is(ModItems.blueIceSword()));
-            } else {
-                assertTrue(kit.get(EquipmentSlot.MAINHAND).is(ModItems.packedIceSword()));
-            }
-            assertFalse(inventory.hasAnyMatching(stack -> stack.is(Items.SHIELD)));
-            for (final EquipmentSlot slot : EquipmentSlot.values()) {
-                assertFalse(kit.get(slot).is(Items.SHIELD), slot.toString());
-            }
+    void iceSkatersHaveMatchingSwordsAndNoShields() {
+        final SimpleContainer inventory = new SimpleContainer(Inventory.INVENTORY_SIZE);
+        final EntityEquipment kit = new EntityEquipment();
+        kit.set(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        IceSkatesNaturalGallery.equipIceSkater(
+                inventory, kit::set, new ItemStack(ModItems.iceSkates()));
+        assertTrue(kit.get(EquipmentSlot.FEET).is(ModItems.iceSkates()));
+        assertTrue(inventory.getItem(0).is(ModItems.blueIceSword()));
+        assertTrue(inventory.getItem(1).is(Items.DIAMOND_SPEAR));
+        assertTrue(inventory.getItem(2).is(Items.BOW));
+        assertFalse(inventory.hasAnyMatching(stack -> stack.is(Items.SHIELD)));
+        for (final EquipmentSlot slot : EquipmentSlot.values()) {
+            assertFalse(kit.get(slot).is(Items.SHIELD), slot.toString());
         }
     }
 }

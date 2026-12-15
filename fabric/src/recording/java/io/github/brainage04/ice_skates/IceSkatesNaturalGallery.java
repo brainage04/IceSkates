@@ -138,8 +138,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final String OUTPUT_DIR_PROPERTY = "ice_skates.gallery.outputDir";
     private static final String ROSTER_FILE_PROPERTY = "ice_skates.gallery.rosterFile";
     private static final String SHOTS_FILTER_PROPERTY = "ice_skates.gallery.shots";
-    private static final String SEED_PROPERTY = "ice_skates.gallery.seed";
-    private static final String DEFAULT_SEED = "8675309";
+
     private static final String FILTER_ALL = "all";
 
     private static final List<String> BOT_ROSTER_NAMES =
@@ -260,21 +259,12 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     // Skate colors and particles.
     private static final int ROLLER_DUST_COLOR = 0x0F0F0F;
-    private static final int DYE_CRIMSON = 0xB02E26;
-    private static final int DYE_CYAN = 0x169C9C;
-    private static final int DYE_NAVY = 0x3C44AA;
-    private static final int DYE_AMBER = 0xF9801D;
-    private static final int DYE_PURPLE = 0x8932B8;
     private static final int DYE_EMERALD = 0x3AB3DA;
 
     private static final int STACK_ARROWS = 64;
     private static final int STACK_STEAK = 24;
-    private static final int STACK_PORKCHOP = 20;
-    private static final int STACK_BREAD = 18;
     private static final int STACK_GAPPLES = 5;
-    private static final int STACK_PEARLS = 8;
     private static final int STACK_BLOCKS = 48;
-    private static final int STACK_TORCHES = 32;
 
     private static final int SLOT_ZERO = 0;
     private static final int SLOT_ONE = 1;
@@ -323,7 +313,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 "Required system property " + ROSTER_FILE_PROPERTY + " is not set");
         final GalleryRoster roster = loadRoster(Path.of(rosterPathValue));
 
-        final String seed = System.getProperty(SEED_PROPERTY, DEFAULT_SEED);
+        final String seed = System.getProperty("gallery.seed");
         final Set<Integer> enabledShots =
                 parseShotFilter(System.getProperty(SHOTS_FILTER_PROPERTY, FILTER_ALL));
         final String playerName = context.computeOnClient(client -> client.getUser().getName());
@@ -388,6 +378,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 ClientGameTestServers.connectToDedicatedServer(
                         context, server, "IceSkates Natural Gallery");
                 ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
+                java.util.ServiceLoader.load(FabricClientGameTest.class)
+                        .findFirst()
+                        .orElseThrow(
+                                () -> new IllegalStateException("Run with MMC gallery.init.gradle"))
+                        .runTest(context);
                 applyClientGallerySettings(context);
 
                 applyViewerRosterSkin(context, server, playerName, roster.viewer());
@@ -839,10 +834,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.setGameMode(GameType.SURVIVAL);
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
                             .setBaseValue(CLOSEUP_CAMERA_DISTANCE);
-                    equipCloseup(
+                    equipIceSkater(
                             viewer.getInventory(),
                             viewer::setItemSlot,
-                            true,
                             skateStack(level, EnumSkateKind.ICE, null, true));
                     viewer.getInventory().setSelectedSlot(SLOT_ZERO);
                     applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
@@ -850,11 +844,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
                     final ServerPlayer friend = bots.get(0).player();
                     friend.setGameMode(GameType.SURVIVAL);
-                    equipCloseup(
-                            friend.getInventory(),
-                            friend::setItemSlot,
-                            false,
-                            skateStack(level, EnumSkateKind.ICE, DYE_CRIMSON, false));
+                    matchLoadout(viewer, friend);
                     applyPlaythroughVitals(friend, 20.0F, 0.0F, 20, 15, 0.30F);
                     teleportPlayer(friend, friendPos, cameraYaw, CLOSEUP_PITCH);
                     friend.setShiftKeyDown(true);
@@ -965,9 +955,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(s0Start, s0End),
                                 3.0F,
                                 EnumSkateKind.ICE,
-                                DYE_CYAN,
-                                EnumArmorKit.FULL_IRON,
-                                EnumWeaponKit.DIAMOND_SPEAR_SHIELD,
                                 EnumBotAction.COUCH_SPEAR),
                         new SkaterPlan(
                                 bots.get(1),
@@ -976,9 +963,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(s1Start, s1End),
                                 2.0F,
                                 EnumSkateKind.ICE,
-                                DYE_CRIMSON,
-                                EnumArmorKit.MIXED_DIAMOND_CHEST,
-                                EnumWeaponKit.IRON_SPEAR_NO_SHIELD,
                                 EnumBotAction.COUCH_SPEAR),
                         new SkaterPlan(
                                 bots.get(2),
@@ -987,9 +971,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(s2Start, s2End),
                                 1.0F,
                                 EnumSkateKind.ICE,
-                                DYE_NAVY,
-                                EnumArmorKit.FULL_DIAMOND,
-                                EnumWeaponKit.BLUE_ICE_SWORD_SHIELD,
                                 EnumBotAction.SKATE),
                         new SkaterPlan(
                                 bots.get(3),
@@ -998,9 +979,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(s3Start, s3End),
                                 2.0F,
                                 EnumSkateKind.ICE,
-                                DYE_AMBER,
-                                EnumArmorKit.MIXED_IRON_DIAMOND,
-                                EnumWeaponKit.DIAMOND_SPEAR_NO_SHIELD,
                                 EnumBotAction.COUCH_SPEAR),
                         new SkaterPlan(
                                 bots.get(4),
@@ -1009,9 +987,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(s4Start, s4End),
                                 1.0F,
                                 EnumSkateKind.ICE,
-                                DYE_PURPLE,
-                                EnumArmorKit.FULL_IRON,
-                                EnumWeaponKit.PACKED_ICE_SWORD_NO_SHIELD,
                                 EnumBotAction.SKATE));
 
         server.runOnServer(
@@ -1027,7 +1002,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             .setBaseValue(OCEAN_CAMERA_DISTANCE);
                     equipViewerFrozenOcean(viewer, level);
                     teleportPlayer(viewer, viewerStart, yaw, OCEAN_SKATE_PITCH);
-                    stageSkatersAtStart(level, skaters);
+                    stageSkatersAtStart(viewer, skaters);
                 });
 
         waitForPlayerAt(context, viewerStart);
@@ -1058,11 +1033,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static SkaterPlan parkSkater(
-            final GalleryBot bot,
-            final Vec3 start,
-            final Vec3 end,
-            final float pitch,
-            final int dye) {
+            final GalleryBot bot, final Vec3 start, final Vec3 end, final float pitch) {
         return new SkaterPlan(
                 bot,
                 start,
@@ -1070,9 +1041,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 yawTowards(start, end),
                 pitch,
                 EnumSkateKind.ROLLER,
-                dye,
-                EnumArmorKit.CASUAL_NONE,
-                EnumWeaponKit.EMPTY_CASUAL,
                 EnumBotAction.SKATE);
     }
 
@@ -1101,8 +1069,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(forward.scale(24.0D))
                                         .add(right.scale(-12.0D))
                                         .add(0.0D, -1.0D, 0.0D),
-                                -6.0F,
-                                DYE_CRIMSON),
+                                -6.0F),
                         parkSkater(
                                 bots.get(1),
                                 park.origin().add(forward.scale(11.5D)).add(right.scale(13.5D)),
@@ -1110,8 +1077,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(forward.scale(15.0D))
                                         .add(right.scale(12.0D))
                                         .add(0.0D, 1.0D, 0.0D),
-                                -6.0F,
-                                DYE_CYAN),
+                                -6.0F),
                         parkSkater(
                                 bots.get(2),
                                 park.origin()
@@ -1122,8 +1088,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(forward.scale(21.0D))
                                         .add(right.scale(-1.5D))
                                         .add(0.0D, 1.0D, 0.0D),
-                                2.0F,
-                                DYE_AMBER),
+                                2.0F),
                         parkSkater(
                                 bots.get(3),
                                 park.origin().add(forward.scale(32.5D)).add(right.scale(13.5D)),
@@ -1131,14 +1096,12 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                         .add(forward.scale(38.0D))
                                         .add(right.scale(12.0D))
                                         .add(0.0D, 2.0D, 0.0D),
-                                -10.0F,
-                                DYE_PURPLE),
+                                -10.0F),
                         parkSkater(
                                 bots.get(4),
                                 park.origin().add(forward.scale(39.5D)).add(right.scale(-11.5D)),
                                 park.origin().add(forward.scale(42.5D)).add(right.scale(-3.5D)),
-                                2.0F,
-                                DYE_NAVY));
+                                2.0F));
 
         server.runOnServer(
                 minecraftServer -> {
@@ -1151,7 +1114,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             .setBaseValue(PARK_CAMERA_DISTANCE);
                     equipViewerSkateParkCasual(viewer, level);
                     teleportPlayer(viewer, viewerStart, yaw, PARK_SKATE_PITCH);
-                    stageSkatersAtStart(level, skaters);
+                    stageSkatersAtStart(viewer, skaters);
                 });
 
         waitForPlayerAt(context, viewerStart);
@@ -1220,9 +1183,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelAOppEnd, viewerHero),
                                 0.0F,
                                 EnumSkateKind.ICE,
-                                DYE_CRIMSON,
-                                EnumArmorKit.FULL_DIAMOND,
-                                EnumWeaponKit.BOW_SHIELD,
                                 EnumBotAction.DRAW_BOW),
                         // Duel B left duelist drawing bow toward Duel B right.
                         new SkaterPlan(
@@ -1232,9 +1192,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelBLeftEnd, duelBRightEnd),
                                 0.0F,
                                 EnumSkateKind.ICE,
-                                DYE_CYAN,
-                                EnumArmorKit.MIXED_DIAMOND_CHEST,
-                                EnumWeaponKit.BOW_NO_SHIELD,
                                 EnumBotAction.DRAW_BOW),
                         // Duel B right duelist couching Diamond Spear + shield toward Duel B left.
                         new SkaterPlan(
@@ -1244,10 +1201,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelBRightEnd, duelBLeftEnd),
                                 0.0F,
                                 EnumSkateKind.ICE,
-                                DYE_NAVY,
-                                EnumArmorKit.FULL_IRON,
-                                EnumWeaponKit.DIAMOND_SPEAR_SHIELD,
-                                EnumBotAction.COUCH_SPEAR),
+                                EnumBotAction.DRAW_BOW),
                         // Duel C left duelist drawing bow toward Duel C right.
                         new SkaterPlan(
                                 bots.get(3),
@@ -1256,9 +1210,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelCLeftEnd, duelCRightEnd),
                                 0.0F,
                                 EnumSkateKind.ICE,
-                                DYE_PURPLE,
-                                EnumArmorKit.MIXED_IRON_DIAMOND,
-                                EnumWeaponKit.BOW_NO_SHIELD,
                                 EnumBotAction.DRAW_BOW),
                         // Duel C right duelist skating with Iron Spear + shield toward Duel C left.
                         new SkaterPlan(
@@ -1268,10 +1219,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelCRightEnd, duelCLeftEnd),
                                 0.0F,
                                 EnumSkateKind.ICE,
-                                DYE_EMERALD,
-                                EnumArmorKit.FULL_IRON,
-                                EnumWeaponKit.IRON_SPEAR_SHIELD,
-                                EnumBotAction.COUCH_SPEAR));
+                                EnumBotAction.DRAW_BOW));
 
         server.runOnServer(
                 minecraftServer -> {
@@ -1283,7 +1231,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.setGameMode(GameType.SURVIVAL);
                     equipViewerIceRanged(viewer, level);
                     teleportPlayer(viewer, viewerStart, yaw, 0.0F);
-                    stageSkatersAtStart(level, skaters);
+                    stageSkatersAtStart(viewer, skaters);
                 });
 
         waitForPlayerAt(context, viewerStart);
@@ -1404,9 +1352,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelAOppEnd, viewerHero),
                                 2.0F,
                                 EnumSkateKind.ROLLER,
-                                DYE_CRIMSON,
-                                EnumArmorKit.FULL_IRON,
-                                EnumWeaponKit.AXE_SHIELD,
                                 EnumBotAction.RAISE_SHIELD),
                         // Duel B left: Diamond Spear (no shield) couching into Duel B right.
                         new SkaterPlan(
@@ -1416,10 +1361,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelBLeftEnd, duelBRightEnd),
                                 2.0F,
                                 EnumSkateKind.ROLLER,
-                                DYE_CYAN,
-                                EnumArmorKit.MIXED_DIAMOND_CHEST,
-                                EnumWeaponKit.DIAMOND_SPEAR_NO_SHIELD,
-                                EnumBotAction.COUCH_SPEAR),
+                                EnumBotAction.SWING_MELEE),
                         // Duel B right: Packed Ice Sword + raised shield.
                         new SkaterPlan(
                                 bots.get(2),
@@ -1428,9 +1370,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelBRightEnd, duelBLeftEnd),
                                 2.0F,
                                 EnumSkateKind.ROLLER,
-                                DYE_NAVY,
-                                EnumArmorKit.FULL_DIAMOND,
-                                EnumWeaponKit.PACKED_ICE_SWORD_SHIELD,
                                 EnumBotAction.RAISE_SHIELD),
                         // Duel C left: Diamond Axe (no shield) swinging at Duel C right.
                         new SkaterPlan(
@@ -1440,9 +1379,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelCLeftEnd, duelCRightEnd),
                                 2.0F,
                                 EnumSkateKind.ROLLER,
-                                DYE_AMBER,
-                                EnumArmorKit.MIXED_IRON_DIAMOND,
-                                EnumWeaponKit.AXE_NO_SHIELD,
                                 EnumBotAction.SWING_MELEE),
                         // Duel C right: Diamond Sword (no shield) swinging back.
                         new SkaterPlan(
@@ -1452,9 +1388,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 yawTowards(duelCRightEnd, duelCLeftEnd),
                                 2.0F,
                                 EnumSkateKind.ROLLER,
-                                DYE_PURPLE,
-                                EnumArmorKit.FULL_IRON,
-                                EnumWeaponKit.DIAMOND_SWORD_NO_SHIELD,
                                 EnumBotAction.SWING_MELEE));
 
         server.runOnServer(
@@ -1466,7 +1399,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.setGameMode(GameType.SURVIVAL);
                     equipViewerRollerMelee(viewer, level);
                     teleportPlayer(viewer, viewerStart, yaw, MELEE_PITCH);
-                    stageSkatersAtStart(level, skaters);
+                    stageSkatersAtStart(viewer, skaters);
                 });
 
         waitForPlayerAt(context, viewerStart);
@@ -1639,7 +1572,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         }
 
         LOGGER.info(
-                "Prepared v2 natural gallery sites: oceanCloseup={}, oceanSkating={}, oceanCombat={}, skatePark={}, meleeArena={}",
+                "Prepared v2 natural gallery sites: oceanCloseup={}, oceanSkating={},"
+                    + " oceanCombat={}, skatePark={}, meleeArena={}",
                 oceanCloseup,
                 oceanSkating,
                 oceanCombat,
@@ -1714,7 +1648,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             }
             if (bestInBasin != null && bestInBasin.skaterZoneObstructions() == 0) {
                 LOGGER.info(
-                        "Snowy-rimmed ice rink candidate at {} yaw {} score={} skaterObstructions={} nearObstructions={}",
+                        "Snowy-rimmed ice rink candidate at {} yaw {} score={}"
+                            + " skaterObstructions={} nearObstructions={}",
                         bestInBasin.site().origin(),
                         bestInBasin.site().yaw(),
                         bestInBasin.score(),
@@ -2133,7 +2068,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             if (bestInBasin != null) {
                 final ScoredSite climbed = hillclimbOceanSite(level, bestInBasin, seaLevel);
                 LOGGER.info(
-                        "Frozen Ocean basin candidate at {} yaw {} score={} skaterZoneObstructions={} nearObstructions={} midObstructions={}",
+                        "Frozen Ocean basin candidate at {} yaw {} score={}"
+                            + " skaterZoneObstructions={} nearObstructions={} midObstructions={}",
                         climbed.site().origin(),
                         climbed.site().yaw(),
                         climbed.score(),
@@ -3085,7 +3021,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private static void stageSkatersAtStart(
-            final ServerLevel level, final List<SkaterPlan> skaters) {
+            final ServerPlayer viewer, final List<SkaterPlan> skaters) {
         for (SkaterPlan plan : skaters) {
             final ServerPlayer bot = plan.bot().player();
             bot.stopUsingItem();
@@ -3095,9 +3031,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             bot.setShiftKeyDown(false);
             bot.setPose(Pose.STANDING);
             bot.setGameMode(GameType.SURVIVAL);
-            equipBotSkater(bot, level, plan);
+            matchLoadout(viewer, bot);
             teleportPlayer(bot, plan.startPos(), plan.yaw(), plan.pitch());
-            syncBotState(level, bot);
+            syncBotState(viewer.level(), bot);
         }
     }
 
@@ -3288,30 +3224,23 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         level.addFreshEntity(projectile);
     }
 
-    static void equipCloseup(
+    static void equipIceSkater(
             final Container inventory,
             final BiConsumer<EquipmentSlot, ItemStack> equip,
-            final boolean viewer,
             final ItemStack skates) {
         inventory.clearContent();
-        if (viewer) {
-            inventory.setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
-            inventory.setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
-            inventory.setItem(SLOT_TWO, new ItemStack(Items.BOW));
-            inventory.setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
-            inventory.setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
-            inventory.setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
-            inventory.setItem(SLOT_SIX, new ItemStack(ModItems.rollerSkates()));
-            inventory.setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
-            inventory.setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
-            inventory.setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
-        } else {
-            equip.accept(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
-        }
+        inventory.setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
+        inventory.setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_SPEAR));
+        inventory.setItem(SLOT_TWO, new ItemStack(Items.BOW));
+        inventory.setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
+        inventory.setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
+        inventory.setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
+        inventory.setItem(SLOT_SIX, new ItemStack(ModItems.rollerSkates()));
+        inventory.setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
+        inventory.setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
+        inventory.setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
         equip.accept(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        equip.accept(
-                EquipmentSlot.CHEST,
-                new ItemStack(viewer ? Items.DIAMOND_CHESTPLATE : Items.IRON_CHESTPLATE));
+        equip.accept(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
         equip.accept(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
         equip.accept(EquipmentSlot.FEET, skates);
         equip.accept(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
@@ -3321,24 +3250,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
      * Standard hotbar for Shot 2 with Diamond Spear slotted in slot 2 so viewer skates with spear.
      */
     private static void equipViewerFrozenOcean(final ServerPlayer viewer, final ServerLevel level) {
-        viewer.getInventory().clearContent();
-        viewer.getInventory().setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
-        viewer.getInventory().setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_SPEAR));
-        viewer.getInventory().setItem(SLOT_TWO, new ItemStack(Items.BOW));
-        viewer.getInventory().setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
-        viewer.getInventory().setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
-        viewer.getInventory().setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
-        viewer.getInventory().setItem(SLOT_SIX, new ItemStack(Items.LAVA_BUCKET));
-        viewer.getInventory().setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
-        viewer.getInventory().setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
-        viewer.getInventory().setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
+        equipIceSkater(
+                viewer.getInventory(),
+                viewer::setItemSlot,
+                skateStack(level, EnumSkateKind.ICE, null, true));
         viewer.getInventory().setSelectedSlot(SLOT_ONE);
-
-        viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        viewer.setItemSlot(EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ICE, null, true));
-        viewer.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         applyPlaythroughVitals(viewer, 18.0F, 0.0F, 18, 14, 0.35F);
     }
 
@@ -3346,11 +3262,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static void equipViewerSkateParkCasual(
             final ServerPlayer viewer, final ServerLevel level) {
         viewer.getInventory().clearContent();
-        viewer.getInventory().setItem(SLOT_FOUR, new ItemStack(Items.BREAD, STACK_BREAD));
-        viewer.getInventory().setItem(SLOT_FIVE, new ItemStack(ModItems.iceSkates()));
-        viewer.getInventory().setItem(SLOT_SIX, new ItemStack(Items.TORCH, STACK_TORCHES));
-        viewer.getInventory().setItem(SLOT_SEVEN, new ItemStack(Items.SMOOTH_STONE, STACK_BLOCKS));
-        viewer.getInventory().setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
         viewer.getInventory().setSelectedSlot(SLOT_ZERO);
 
         viewer.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
@@ -3364,25 +3275,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     /** Standard hotbar for Shot 4 ranged ice combat (bow selected, golden hearts active). */
     private static void equipViewerIceRanged(final ServerPlayer viewer, final ServerLevel level) {
-        viewer.getInventory().clearContent();
-        viewer.getInventory().setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
-        viewer.getInventory().setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
-        viewer.getInventory().setItem(SLOT_TWO, new ItemStack(Items.BOW));
-        viewer.getInventory().setItem(SLOT_THREE, new ItemStack(Items.ENDER_PEARL, STACK_PEARLS));
-        viewer.getInventory()
-                .setItem(SLOT_FOUR, new ItemStack(Items.COOKED_PORKCHOP, STACK_PORKCHOP));
-        viewer.getInventory().setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
-        viewer.getInventory().setItem(SLOT_SIX, new ItemStack(Items.LAVA_BUCKET));
-        viewer.getInventory().setItem(SLOT_SEVEN, new ItemStack(Items.COBBLESTONE, STACK_BLOCKS));
-        viewer.getInventory().setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
-        viewer.getInventory().setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
+        equipIceSkater(
+                viewer.getInventory(),
+                viewer::setItemSlot,
+                skateStack(level, EnumSkateKind.ICE, null, true));
         viewer.getInventory().setSelectedSlot(SLOT_TWO);
-
-        viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
-        viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
-        viewer.setItemSlot(EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ICE, null, false));
-        viewer.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         applyPlaythroughVitals(viewer, 14.0F, 4.0F, 17, 31, 0.48F);
     }
 
@@ -3410,98 +3307,16 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         applyPlaythroughVitals(viewer, 15.0F, 2.0F, 16, 19, 0.85F);
     }
 
-    private static void equipBotSkater(
-            final ServerPlayer bot, final ServerLevel level, final SkaterPlan plan) {
-        bot.getInventory().clearContent();
-        switch (plan.armor()) {
-            case CASUAL_NONE -> {
-                bot.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-                bot.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-                bot.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
-            }
-            case FULL_IRON -> {
-                bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-                bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-            }
-            case MIXED_DIAMOND_CHEST -> {
-                bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-                bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-                bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-            }
-            case MIXED_IRON_DIAMOND -> {
-                bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
-                bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-                bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
-            }
-            case FULL_DIAMOND -> {
-                bot.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
-                bot.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-                bot.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
-            }
+    private static void matchLoadout(final ServerPlayer viewer, final ServerPlayer bot) {
+        final var source = viewer.getInventory();
+        final var target = bot.getInventory();
+        target.setSelectedSlot(source.getSelectedSlot());
+        for (int slot = 0; slot < source.getContainerSize(); slot++) {
+            target.setItem(slot, source.getItem(slot).copy());
+            require(
+                    ItemStack.matches(source.getItem(slot), target.getItem(slot)),
+                    bot.getScoreboardName() + ": inventory mismatch in slot " + slot);
         }
-        bot.setItemSlot(
-                EquipmentSlot.FEET, skateStack(level, plan.skateKind(), plan.dyeColor(), false));
-
-        switch (plan.weapon()) {
-            case EMPTY_CASUAL -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-            }
-            case DIAMOND_SPEAR_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SPEAR));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            }
-            case DIAMOND_SPEAR_NO_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SPEAR));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-            }
-            case IRON_SPEAR_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SPEAR));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            }
-            case IRON_SPEAR_NO_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SPEAR));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-            }
-            case BOW_SHIELD -> {
-                bot.getInventory()
-                        .setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            }
-            case BOW_NO_SHIELD -> {
-                bot.getInventory()
-                        .setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-            }
-            case AXE_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_AXE));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            }
-            case AXE_NO_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_AXE));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-            }
-            case DIAMOND_SWORD_NO_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-            }
-            case PACKED_ICE_SWORD_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            }
-            case PACKED_ICE_SWORD_NO_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.packedIceSword()));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-            }
-            case BLUE_ICE_SWORD_SHIELD -> {
-                bot.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.blueIceSword()));
-                bot.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            }
-        }
-        applyPlaythroughVitals(bot, 20.0F, 0.0F, 20, 12, 0.40F);
     }
 
     private static ItemStack skateStack(
@@ -3628,6 +3443,27 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     require(
                             light == EnvironmentAttributes.SKY_LIGHT_FACTOR.defaultValue(),
                             shot.filename + ": dim skylight at tick " + shot.ticks);
+                    int visible = 0;
+                    for (final AbstractClientPlayer skater : client.level.players()) {
+                        if (skater.isSpectator()) {
+                            continue;
+                        }
+                        visible++;
+                        for (final EquipmentSlot slot : EquipmentSlot.values()) {
+                            require(
+                                    ItemStack.matches(
+                                            client.player.getItemBySlot(slot),
+                                            skater.getItemBySlot(slot)),
+                                    shot.filename
+                                            + ": mismatched "
+                                            + slot
+                                            + " on "
+                                            + skater.getScoreboardName());
+                        }
+                    }
+                    require(visible > 1, shot.filename + ": no other skaters");
+                    System.out.println(
+                            shot.filename + ": equal equipment on " + visible + " players");
                     if (shot == EnumGalleryShot.CLOSEUP) {
                         for (final AbstractClientPlayer skater : client.level.players()) {
                             require(
@@ -3715,30 +3551,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         SWING_MELEE
     }
 
-    private enum EnumArmorKit {
-        CASUAL_NONE,
-        FULL_IRON,
-        MIXED_DIAMOND_CHEST,
-        MIXED_IRON_DIAMOND,
-        FULL_DIAMOND
-    }
-
-    private enum EnumWeaponKit {
-        EMPTY_CASUAL,
-        DIAMOND_SPEAR_SHIELD,
-        DIAMOND_SPEAR_NO_SHIELD,
-        IRON_SPEAR_SHIELD,
-        IRON_SPEAR_NO_SHIELD,
-        BOW_SHIELD,
-        BOW_NO_SHIELD,
-        AXE_SHIELD,
-        AXE_NO_SHIELD,
-        DIAMOND_SWORD_NO_SHIELD,
-        PACKED_ICE_SWORD_SHIELD,
-        PACKED_ICE_SWORD_NO_SHIELD,
-        BLUE_ICE_SWORD_SHIELD
-    }
-
     private enum EnumArrowStyle {
         CRIT,
         SPECTRAL
@@ -3774,9 +3586,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             float yaw,
             float pitch,
             EnumSkateKind skateKind,
-            Integer dyeColor,
-            EnumArmorKit armor,
-            EnumWeaponKit weapon,
             EnumBotAction action) {}
 
     /**
