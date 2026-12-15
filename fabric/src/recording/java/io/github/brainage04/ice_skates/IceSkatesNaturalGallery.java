@@ -260,7 +260,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     // Skate colors and particles.
     private static final int ROLLER_DUST_COLOR = 0x0F0F0F;
-    private static final int DYE_EMERALD = 0x3AB3DA;
 
     private static final int STACK_ARROWS = 64;
     private static final int STACK_STEAK = 24;
@@ -1130,7 +1129,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     viewer.setGameMode(GameType.SURVIVAL);
                     viewer.getAttribute(Attributes.CAMERA_DISTANCE)
                             .setBaseValue(PARK_CAMERA_DISTANCE);
-                    equipViewerSkateParkCasual(viewer, level);
+                    equipRollerSkater(viewer, level);
+                    applyPlaythroughVitals(viewer, 20.0F, 0.0F, 19, 8, 0.78F);
                     teleportPlayer(viewer, viewerStart, yaw, PARK_SKATE_PITCH);
                     stageSkatersAtStart(viewer, skaters);
                 });
@@ -1405,7 +1405,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     final ServerLevel level = viewer.level();
                     resetScene(level, arena.origin(), bots);
                     viewer.setGameMode(GameType.SURVIVAL);
-                    equipViewerRollerMelee(viewer, level);
+                    equipRollerSkater(viewer, level);
+                    applyPlaythroughVitals(viewer, 15.0F, 2.0F, 16, 19, 0.85F);
                     teleportPlayer(viewer, viewerStart, yaw, MELEE_PITCH);
                     stageSkatersAtStart(viewer, skaters);
                 });
@@ -3266,21 +3267,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         applyPlaythroughVitals(viewer, 18.0F, 0.0F, 18, 14, 0.35F);
     }
 
-    /** Casual non-combat hotbar and zero combat armor for Shot 3 skate park. */
-    private static void equipViewerSkateParkCasual(
-            final ServerPlayer viewer, final ServerLevel level) {
-        viewer.getInventory().clearContent();
-        viewer.getInventory().setSelectedSlot(SLOT_ZERO);
-
-        viewer.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
-        viewer.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-        viewer.setItemSlot(EquipmentSlot.LEGS, ItemStack.EMPTY);
-        viewer.setItemSlot(
-                EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ROLLER, DYE_EMERALD, false));
-        viewer.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-        applyPlaythroughVitals(viewer, 20.0F, 0.0F, 19, 8, 0.78F);
-    }
-
     /** Standard hotbar for Shot 4 ranged ice combat (bow selected, golden hearts active). */
     private static void equipViewerIceRanged(final ServerPlayer viewer, final ServerLevel level) {
         equipIceSkater(
@@ -3291,8 +3277,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         applyPlaythroughVitals(viewer, 14.0F, 4.0F, 17, 31, 0.48F);
     }
 
-    /** Standard hotbar for Shot 5 roller-skating melee 1v1s (sword + shield). */
-    private static void equipViewerRollerMelee(final ServerPlayer viewer, final ServerLevel level) {
+    private static void equipRollerSkater(final ServerPlayer viewer, final ServerLevel level) {
         viewer.getInventory().clearContent();
         viewer.getInventory().setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
         viewer.getInventory().setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
@@ -3312,7 +3297,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         viewer.setItemSlot(
                 EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ROLLER, null, false));
         viewer.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-        applyPlaythroughVitals(viewer, 15.0F, 2.0F, 16, 19, 0.85F);
     }
 
     private static void matchLoadout(final ServerPlayer viewer, final ServerPlayer bot) {
