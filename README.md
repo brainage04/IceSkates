@@ -13,11 +13,11 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 
 | Sword | Recipe | Attack damage | Durability |
 |---|---|---|---|
-| Ice sword | 2 ice over 1 stick | 10 | 2 |
-| Packed ice sword | 2 packed ice over 1 stick | 12 | 18 |
-| Blue ice sword | 2 blue ice over 1 stick | 14 | 162 |
+| Ice sword | 2x Ice, 1x Stick | 10 | 2 |
+| Packed ice sword | 2x Packed Ice, 1x Stick | 12 | 18 |
+| Blue ice sword | 2x Blue Ice, 1x Stick | 14 | 162 |
 
-### Details
+### Skate mechanics
 
 - Both skates have iron boots' protection and durability, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armour trims
 - Ice skate blades are 3 sticks over 3 iron ingots, and roller skate wheels are 4 leather and 4 iron ingots around 1 stick
