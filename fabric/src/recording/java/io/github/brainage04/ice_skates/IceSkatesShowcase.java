@@ -141,6 +141,9 @@ public final class IceSkatesShowcase {
     /** A sprint is 5.6 blocks/s on stone, and no faster than 5.8 on any ice. */
     private static final double SPRINT_LIMIT = 6.5D;
 
+    /** Walking is 4.3 blocks/s on stone. */
+    private static final double WALK_LIMIT = 5.0D;
+
     /** The least speed, in blocks/s, that each run must reach before its stage ends. */
     private static final double ICE_SPEED = 32.0D;
 
@@ -441,7 +444,7 @@ public final class IceSkatesShowcase {
                 id,
                 title,
                 subtitle,
-                speed -> speed > 0.0D && speed < SPRINT_LIMIT);
+                speed -> speed > WALK_LIMIT && speed < SPRINT_LIMIT);
     }
 
     private static void run(
