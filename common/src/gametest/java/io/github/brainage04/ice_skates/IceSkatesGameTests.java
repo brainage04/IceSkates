@@ -523,12 +523,14 @@ public final class IceSkatesGameTests {
             context.assertTrue(swimming.isInLiquid(), "Liquid setup must put the player in water");
             verifyNormalExhaustion(context, swimming, "Water");
             context.setBlock(new BlockPos(2, 2, 2), Blocks.AIR);
+
+            verifyJumpsWithoutSkatingPhysics(context, skates, false);
         }
+        verifyJumpsWithoutSkatingPhysics(context, Items.IRON_BOOTS, true);
         verifyNormalExhaustion(context, newPlayer(context, Items.IRON_BOOTS), "Ordinary boots");
         context.succeed();
     }
 
-    /** The swords sweep and take sword enchantments, and the recipe book teaches every recipe. */
     public static void swordsAndRecipesJoinVanillaSystems(final GameTestHelper context) {
         for (Item sword :
                 List.of(ModItems.iceSword(), ModItems.packedIceSword(), ModItems.blueIceSword())) {
@@ -651,6 +653,24 @@ public final class IceSkatesGameTests {
         player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
         player.setOnGround(true);
         return player;
+    }
+
+    private static void verifyJumpsWithoutSkatingPhysics(
+            final GameTestHelper context, final Item boots, final boolean jumpingExhausts) {
+        final ServerPlayer climber = newPlayer(context, boots);
+        resetPlayer(context, climber, Blocks.STONE);
+        context.setBlock(GROUND_CELL, Blocks.LADDER);
+        context.assertTrue(climber.onClimbable(), "Setup must put the player at a ladder");
+        context.assertTrue(
+                exhausts(climber, ServerPlayer::jumpFromGround) == jumpingExhausts,
+                "Jumping off the ground at a ladder in " + boots);
+        context.setBlock(GROUND_CELL, Blocks.AIR);
+
+        final ServerPlayer levitating = newPlayer(context, boots);
+        levitating.addEffect(new MobEffectInstance(MobEffects.LEVITATION, LEVITATION_TICKS));
+        context.assertTrue(
+                exhausts(levitating, ServerPlayer::jumpFromGround) == jumpingExhausts,
+                "Jumping off the ground with Levitation in " + boots);
     }
 
     private static void verifyNormalExhaustion(
