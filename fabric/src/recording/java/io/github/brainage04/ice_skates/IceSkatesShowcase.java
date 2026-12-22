@@ -66,6 +66,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The film of Ice Skates' showcase. The same run is filmed in leather boots and then in skates, on
@@ -78,6 +80,8 @@ import net.minecraft.world.phys.Vec3;
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesShowcase {
+    private static final Logger LOGGER = LoggerFactory.getLogger("IceSkatesShowcase");
+
     private static final int FLOOR_Y = 100;
     private static final int STAND_Y = FLOOR_Y + 1;
 
@@ -1092,7 +1096,7 @@ public final class IceSkatesShowcase {
 
     private static void checkSpeed(
             final String id, final double speed, final DoublePredicate expected) {
-        System.out.println("[ICE] " + id + ": " + speed + " blocks/s");
+        LOGGER.info("{}: {} blocks/s", id, speed);
         check(expected.test(speed), id + " ran at " + speed + " blocks/s");
     }
 
