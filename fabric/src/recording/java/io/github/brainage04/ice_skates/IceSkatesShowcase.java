@@ -72,7 +72,8 @@ import org.slf4j.LoggerFactory;
 /**
  * The film of Ice Skates' showcase. The same run is filmed in leather boots and then in skates, on
  * ice, on blue ice and on a road. Then the player crafts, dyes, washes, enchants and trims skates,
- * fights a wither skeleton with an iron sword and with each ice sword, and hits a husk while skating.
+ * fights a wither skeleton with an iron sword and with each ice sword, and hits a husk while
+ * skating.
  *
  * <p>Everything stands on five strips of one platform, built before the client joins. Server-side
  * calls only build it, put the player and its items in position before a stage's caption, and
@@ -880,8 +881,7 @@ public final class IceSkatesShowcase {
     }
 
     private static AdvancementHolder advancement(final MinecraftServer server, final String name) {
-        return server.getAdvancements()
-                .get(Identifier.fromNamespaceAndPath("ice_skates", name));
+        return server.getAdvancements().get(Identifier.fromNamespaceAndPath("ice_skates", name));
     }
 
     private static boolean isInReach(final Minecraft client, final int entityId) {
