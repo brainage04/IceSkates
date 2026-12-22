@@ -1,3697 +1,654 @@
 package io.github.brainage04.ice_skates;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.mojang.authlib.GameProfile;
-import com.mojang.authlib.properties.Property;
-import com.mojang.authlib.properties.PropertyMap;
-import com.mojang.datafixers.util.Pair;
 import io.github.brainage04.ice_skates.item.ModItems;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
-import io.netty.buffer.Unpooled;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelOutboundHandlerAdapter;
-import io.netty.channel.ChannelPromise;
-import io.netty.channel.embedded.EmbeddedChannel;
-import io.netty.util.ReferenceCountUtil;
-import java.io.IOException;
-import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumSet;
-import java.util.HashSet;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestScenes;
+import io.github.brainage04.minecraftmodconventions.GalleryBot;
+import io.github.brainage04.minecraftmodconventions.GalleryKit;
+import io.github.brainage04.minecraftmodconventions.GalleryView;
+import io.github.brainage04.minecraftmodconventions.NaturalGallery;
 import java.util.List;
-import java.util.Properties;
-import java.util.ServiceLoader;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.BiConsumer;
-import java.util.function.Supplier;
+import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.Connection;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
-import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
-import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
-import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
-import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ClientInformation;
-import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.tags.BiomeTags;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.ChatVisiblity;
-import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.world.entity.player.PlayerModelType;
-import net.minecraft.world.entity.player.PlayerSkin;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.arrow.Arrow;
-import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
-import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.WallBannerBlock;
-import net.minecraft.world.level.block.WeatheringCopper;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.TreeFeature;
-import net.minecraft.world.level.levelgen.presets.WorldPreset;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.world.level.storage.LevelData;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
-/**
- * Captures five natural-world 1920x1080 gallery screenshots for IceSkates using verified Mojang
- * roster skins, without recorder HUD overlays, locator bars, chat messages, or superflat terrain.
- */
+/** Takes the five store pictures of IceSkates. */
 @SuppressWarnings("UnstableApiUsage")
 public final class IceSkatesNaturalGallery implements FabricClientGameTest {
-    private static final Logger LOGGER = LoggerFactory.getLogger("IceSkatesNaturalGallery");
+    private static final String CLOSEUP = "01-ice-skates-closeup";
+    private static final String FROZEN_OCEAN = "02-frozen-ocean-ice-skating";
+    private static final String SKATE_PARK = "03-skate-park-roller-skating";
+    private static final String ICE_RANGED = "04-ice-skating-ranged-combat";
+    private static final String ROLLER_MELEE = "05-roller-skating-melee-combat";
 
-    private static final String OUTPUT_DIR_PROPERTY = "ice_skates.gallery.outputDir";
-    private static final String ROSTER_FILE_PROPERTY = "ice_skates.gallery.rosterFile";
-    private static final String SHOTS_FILTER_PROPERTY = "ice_skates.gallery.shots";
-
-    private static final String FILTER_ALL = "all";
-
-    private static final List<String> BOT_ROSTER_NAMES =
+    private static final List<String> SKATERS =
             List.of("156ee", "d3rLord3", "Deluxe_Dave", "GodsBoomm", "Hyeoni777");
-    private static final String DELUXE_DAVE_NAME = "Deluxe_Dave";
-    private static final double OPPONENT_AIM_TORSO_HEIGHT = 1.15D;
-    private static final double MAX_COMBAT_AIM_ERROR_DEGREES = 1.5D;
-    private static final int RINK_ICEBERG_CLEAR_DIST = 220;
-    private static final int RINK_ICEBERG_CLEAR_BACK = 20;
-    private static final int RINK_ICEBERG_CLEAR_HALF_WIDTH = 170;
-    private static final int RINK_ICEBERG_MAX_HEIGHT = 48;
-    private static final int RINK_ICEBERG_CORE_SEARCH_RADIUS = 6;
 
-    private static final Identifier RECORDING_HUD_ID =
-            Identifier.fromNamespaceAndPath(
-                    "minecraftmodconventions", "gametest_recording_feedback");
+    // The places are picked for the frozen-icy-cliff-falls world in gallery-worlds.json.
+    private static final GalleryView CLOSEUP_SITE =
+            new GalleryView(-1647.5D, 63.0D, -5199.5D, 180.0F, -11.5F);
+    private static final GalleryView OCEAN_SITE =
+            new GalleryView(-2191.5D, 63.0D, 4528.5D, 150.0F, 10.5F);
+    private static final GalleryView PARK_SITE =
+            new GalleryView(496.5D, 69.0D, -335.5D, 180.0F, 16.5F);
+    private static final GalleryView RANGED_SITE =
+            new GalleryView(-1271.5D, 63.0D, 3880.5D, 60.0F, 0.0F);
+    private static final GalleryView MELEE_SITE =
+            new GalleryView(-2223.5D, 79.0D, 896.5D, 0.0F, 4.0F);
 
-    private static final int SCREENSHOT_WIDTH = 1920;
-    private static final int SCREENSHOT_HEIGHT = 1080;
-    private static final int GALLERY_GUI_SCALE = 3;
-    private static final int GALLERY_VIEW_DISTANCE = 32;
-    private static final int GALLERY_SIMULATION_DISTANCE = 8;
-    private static final int NORMAL_FOV = 70;
-    private static final int CHUNK_WINDOW_RADIUS = 12;
-    private static final int CHUNK_WAIT_TIMEOUT_TICKS = 1800;
-    private static final int RENDER_STABLE_TICKS = 12;
-    private static final int RENDER_WAIT_TIMEOUT_TICKS = 600;
-    private static final int SYNC_TIMEOUT_TICKS = 160;
-    private static final int SKIN_WAIT_TICKS = 400;
-    private static final int SETTLE_TICKS = 10;
-    private static final int MAX_PLAYERS = 10;
-    private static final int GALLERY_DAYTIME = 6000;
-
-    private static final double HALF_BLOCK = 0.5D;
-    private static final float QUARTER_TURN_DEGREES = 90.0F;
-    private static final float HALF_TURN_DEGREES = 180.0F;
-    private static final int SCENE_CLEANUP_RADIUS = 180;
-    private static final double BOT_COAST_STEP_DIVISOR = 16.0D;
-    private static final double PARK_BOT_OFFSET_Y = 60.0D;
-    private static final double PARK_BOT_OFFSET_Z = -90.0D;
-
-    // Frozen Ocean hillclimb search constants.
-    private static final int OCEAN_SCAN_HALF_EXTENT = 5600;
-    private static final int OCEAN_SCAN_STEP = 128;
-    private static final int OCEAN_BASIN_CHECK_RADIUS = 160;
-    private static final int OCEAN_BASIN_CHECK_STEP = 32;
-    private static final int OCEAN_BASIN_MIN_SEPARATION = 384;
-    private static final int OCEAN_TOP_BASINS = 10;
-    private static final int OCEAN_FINE_RADIUS = 80;
-    private static final int OCEAN_FINE_STEP = 32;
-    private static final int OCEAN_HILLCLIMB_STEP_LARGE = 16;
-    private static final int OCEAN_HILLCLIMB_STEP_SMALL = 8;
-    private static final int OCEAN_HILLCLIMB_MAX_ITERS = 8;
-    private static final int OCEAN_FLAT_NEAR_MAX_DIST = 96;
-    private static final int OCEAN_FLAT_NEAR_HALF_WIDTH = 56;
-    private static final int OCEAN_FLAT_MID_MAX_DIST = 144;
-    private static final int OCEAN_FLAT_MID_HALF_WIDTH = 80;
-    private static final int OCEAN_CENTER_LANE_HALF_WIDTH = 40;
-    private static final int OCEAN_SKATER_ZONE_MAX_DIST = 48;
-    private static final int OCEAN_SKATER_ZONE_HALF_WIDTH = 36;
-    private static final int OCEAN_SKATER_ZONE_STEP = 2;
-    private static final int MAX_OCEAN_NEAR_OBSTRUCTIONS = 5;
-    private static final int MAX_OCEAN_MID_OBSTRUCTIONS = 15;
-    private static final int OCEAN_FREEZE_RADIUS = 120;
-    private static final int SECOND_OCEAN_MIN_DIST = 512;
-    private static final float[] VISTA_YAWS = {
-        0.0F, 30.0F, 60.0F, 90.0F, 120.0F, 150.0F, 180.0F, -150.0F, -120.0F, -90.0F, -60.0F, -30.0F
-    };
-    private static final float[] CARDINAL_YAWS = {0.0F, 90.0F, 180.0F, -90.0F};
-
-    // Biome search constants for skate park and warm melee arena.
-    private static final int LAND_BIOME_SEARCH_RADIUS = 6400;
-    private static final int LAND_BIOME_STEP_H = 32;
-    private static final int LAND_BIOME_STEP_V = 64;
-    private static final int LAND_SCAN_RADIUS = 128;
-    private static final int LAND_SCAN_STEP = 16;
-    private static final int LAND_MAX_ABOVE_SEA = 32;
-
-    // Shot 1: Ice Skates closeup.
-    private static final double CLOSEUP_CAMERA_DISTANCE = 4.15D;
-    private static final float CLOSEUP_PITCH = -11.5F;
     private static final int CLOSEUP_POSE_TICKS = 4;
-    private static final double CLOSEUP_FRIEND_SIDE_OFFSET = 1.52D;
-    private static final double CLOSEUP_FRIEND_BACK_OFFSET = -0.08D;
-
-    // Shot 2: Vast Frozen Ocean ice skating with spears.
-    private static final double OCEAN_CAMERA_DISTANCE = 4.6D;
-    private static final float OCEAN_SKATE_PITCH = 10.5F;
-    private static final int OCEAN_SKATE_TICKS = 18;
-    private static final double OCEAN_VIEWER_LEAD = 4.8D;
-
-    // Shot 3: Large proper skate park in Plains/Meadow.
-    private static final int PARK_HALF_WIDTH = 27;
-    private static final int PARK_BACK_EXTENT = 8;
-    private static final int PARK_FRONT_EXTENT = 54;
-    private static final int PARK_CLEAR_HEIGHT = 18;
-    private static final int PARK_BLEND_MARGIN = 4;
-    private static final double PARK_CAMERA_DISTANCE = 6.0D;
-    private static final float PARK_SKATE_PITCH = 16.5F;
-    private static final int PARK_SKATE_TICKS = 16;
-    private static final double PARK_VIEWER_LEAD = 3.6D;
-
-    // Shot 4: Distinct Frozen Ocean ranged 1v1 combat.
-    private static final int RANGED_SKATE_TICKS = 18;
-    private static final int RANGED_ARROW_FLIGHT_TICKS = 5;
-    private static final double RANGED_ARROW_SPEED = 2.1D;
-    private static final double RANGED_VIEWER_LEAD = 3.4D;
-
-    // Shot 5: Distinct Savanna/Desert sandstone plaza melee 1v1s.
-    private static final int ARENA_HALF_WIDTH = 20;
-    private static final int ARENA_BACK_EXTENT = 12;
-    private static final int ARENA_FRONT_EXTENT = 30;
-    private static final int ARENA_CLEAR_HEIGHT = 16;
-    private static final float MELEE_PITCH = 4.0F;
-    private static final int MELEE_SKATE_TICKS = 14;
-    private static final int MELEE_SWING_PRE_TICKS = 2;
-    private static final double MELEE_VIEWER_LEAD = 2.8D;
-
-    // Skate colors and particles.
+    private static final int OCEAN_TICKS = 18;
+    private static final int PARK_TICKS = 16;
+    private static final int RANGED_TICKS = 13;
+    private static final int ARROW_FLIGHT_TICKS = 5;
+    private static final float ARROW_SPEED = 2.1F;
+    private static final double ARROW_NOCK_DISTANCE = 1.4D;
+    private static final int MELEE_TICKS = 12;
+    private static final int SWING_TICKS = 2;
+    private static final double TORSO_HEIGHT = 1.15D;
+    private static final double COAST_STEP_DIVISOR = 16.0D;
     private static final int ROLLER_DUST_COLOR = 0x0F0F0F;
 
-    private static final int STACK_ARROWS = 64;
-    private static final int STACK_STEAK = 24;
-    private static final int STACK_GAPPLES = 5;
-    private static final int STACK_BLOCKS = 48;
-
-    private static final int SLOT_ZERO = 0;
-    private static final int SLOT_ONE = 1;
-    private static final int SLOT_TWO = 2;
-    private static final int SLOT_THREE = 3;
-    private static final int SLOT_FOUR = 4;
-    private static final int SLOT_FIVE = 5;
-    private static final int SLOT_SIX = 6;
-    private static final int SLOT_SEVEN = 7;
-    private static final int SLOT_EIGHT = 8;
-    private static final int SLOT_INV_ARROWS = 9;
-
-    enum EnumGalleryShot {
-        CLOSEUP("01-ice-skates-closeup", GALLERY_DAYTIME),
-        FROZEN_OCEAN("02-frozen-ocean-ice-skating", GALLERY_DAYTIME),
-        SKATE_PARK("03-skate-park-roller-skating", GALLERY_DAYTIME),
-        ICE_RANGED("04-ice-skating-ranged-combat", GALLERY_DAYTIME),
-        ROLLER_MELEE("05-roller-skating-melee-combat", GALLERY_DAYTIME);
-
-        final String filename;
-        final int ticks;
-
-        EnumGalleryShot(final String filename, final int ticks) {
-            this.filename = filename;
-            this.ticks = ticks;
-        }
-
-        void setTime(final MinecraftServer server) {
-            server.clockManager()
-                    .setTotalTicks(
-                            server.registryAccess().getOrThrow(WorldClocks.OVERWORLD), this.ticks);
-        }
-    }
+    private NaturalGallery gallery;
+    private List<GalleryBot> bots;
 
     @Override
     public void runTest(final ClientGameTestContext context) {
-        final String seed = System.getProperty("gallery.seed");
-        if (seed == null || seed.isBlank()) {
-            throw new IllegalStateException(
-                    "Missing gallery.seed: run with MMC gallery.init.gradle");
-        }
-        final String outputDirValue = System.getProperty(OUTPUT_DIR_PROPERTY);
-        require(
-                outputDirValue != null && !outputDirValue.isBlank(),
-                "Required system property " + OUTPUT_DIR_PROPERTY + " is not set");
-        final Path outputDir = Path.of(outputDirValue);
-
-        final String rosterPathValue = System.getProperty(ROSTER_FILE_PROPERTY);
-        require(
-                rosterPathValue != null && !rosterPathValue.isBlank(),
-                "Required system property " + ROSTER_FILE_PROPERTY + " is not set");
-        final GalleryRoster roster = loadRoster(Path.of(rosterPathValue));
-
-        final Set<Integer> enabledShots =
-                parseShotFilter(System.getProperty(SHOTS_FILTER_PROPERTY, FILTER_ALL));
-        final String playerName = context.computeOnClient(client -> client.getUser().getName());
-        require(
-                playerName.equals(roster.viewer().name()),
-                "Gallery viewer username must match roster owner '"
-                        + roster.viewer().name()
-                        + "', got '"
-                        + playerName
-                        + "'");
-
-        context.runOnClient(
-                client -> {
-                    HudElementRegistry.removeElement(RECORDING_HUD_ID);
-                    client.options.guiScale().set(GALLERY_GUI_SCALE);
-                    client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
-                    client.options.particles().set(ParticleStatus.ALL);
-                    client.options.chunkSectionFadeInTime().set(0.0D);
-                    client.options.notificationDisplayTime().set(0.5D);
-                    client.options.fov().set(NORMAL_FOV);
-                    for (PlayerModelPart part : PlayerModelPart.values()) {
-                        client.options.setModelPart(part, true);
-                    }
-                });
-
-        final Properties serverProperties = naturalServerProperties(seed);
-        final GallerySites[] sitesHolder = new GallerySites[1];
-
-        try (TestDedicatedServerContext server =
-                context.worldBuilder()
-                        .setUseConsistentSettings(false)
-                        .adjustSettings(uiState -> configureNormalWorld(uiState, seed))
-                        .createServer(serverProperties)) {
-            final List<GalleryBot> bots = new ArrayList<>();
-            Throwable primaryFailure = null;
-            try {
-                server.runOnServer(
-                        minecraftServer -> {
-                            final ServerLevel level = minecraftServer.overworld();
-                            require(
-                                    !level.isFlat(),
-                                    "Gallery world must be a normal Overworld, not superflat.");
-                            configureDaylightAndRules(minecraftServer);
-                            final GallerySites sites =
-                                    prepareNaturalSites(level, enabledShots, seed);
-                            sitesHolder[0] = sites;
-                            final SceneSite respawnSite = firstNonNullSite(sites);
-                            minecraftServer.setRespawnData(
-                                    LevelData.RespawnData.of(
-                                            level.dimension(),
-                                            BlockPos.containing(respawnSite.origin()),
-                                            respawnSite.yaw(),
-                                            0.0F));
-                            for (RosterPlayer botRoster : roster.bots()) {
-                                bots.add(GalleryBot.join(minecraftServer, level, botRoster));
-                            }
-                            for (GalleryBot bot : bots) {
-                                parkBot(bot.player(), respawnSite.origin());
-                            }
-                        });
-
-                ClientGameTestServers.connectToDedicatedServer(
-                        context, server, "IceSkates Natural Gallery");
-                ClientGameTestServers.assertClientWorldAndPlayerAvailable(context);
-                final long actualSeed = server.computeOnServer(s -> s.overworld().getSeed());
-                if (actualSeed != Long.parseLong(seed)) {
-                    throw new IllegalStateException("Wrong gallery world seed: " + actualSeed);
-                }
-                ServiceLoader.load(FabricClientGameTest.class).stream()
-                        .filter(
-                                provider ->
-                                        provider.type()
-                                                .getName()
-                                                .equals(
-                                                        "io.github.brainage04.gallery.GalleryTerrain"))
-                        .findFirst()
-                        .orElseThrow(
-                                () ->
-                                        new IllegalStateException(
-                                                "Missing GalleryTerrain: run with MMC gallery.init.gradle"))
-                        .get()
-                        .runTest(context);
-                applyClientGallerySettings(context);
-
-                applyViewerRosterSkin(context, server, playerName, roster.viewer());
-                applyClientGallerySettings(context);
-                waitForRosterSkins(context);
-                applySlimArmOverride(context, DELUXE_DAVE_NAME);
-
-                final GallerySites sites = sitesHolder[0];
-                if (enabledShots.contains(1)) {
-                    captureCloseupShot(
-                            context, server, playerName, bots, sites.oceanCloseup(), outputDir);
-                }
-                if (enabledShots.contains(2)) {
-                    captureFrozenOceanShot(
-                            context, server, playerName, bots, sites.oceanSkating(), outputDir);
-                }
-                if (enabledShots.contains(3)) {
-                    captureSkateParkShot(
-                            context, server, playerName, bots, sites.skatePark(), outputDir);
-                }
-                if (enabledShots.contains(4)) {
-                    captureIceRangedCombatShot(
-                            context, server, playerName, bots, sites.oceanCombat(), outputDir);
-                }
-                if (enabledShots.contains(5)) {
-                    captureRollerMeleeCombatShot(
-                            context, server, playerName, bots, sites.meleeArena(), outputDir);
-                }
-            } catch (Throwable failure) {
-                primaryFailure = failure;
-                throw failure;
-            } finally {
-                try {
-                    server.runOnServer(
-                            minecraftServer -> {
-                                RuntimeException closeFailure = null;
-                                for (GalleryBot bot : bots) {
-                                    try {
-                                        bot.close();
-                                    } catch (RuntimeException failure) {
-                                        if (closeFailure == null) {
-                                            closeFailure = failure;
-                                        } else {
-                                            closeFailure.addSuppressed(failure);
-                                        }
-                                    }
-                                }
-                                if (closeFailure != null) {
-                                    throw closeFailure;
-                                }
-                            });
-                } catch (Throwable teardownFailure) {
-                    if (primaryFailure != null) {
-                        primaryFailure.addSuppressed(teardownFailure);
-                    } else {
-                        primaryFailure = teardownFailure;
-                        throw teardownFailure;
-                    }
-                } finally {
-                    try {
-                        ClientGameTestServers.disconnectFromDedicatedServer(context);
-                    } catch (Throwable disconnectFailure) {
-                        if (primaryFailure != null) {
-                            primaryFailure.addSuppressed(disconnectFailure);
-                        } else {
-                            throw disconnectFailure;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private static void applyClientGallerySettings(final ClientGameTestContext context) {
-        context.runOnClient(
-                client -> {
-                    client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
-                    client.options.broadcastOptions();
-                    client.options.particles().set(ParticleStatus.ALL);
-                    client.smartCull = false;
-                    client.gui.hud.getChat().clearMessages(false);
-                    client.gui.hud.setOverlayMessage(Component.empty(), false);
-                    client.gui.toastManager().clear();
-                });
-    }
-
-    private static SceneSite firstNonNullSite(final GallerySites sites) {
-        if (sites.oceanCloseup() != null) {
-            return sites.oceanCloseup();
-        }
-        if (sites.oceanSkating() != null) {
-            return sites.oceanSkating();
-        }
-        if (sites.oceanCombat() != null) {
-            return sites.oceanCombat();
-        }
-        if (sites.skatePark() != null) {
-            return sites.skatePark();
-        }
-        require(sites.meleeArena() != null, "Expected at least one prepared gallery site");
-        return sites.meleeArena();
-    }
-
-    private static Set<Integer> parseShotFilter(final String raw) {
-        final Set<Integer> shots = new HashSet<>();
-        if (raw == null || raw.isBlank() || FILTER_ALL.equalsIgnoreCase(raw.trim())) {
-            for (int i = 1; i <= 5; i++) {
-                shots.add(i);
-            }
-            return shots;
-        }
-        for (String token : raw.split(",")) {
-            final String trimmed = token.trim();
-            if (!trimmed.isEmpty()) {
-                final int parsed = Integer.parseInt(trimmed);
-                require(parsed >= 1 && parsed <= 5, "Unsupported shot index: " + parsed);
-                shots.add(parsed);
-            }
-        }
-        require(!shots.isEmpty(), "Shot filter produced no shots: " + raw);
-        return shots;
-    }
-
-    private static GalleryRoster loadRoster(final Path rosterPath) {
-        require(
-                Files.isRegularFile(rosterPath),
-                "Required Mojang gallery roster file does not exist: " + rosterPath);
-        try {
-            final String raw = Files.readString(rosterPath, StandardCharsets.UTF_8);
-            final JsonObject root = JsonParser.parseString(raw).getAsJsonObject();
-            final String ownerName = requiredString(root, "owner");
-            final JsonArray playersArray = root.getAsJsonArray("players");
-            require(
-                    playersArray != null && !playersArray.isEmpty(),
-                    "Roster players array missing");
-
-            RosterPlayer viewer = null;
-            final List<RosterPlayer> allPlayers = new ArrayList<>();
-            for (JsonElement element : playersArray) {
-                final RosterPlayer parsed = parseRosterPlayer(element.getAsJsonObject());
-                allPlayers.add(parsed);
-                if (parsed.name().equals(ownerName)) {
-                    viewer = parsed;
-                }
-            }
-            require(viewer != null, "Owner '" + ownerName + "' not found in roster " + rosterPath);
-
-            final List<RosterPlayer> selectedBots = new ArrayList<>();
-            for (String botName : BOT_ROSTER_NAMES) {
-                final RosterPlayer match =
-                        allPlayers.stream()
-                                .filter(p -> p.name().equals(botName))
-                                .findFirst()
-                                .orElseThrow(
-                                        () ->
-                                                new AssertionError(
-                                                        "Roster player '"
-                                                                + botName
-                                                                + "' missing from "
-                                                                + rosterPath));
-                selectedBots.add(match);
-            }
-            LOGGER.info(
-                    "Loaded verified Mojang gallery roster: viewer={}, bots={}",
-                    viewer.name(),
-                    selectedBots.stream().map(RosterPlayer::name).toList());
-            return new GalleryRoster(viewer, selectedBots);
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed reading gallery roster " + rosterPath, e);
-        }
-    }
-
-    private static RosterPlayer parseRosterPlayer(final JsonObject obj) {
-        final String name = requiredString(obj, "name");
-        final UUID uuid = UUID.fromString(requiredString(obj, "uuid"));
-        final String texturesValue = requiredString(obj, "textures_value");
-        final String texturesSignature = requiredString(obj, "textures_signature");
-        return new RosterPlayer(name, uuid, texturesValue, texturesSignature);
-    }
-
-    private static String requiredString(final JsonObject obj, final String key) {
-        require(
-                obj.has(key) && !obj.get(key).isJsonNull(),
-                "Missing required key '" + key + "' in gallery roster");
-        final String value = obj.get(key).getAsString();
-        require(!value.isBlank(), "Blank required key '" + key + "' in gallery roster");
-        return value;
-    }
-
-    private static GameProfile buildProfile(final RosterPlayer entry, final UUID overrideId) {
-        final ImmutableMultimap.Builder<String, Property> builder = ImmutableMultimap.builder();
-        builder.put(
-                "textures",
-                new Property("textures", entry.texturesValue(), entry.texturesSignature()));
-        return new GameProfile(overrideId, entry.name(), new PropertyMap(builder.build()));
-    }
-
-    private static void applyViewerRosterSkin(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final String playerName,
-            final RosterPlayer viewerRoster) {
-        final Object previousPlayer = context.computeOnClient(client -> client.player);
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerPlayer viewer = player(minecraftServer, playerName);
-                    final GameProfile texturedProfile =
-                            buildProfile(viewerRoster, viewer.getUUID());
-                    final RegistryFriendlyByteBuf buf =
-                            new RegistryFriendlyByteBuf(
-                                    Unpooled.buffer(), minecraftServer.registryAccess());
-                    try {
-                        final EnumSet<ClientboundPlayerInfoUpdatePacket.Action> actions =
-                                EnumSet.of(
-                                        ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
-                                        ClientboundPlayerInfoUpdatePacket.Action.UPDATE_GAME_MODE,
-                                        ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED,
-                                        ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT);
-                        buf.writeEnumSet(actions, ClientboundPlayerInfoUpdatePacket.Action.class);
-                        buf.writeVarInt(1);
-                        buf.writeUUID(viewer.getUUID());
-                        ByteBufCodecs.PLAYER_NAME.encode(buf, texturedProfile.name());
-                        ByteBufCodecs.GAME_PROFILE_PROPERTIES.encode(
-                                buf, texturedProfile.properties());
-                        GameType.STREAM_CODEC.encode(buf, viewer.gameMode());
-                        buf.writeBoolean(true);
-                        buf.writeBoolean(true);
-                        final ClientboundPlayerInfoUpdatePacket addPacket =
-                                ClientboundPlayerInfoUpdatePacket.STREAM_CODEC.decode(buf);
-                        viewer.connection.send(
-                                new ClientboundPlayerInfoRemovePacket(List.of(viewer.getUUID())));
-                        viewer.connection.send(addPacket);
-                        // AbstractClientPlayer caches its initial PlayerInfo
-                        // (AbstractClientPlayer.java:35-41). A same-dimension respawn recreates
-                        // LocalPlayer so it binds to the updated textured PlayerInfo
-                        // (ClientPacketListener.java:1251-1308).
-                        viewer.connection.send(
-                                new ClientboundRespawnPacket(
-                                        viewer.createCommonSpawnInfo(viewer.level()),
-                                        ClientboundRespawnPacket.KEEP_ALL_DATA));
-                        viewer.connection.send(
-                                new ClientboundGameEventPacket(
-                                        ClientboundGameEventPacket.LEVEL_CHUNKS_LOAD_START, 0.0F));
-                        viewer.connection.teleport(
-                                viewer.getX(),
-                                viewer.getY(),
-                                viewer.getZ(),
-                                viewer.getYRot(),
-                                viewer.getXRot());
-                    } finally {
-                        buf.release();
-                    }
-                });
-        context.waitFor(
-                client ->
-                        client.gui.screen() == null
-                                && client.player != null
-                                && client.player != previousPlayer
-                                && !client.player.isRemoved(),
-                SYNC_TIMEOUT_TICKS);
-        context.waitTick();
-    }
-
-    private static void waitForRosterSkins(final ClientGameTestContext context) {
-        context.waitFor(
-                client -> {
-                    if (client.getConnection() == null || client.player == null) {
-                        return false;
-                    }
-                    for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
-                        info.getSkin();
-                        final CompletableFuture<?> future =
-                                client.getSkinManager().get(info.getProfile());
-                        if (!future.isDone()) {
-                            return false;
-                        }
-                    }
-                    final PlayerSkin viewerSkin = client.player.getSkin();
-                    final String viewerPath = viewerSkin.body().texturePath().getPath();
-                    return viewerSkin.secure() && !isDefaultSkinPath(viewerPath);
+        NaturalGallery.run(
+                context,
+                Difficulty.PEACEFUL,
+                level -> {
+                    new SkatePark(
+                                    level,
+                                    BlockPos.containing(PARK_SITE.position()).below(),
+                                    Direction.NORTH,
+                                    Direction.EAST)
+                            .build();
+                    new SandstoneArena(
+                                    level,
+                                    BlockPos.containing(MELEE_SITE.position()).below(),
+                                    Direction.SOUTH,
+                                    Direction.WEST)
+                            .build();
+                    return CLOSEUP_SITE;
                 },
-                SKIN_WAIT_TICKS);
-        context.runOnClient(
-                client -> {
-                    require(client.getConnection() != null, "Expected active client connection");
-                    require(client.player != null, "Expected active local player");
-                    require(client.level != null, "Expected active client level");
-                    for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
-                        assertVerifiedSkin(info.getProfile().name(), info.getSkin());
-                    }
-                    assertVerifiedSkin(
-                            client.player.getGameProfile().name() + " (LocalPlayer)",
-                            client.player.getSkin());
-                    for (AbstractClientPlayer entity : client.level.players()) {
-                        assertVerifiedSkin(
-                                entity.getGameProfile().name() + " (Entity)", entity.getSkin());
-                    }
-                });
+                this::takePictures);
     }
 
-    private static boolean isDefaultSkinPath(final String texturePath) {
-        return texturePath.contains("entity/player/wide/")
-                || texturePath.contains("entity/player/slim/");
+    private void takePictures(final NaturalGallery session) {
+        gallery = session;
+        bots = gallery.join(SKATERS.stream().map(gallery.roster()::friend).toList());
+        if (gallery.wants(CLOSEUP)) {
+            closeup();
+        }
+        if (gallery.wants(FROZEN_OCEAN)) {
+            frozenOcean();
+        }
+        if (gallery.wants(SKATE_PARK)) {
+            skatePark();
+        }
+        if (gallery.wants(ICE_RANGED)) {
+            iceRanged();
+        }
+        if (gallery.wants(ROLLER_MELEE)) {
+            rollerMelee();
+        }
     }
 
-    private static void assertVerifiedSkin(final String label, final PlayerSkin skin) {
-        final String texturePath = skin.body().texturePath().getPath();
-        LOGGER.info(
-                "Verified Mojang skin '{}' -> {} (secure={})", label, texturePath, skin.secure());
-        require(
-                skin.secure() && !isDefaultSkinPath(texturePath),
-                "Player '"
-                        + label
-                        + "' did not load a verified Mojang skin: path="
-                        + texturePath
-                        + " secure="
-                        + skin.secure());
-    }
-
-    /**
-     * Overrides the client skin model to 3px slim arms for {@code targetName} so textures authored
-     * for slim arms (Deluxe_Dave) render without black inner-arm seams. PlayerInfo.skinLookup
-     * (PlayerInfo.java:17, 83-89) feeds AbstractClientPlayer.getSkin()
-     * (AbstractClientPlayer.java:59-62) and EntityRenderDispatcher.getAvatarRenderer()
-     * (EntityRenderDispatcher.java:98-106).
-     */
-    private static void applySlimArmOverride(
-            final ClientGameTestContext context, final String targetName) {
-        context.runOnClient(
-                client -> {
-                    require(client.getConnection() != null, "Expected active client connection");
-                    boolean applied = false;
-                    for (PlayerInfo info : client.getConnection().getOnlinePlayers()) {
-                        if (!targetName.equalsIgnoreCase(info.getProfile().name())) {
-                            continue;
-                        }
-                        // Force lazy skinLookup initialization before wrapping
-                        // (PlayerInfo.java:83-88).
-                        info.getSkin();
-                        try {
-                            final Field lookupField =
-                                    PlayerInfo.class.getDeclaredField("skinLookup");
-                            lookupField.setAccessible(true);
-                            @SuppressWarnings("unchecked")
-                            final Supplier<PlayerSkin> original =
-                                    (Supplier<PlayerSkin>) lookupField.get(info);
-                            final Supplier<PlayerSkin> slimSupplier =
-                                    () -> {
-                                        final PlayerSkin base = original.get();
-                                        return new PlayerSkin(
-                                                base.body(),
-                                                base.cape(),
-                                                base.elytra(),
-                                                PlayerModelType.SLIM,
-                                                base.secure());
-                                    };
-                            lookupField.set(info, slimSupplier);
-                        } catch (ReflectiveOperationException e) {
-                            throw new IllegalStateException(
-                                    "Failed to apply SLIM arm model override for " + targetName, e);
-                        }
-                        require(
-                                info.getSkin().model() == PlayerModelType.SLIM,
-                                "Expected SLIM model for "
-                                        + targetName
-                                        + ", got "
-                                        + info.getSkin().model());
-                        applied = true;
-                    }
-                    require(applied, "Expected PlayerInfo entry for " + targetName);
-                });
-        context.waitTick();
-    }
-
-    private static void configureNormalWorld(
-            final WorldCreationUiState uiState, final String seed) {
-        final Holder<WorldPreset> normalPreset =
-                uiState.getSettings()
-                        .worldgenLoadContext()
-                        .lookupOrThrow(Registries.WORLD_PRESET)
-                        .getOrThrow(WorldPresets.NORMAL);
-        uiState.setWorldType(new WorldCreationUiState.WorldTypeEntry(normalPreset));
-        uiState.setSeed(seed);
-        uiState.setGenerateStructures(true);
-        uiState.setDifficulty(Difficulty.PEACEFUL);
-    }
-
-    private static Properties naturalServerProperties(final String seed) {
-        final Properties properties = new Properties();
-        properties.setProperty(
-                "server-port", Integer.toString(ClientGameTestServers.findAvailablePort()));
-        properties.setProperty("level-type", WorldPresets.NORMAL.identifier().toString());
-        properties.setProperty("level-seed", seed);
-        properties.setProperty("generate-structures", "true");
-        properties.setProperty("view-distance", Integer.toString(GALLERY_VIEW_DISTANCE));
-        properties.setProperty(
-                "simulation-distance", Integer.toString(GALLERY_SIMULATION_DISTANCE));
-        properties.setProperty("spawn-protection", "0");
-        properties.setProperty("difficulty", "peaceful");
-        properties.setProperty("max-players", Integer.toString(MAX_PLAYERS));
-        properties.setProperty("max-tick-time", "-1");
-        return properties;
-    }
-
-    private static void configureDaylightAndRules(final MinecraftServer server) {
-        EnumGalleryShot.CLOSEUP.setTime(server);
-        server.getCommands()
-                .performPrefixedCommand(
-                        server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
-        server.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
-        server.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
-        server.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
-        server.getGameRules().set(GameRules.PVP, true, server);
-        server.getGameRules().set(GameRules.SHOW_ADVANCEMENT_MESSAGES, false, server);
-        server.getGameRules().set(GameRules.RESPAWN_RADIUS, 0, server);
-        // Disable peaceful health/food regen so varied playthrough vitals persist until capture
-        // (GameRules.java:62, ServerPlayer.java:756-773, FoodData.java:44-59).
-        server.getGameRules().set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
-        // Disable waypoint locator bar via vanilla game rule (GameRules.java:49 in 26.3).
-        server.getGameRules().set(GameRules.LOCATOR_BAR, false, server);
-    }
-
-    private static void captureCloseupShot(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final String playerName,
-            final List<GalleryBot> bots,
-            final SceneSite oceanSite,
-            final Path outputDir) {
-        final float vistaYaw = oceanSite.yaw();
-        final float cameraYaw = wrapDegrees(vistaYaw + HALF_TURN_DEGREES);
-        final Vec3 forward = horizontalForward(cameraYaw);
-        final Vec3 right = horizontalRight(cameraYaw);
-        final Vec3 viewerPos = oceanSite.origin();
-        final Vec3 friendPos =
-                viewerPos
-                        .add(right.scale(CLOSEUP_FRIEND_SIDE_OFFSET))
-                        .add(forward.scale(CLOSEUP_FRIEND_BACK_OFFSET));
-
-        server.runOnServer(
-                minecraftServer -> {
-                    EnumGalleryShot.CLOSEUP.setTime(minecraftServer);
-                    final ServerPlayer viewer = player(minecraftServer, playerName);
-                    final ServerLevel level = viewer.level();
-                    resetScene(level, viewerPos, bots);
-                    freezeOceanSurface(level, BlockPos.containing(viewerPos), OCEAN_FREEZE_RADIUS);
-                    clearStrayOceanIcebergs(level, viewerPos, vistaYaw);
-
-                    viewer.setGameMode(GameType.SURVIVAL);
-                    viewer.getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(CLOSEUP_CAMERA_DISTANCE);
-                    equipIceSkater(
-                            viewer.getInventory(),
-                            viewer::setItemSlot,
-                            skateStack(level, EnumSkateKind.ICE, null, true));
-                    viewer.getInventory().setSelectedSlot(SLOT_ZERO);
-                    applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
-                    teleportPlayer(viewer, viewerPos, cameraYaw, CLOSEUP_PITCH);
-
-                    final ServerPlayer friend = bots.get(0).player();
+    private void closeup() {
+        final GalleryView view =
+                new GalleryView(CLOSEUP_SITE.position(), 0.0F, CLOSEUP_SITE.pitch());
+        final GalleryView friendView = view.movedTo(view.at(-0.08D, 1.52D, 0.0D));
+        final ServerPlayer friend = bots.getFirst().player();
+        gallery.onServer(
+                viewer -> {
+                    clearRink(viewer.level(), CLOSEUP_SITE);
+                    iceKit(viewer.level()).vitals(20.0F, 20, 27, 0.62F, 0.0F).equip(viewer);
+                    view.place(viewer);
+                    iceKit(viewer.level()).equip(friend);
                     friend.setGameMode(GameType.SURVIVAL);
-                    matchLoadout(viewer, friend);
-                    applyPlaythroughVitals(friend, 20.0F, 0.0F, 20, 15, 0.30F);
-                    teleportPlayer(friend, friendPos, cameraYaw, CLOSEUP_PITCH);
-                    friend.setShiftKeyDown(true);
-                    friend.setPose(Pose.CROUCHING);
-                    syncBotState(level, friend);
+                    friendView.place(friend);
                 });
-
-        waitForPlayerAt(context, viewerPos);
-        context.runOnClient(
-                client -> {
-                    client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-                    client.options.fov().set(NORMAL_FOV);
-                    client.player
-                            .getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(CLOSEUP_CAMERA_DISTANCE);
-                    client.player.getInventory().setSelectedSlot(SLOT_ZERO);
-                    client.player.setYRot(cameraYaw);
-                    client.player.setXRot(CLOSEUP_PITCH);
-                    client.player.setYBodyRot(cameraYaw);
-                    client.player.yBodyRotO = cameraYaw;
-                    client.player.setYHeadRot(cameraYaw);
-                });
-        waitForSceneReady(context);
-
+        gallery.cameraDistance(4.15D);
+        gallery.look(view, CameraType.THIRD_PERSON_FRONT);
+        gallery.settle();
+        final ClientGameTestContext context = gallery.context();
         context.getInput().holdKey(options -> options.keyShift);
         try {
-            final float crouchEyeHeight =
-                    server.computeOnServer(
-                            minecraftServer ->
-                                    bots.get(0).player().getDimensions(Pose.CROUCHING).eyeHeight());
             for (int tick = 0; tick < CLOSEUP_POSE_TICKS; tick++) {
-                final Vec3 camPos =
+                final Vec3 camera =
                         context.computeOnClient(
                                 client -> client.gameRenderer.mainCamera().position());
-                final Vec3 friendEye = friendPos.add(0.0D, crouchEyeHeight, 0.0D);
-                final float friendYaw = yawTowards(friendEye, camPos);
-                final float friendPitch = pitchTowards(friendEye, camPos);
-                server.runOnServer(
-                        minecraftServer -> {
-                            final ServerPlayer viewer = player(minecraftServer, playerName);
-                            applyPlaythroughVitals(viewer, 20.0F, 0.0F, 20, 27, 0.62F);
-                            final ServerPlayer friend = bots.get(0).player();
-                            friend.setShiftKeyDown(true);
-                            friend.setPose(Pose.CROUCHING);
-                            friend.setYRot(friendYaw);
-                            friend.setYBodyRot(friendYaw);
-                            friend.setYHeadRot(friendYaw);
-                            friend.setXRot(friendPitch);
-                            syncBotState(minecraftServer.overworld(), friend);
-                        });
-                context.runOnClient(
-                        client -> {
-                            client.player.setYRot(cameraYaw);
-                            client.player.setXRot(CLOSEUP_PITCH);
-                            client.player.setYBodyRot(cameraYaw);
-                            client.player.yBodyRotO = cameraYaw;
-                            client.player.setYHeadRot(cameraYaw);
-                        });
+                gallery.onServer(_ -> crouchFacing(bots.getFirst(), camera));
+                gallery.turnClient(view);
                 context.waitTick();
             }
-            clearHudNoise(context);
-            captureShot(context, outputDir, EnumGalleryShot.CLOSEUP);
+            context.runOnClient(client -> client.particleEngine.clearParticles());
+            capture(CLOSEUP);
         } finally {
             context.getInput().releaseKey(options -> options.keyShift);
-            server.runOnServer(
-                    minecraftServer -> {
-                        final ServerPlayer friend = bots.get(0).player();
-                        friend.setShiftKeyDown(false);
-                        friend.setPose(Pose.STANDING);
-                    });
         }
     }
 
-    /**
-     * Shot 2: Wide-open flat Frozen Ocean skating with realistic high-speed player spacing,
-     * iron-to-diamond gear, standard hotbar, and 26.3 spears.
-     */
-    private static void captureFrozenOceanShot(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final String playerName,
-            final List<GalleryBot> bots,
-            final SceneSite oceanSite,
-            final Path outputDir) {
-        final float yaw = oceanSite.yaw();
-        final Vec3 forward = horizontalForward(yaw);
-        final Vec3 right = horizontalRight(yaw);
-        final Vec3 viewerHero = oceanSite.origin().add(forward.scale(4.0D));
-        final Vec3 viewerStart = viewerHero.subtract(forward.scale(OCEAN_VIEWER_LEAD));
+    private static void crouchFacing(final GalleryBot bot, final Vec3 point) {
+        final ServerPlayer player = bot.player();
+        player.setShiftKeyDown(true);
+        player.setPose(Pose.CROUCHING);
+        final Vec3 eye = player.position().add(0.0D, player.getEyeHeight(Pose.CROUCHING), 0.0D);
+        new GalleryView(
+                        player.position(),
+                        GalleryView.yawTowards(eye, point),
+                        GalleryView.pitchTowards(eye, point))
+                .place(player);
+        bot.sync();
+    }
 
-        final Vec3 s0Start = viewerHero.add(forward.scale(15.0D)).add(right.scale(-3.5D));
-        final Vec3 s0End = viewerHero.add(forward.scale(11.5D)).add(right.scale(-10.5D));
-        final Vec3 s1Start = viewerHero.add(forward.scale(11.5D)).add(right.scale(4.5D));
-        final Vec3 s1End = viewerHero.add(forward.scale(14.5D)).add(right.scale(12.5D));
-        final Vec3 s2Start = viewerHero.add(forward.scale(29.0D)).add(right.scale(-2.0D));
-        final Vec3 s2End = viewerHero.add(forward.scale(19.0D)).add(right.scale(-6.0D));
-        final Vec3 s3Start = viewerHero.add(forward.scale(30.0D)).add(right.scale(4.0D));
-        final Vec3 s3End = viewerHero.add(forward.scale(22.0D)).add(right.scale(9.5D));
-        final Vec3 s4Start = viewerHero.add(forward.scale(21.0D)).add(right.scale(-19.0D));
-        final Vec3 s4End = viewerHero.add(forward.scale(30.0D)).add(right.scale(-12.5D));
-
-        final List<SkaterPlan> skaters =
+    private void frozenOcean() {
+        final GalleryView hero = OCEAN_SITE.movedTo(OCEAN_SITE.at(4.0D, 0.0D, 0.0D));
+        final List<Skater> skaters =
                 List.of(
-                        new SkaterPlan(
-                                bots.get(0),
-                                s0Start,
-                                s0End,
-                                yawTowards(s0Start, s0End),
-                                3.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.COUCH_SPEAR),
-                        new SkaterPlan(
-                                bots.get(1),
-                                s1Start,
-                                s1End,
-                                yawTowards(s1Start, s1End),
-                                2.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.COUCH_SPEAR),
-                        new SkaterPlan(
-                                bots.get(2),
-                                s2Start,
-                                s2End,
-                                yawTowards(s2Start, s2End),
-                                1.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.SKATE),
-                        new SkaterPlan(
-                                bots.get(3),
-                                s3Start,
-                                s3End,
-                                yawTowards(s3Start, s3End),
-                                2.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.COUCH_SPEAR),
-                        new SkaterPlan(
-                                bots.get(4),
-                                s4Start,
-                                s4End,
-                                yawTowards(s4Start, s4End),
-                                1.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.SKATE));
+                        iceSkater(0, hero, 15.0D, -3.5D, 11.5D, -10.5D, Action.USE_MAIN_HAND),
+                        iceSkater(1, hero, 11.5D, 4.5D, 14.5D, 12.5D, Action.USE_MAIN_HAND),
+                        iceSkater(2, hero, 29.0D, -2.0D, 19.0D, -6.0D, Action.SKATE),
+                        iceSkater(3, hero, 30.0D, 4.0D, 22.0D, 9.5D, Action.USE_MAIN_HAND),
+                        iceSkater(4, hero, 21.0D, -19.0D, 30.0D, -12.5D, Action.SKATE));
+        gallery.cameraDistance(4.6D);
+        stage(
+                hero.movedTo(hero.at(-4.8D, 0.0D, 0.0D)),
+                CameraType.THIRD_PERSON_BACK,
+                skaters,
+                viewer -> {
+                    clearRink(viewer.level(), hero);
+                    return iceKit(viewer.level()).selected(1).vitals(18.0F, 18, 14, 0.35F, 0.0F);
+                });
+        whileSkating(
+                skaters,
+                () -> {
+                    skate(skaters, OCEAN_TICKS, false);
+                    capture(FROZEN_OCEAN);
+                });
+    }
 
-        server.runOnServer(
-                minecraftServer -> {
-                    EnumGalleryShot.FROZEN_OCEAN.setTime(minecraftServer);
-                    final ServerPlayer viewer = player(minecraftServer, playerName);
-                    final ServerLevel level = viewer.level();
-                    resetScene(level, viewerHero, bots);
-                    freezeOceanSurface(level, BlockPos.containing(viewerHero), OCEAN_FREEZE_RADIUS);
-                    clearStrayOceanIcebergs(level, viewerHero, yaw);
+    private void skatePark() {
+        final GalleryView park = PARK_SITE;
+        final List<Skater> skaters =
+                List.of(
+                        parkSkater(
+                                0, park.at(18.5D, -13.5D, -3.0D), park.at(24.0D, -12.0D, -1.0D), -6.0F),
+                        parkSkater(
+                                1, park.at(11.5D, 13.5D, 0.0D), park.at(15.0D, 12.0D, 1.0D), -6.0F),
+                        parkSkater(
+                                2, park.at(16.0D, -2.5D, 1.0D), park.at(21.0D, -1.5D, 1.0D), 2.0F),
+                        parkSkater(
+                                3, park.at(32.5D, 13.5D, 0.0D), park.at(38.0D, 12.0D, 2.0D), -10.0F),
+                        parkSkater(
+                                4, park.at(39.5D, -11.5D, 0.0D), park.at(42.5D, -3.5D, 0.0D), 2.0F));
+        gallery.cameraDistance(6.0D);
+        stage(
+                park.movedTo(park.at(-1.1D, 0.0D, 0.0D)),
+                CameraType.THIRD_PERSON_BACK,
+                skaters,
+                viewer -> {
+                    gallery.clearScene(viewer.level(), park.position());
+                    return rollerKit().vitals(20.0F, 19, 8, 0.78F, 0.0F);
+                });
+        whileSkating(
+                skaters,
+                () -> {
+                    skateOnGround(skaters);
+                    capture(SKATE_PARK);
+                });
+    }
+
+    private void iceRanged() {
+        final GalleryView hero = RANGED_SITE.movedTo(RANGED_SITE.at(3.0D, 0.0D, 0.0D));
+        final Vec3 opponent = hero.at(17.5D, 0.0D, 0.0D);
+        final Vec3 leftNear = hero.at(20.0D, -15.5D, 0.0D);
+        final Vec3 leftFar = hero.at(28.5D, -7.5D, 0.0D);
+        final Vec3 rightFar = hero.at(28.5D, 7.5D, 0.0D);
+        final Vec3 rightNear = hero.at(20.0D, 15.5D, 0.0D);
+        final List<Skater> skaters =
+                List.of(
+                        archer(0, hero.at(22.5D, 1.8D, 0.0D), opponent, hero.position()),
+                        archer(1, hero.at(17.0D, -21.0D, 0.0D), leftNear, leftFar),
+                        archer(2, hero.at(34.0D, -4.0D, 0.0D), leftFar, leftNear),
+                        archer(3, hero.at(34.0D, 4.0D, 0.0D), rightFar, rightNear),
+                        archer(4, hero.at(17.0D, 21.0D, 0.0D), rightNear, rightFar));
+        stage(
+                hero.movedTo(hero.at(-3.4D, 0.0D, 0.0D)),
+                CameraType.FIRST_PERSON,
+                skaters,
+                viewer -> {
+                    gallery.clearScene(viewer.level(), hero.position());
+                    FrozenRink.freeze(viewer.level(), hero.position());
+                    return iceKit(viewer.level()).selected(2).vitals(14.0F, 17, 31, 0.48F, 4.0F);
+                });
+        gallery.context().getInput().holdKey(options -> options.keyUse);
+        try {
+            whileSkating(
+                    skaters,
+                    () -> {
+                        skate(skaters, RANGED_TICKS, false);
+                        gallery.onServer(viewer -> shootArrows(viewer, hero));
+                        skate(skaters, ARROW_FLIGHT_TICKS, true);
+                        gallery.clearHud();
+                        gallery.aimAt(bots.getFirst().player(), TORSO_HEIGHT);
+                        capture(ICE_RANGED);
+                    });
+        } finally {
+            gallery.context().getInput().releaseKey(options -> options.keyUse);
+        }
+    }
+
+    private void shootArrows(final ServerPlayer viewer, final GalleryView hero) {
+        final ServerPlayer opponent = bots.getFirst().player();
+        final GalleryView from = hero.movedTo(viewer.position());
+        shoot(
+                viewer,
+                from.at(5.8D, 0.35D, Avatar.DEFAULT_EYE_HEIGHT - 0.15D),
+                opponent.position().add(0.0D, TORSO_HEIGHT + 0.15D, 0.0D),
+                false);
+        shoot(
+                opponent,
+                hero.movedTo(opponent.position())
+                        .at(0.0D, -0.65D, Avatar.DEFAULT_EYE_HEIGHT + 0.05D),
+                from.at(5.5D, -1.4D, Avatar.DEFAULT_EYE_HEIGHT + 0.25D),
+                true);
+        shootAt(bots.get(1).player(), bots.get(2).player(), false);
+        shootAt(bots.get(3).player(), bots.get(4).player(), true);
+    }
+
+    private static void shootAt(
+            final ServerPlayer shooter, final ServerPlayer target, final boolean spectral) {
+        shoot(
+                shooter,
+                shooter.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.1D, 0.0D),
+                target.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.45D, 0.0D),
+                spectral);
+    }
+
+    private static void shoot(
+            final ServerPlayer shooter, final Vec3 from, final Vec3 to, final boolean spectral) {
+        final Vec3 nock = from.add(to.subtract(from).normalize().scale(ARROW_NOCK_DISTANCE));
+        ClientGameTestScenes.shootArrow(shooter.level(), shooter, nock, to, ARROW_SPEED, spectral);
+    }
+
+    private void rollerMelee() {
+        final GalleryView hero = MELEE_SITE.movedTo(MELEE_SITE.at(1.0D, 0.0D, 0.0D));
+        final Vec3 opponent = hero.at(3.8D, 0.0D, 0.0D);
+        final Vec3 leftNear = hero.at(11.0D, -8.2D, 0.0D);
+        final Vec3 leftFar = hero.at(12.8D, -4.8D, 0.0D);
+        final Vec3 rightFar = hero.at(12.5D, 4.8D, 0.0D);
+        final Vec3 rightNear = hero.at(11.2D, 8.4D, 0.0D);
+        final List<Skater> skaters =
+                List.of(
+                        fighter(
+                                0,
+                                hero.at(6.0D, -1.2D, 0.0D),
+                                opponent,
+                                hero.position(),
+                                Action.RAISE_SHIELD),
+                        fighter(1, hero.at(9.4D, -10.8D, 0.0D), leftNear, leftFar, Action.SKATE),
+                        fighter(
+                                2,
+                                hero.at(14.4D, -2.4D, 0.0D),
+                                leftFar,
+                                leftNear,
+                                Action.RAISE_SHIELD),
+                        fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, rightNear, Action.SKATE),
+                        fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, rightFar, Action.SKATE));
+        stage(
+                hero.movedTo(hero.at(-2.8D, 0.0D, 0.0D)),
+                CameraType.FIRST_PERSON,
+                skaters,
+                viewer -> {
+                    gallery.clearScene(viewer.level(), MELEE_SITE.position());
+                    return rollerKit().vitals(15.0F, 16, 19, 0.85F, 2.0F);
+                });
+        whileSkating(
+                skaters,
+                () -> {
+                    skate(skaters, MELEE_TICKS, false);
+                    gallery.onServer(this::clash);
+                    gallery.context().runOnClient(client -> swing(client.player));
+                    skate(skaters, SWING_TICKS, true);
+                    gallery.clearHud();
+                    gallery.aimAt(bots.getFirst().player(), TORSO_HEIGHT);
+                    capture(ROLLER_MELEE);
+                });
+    }
+
+    private void clash(final ServerPlayer viewer) {
+        swing(viewer);
+        swing(bots.get(3).player());
+        swing(bots.get(4).player());
+        spark(viewer, bots.get(0).player(), 0.65D);
+        spark(bots.get(1).player(), bots.get(2).player(), 0.52D);
+        spark(bots.get(3).player(), bots.get(4).player(), 0.50D);
+    }
+
+    private static void swing(final Player player) {
+        player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+    }
+
+    private static void spark(
+            final ServerPlayer attacker, final ServerPlayer target, final double share) {
+        final Vec3 at =
+                attacker.position().lerp(target.position(), share).add(0.0D, TORSO_HEIGHT, 0.0D);
+        attacker.level()
+                .sendParticles(
+                        ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        attacker.level()
+                .sendParticles(
+                        ParticleTypes.CRIT, at.x, at.y, at.z, 9, 0.35D, 0.25D, 0.35D, 0.12D);
+    }
+
+    private void clearRink(final ServerLevel level, final GalleryView site) {
+        gallery.clearScene(level, site.position());
+        FrozenRink.freeze(level, site.position());
+        FrozenRink.clearIcebergs(level, site.position(), site.yaw());
+    }
+
+    private void stage(
+            final GalleryView start,
+            final CameraType camera,
+            final List<Skater> skaters,
+            final Function<ServerPlayer, GalleryKit> prepare) {
+        gallery.onServer(
+                viewer -> {
                     viewer.setGameMode(GameType.SURVIVAL);
-                    viewer.getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(OCEAN_CAMERA_DISTANCE);
-                    equipViewerFrozenOcean(viewer, level);
-                    teleportPlayer(viewer, viewerStart, yaw, OCEAN_SKATE_PITCH);
-                    stageSkatersAtStart(viewer, skaters);
+                    final GalleryKit kit = prepare.apply(viewer);
+                    kit.equip(viewer);
+                    start.place(viewer);
+                    for (Skater skater : skaters) {
+                        final ServerPlayer player = skater.bot().player();
+                        player.setGameMode(GameType.SURVIVAL);
+                        kit.equip(player);
+                        skater.at(skater.start()).place(player);
+                        skater.bot().sync();
+                    }
                 });
+        gallery.look(start, camera);
+        gallery.settle();
+        gallery.onServer(_ -> skaters.forEach(skater -> skater.bot().sync()));
+    }
 
-        waitForPlayerAt(context, viewerStart);
-        context.runOnClient(
-                client -> {
-                    client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                    client.options.fov().set(NORMAL_FOV);
-                    client.player
-                            .getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(OCEAN_CAMERA_DISTANCE);
-                    client.player.getInventory().setSelectedSlot(SLOT_ONE);
-                    client.player.setYRot(yaw);
-                    client.player.setXRot(OCEAN_SKATE_PITCH);
-                });
-        waitForSceneReady(context);
-        syncAllBots(server, skaters);
-
+    private void whileSkating(final List<Skater> skaters, final Runnable action) {
+        final ClientGameTestContext context = gallery.context();
         context.getInput().holdKey(options -> options.keyUp);
         try {
-            startBotActions(server, skaters);
-            runSkatingTicks(context, server, skaters, OCEAN_SKATE_TICKS, EnumMotion.LINEAR);
-            clearHudNoise(context);
-            captureShot(context, outputDir, EnumGalleryShot.FROZEN_OCEAN);
+            gallery.onServer(_ -> skaters.forEach(Skater::act));
+            action.run();
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
-            stopBotActions(server, skaters);
         }
     }
 
-    private static SkaterPlan parkSkater(
-            final GalleryBot bot, final Vec3 start, final Vec3 end, final float pitch) {
-        return new SkaterPlan(
-                bot,
+    /** Moves the skaters along their lines, or lets them coast on at that speed. */
+    private void skate(final List<Skater> skaters, final int ticks, final boolean coast) {
+        for (int step = 1; step <= ticks; step++) {
+            final double progress = (double) step / ticks;
+            final boolean trail = step % 2 == 0;
+            gallery.onServer(
+                    _ -> {
+                        for (Skater skater : skaters) {
+                            final Vec3 from = skater.bot().player().position();
+                            final Vec3 line = skater.end().subtract(skater.start());
+                            final Vec3 to =
+                                    coast
+                                            ? from.add(line.scale(1.0D / COAST_STEP_DIVISOR))
+                                            : skater.start().add(line.scale(progress));
+                            skater.moveTo(to, to.subtract(from), trail);
+                        }
+                    });
+            gallery.context().waitTick();
+        }
+    }
+
+    private void skateOnGround(final List<Skater> skaters) {
+        for (int step = 1; step <= PARK_TICKS; step++) {
+            final double progress = (double) step / PARK_TICKS;
+            final boolean trail = step % 2 == 0;
+            gallery.onServer(
+                    _ -> {
+                        for (Skater skater : skaters) {
+                            skater.moveTo(skater.onGround(progress), Vec3.ZERO, trail);
+                        }
+                    });
+            gallery.context().waitTick();
+        }
+    }
+
+    private void capture(final String name) {
+        gallery.clearHud();
+        gallery.context()
+                .runOnClient(
+                        client -> {
+                            for (AbstractClientPlayer skater : client.level.players()) {
+                                for (EquipmentSlot slot : EquipmentSlot.values()) {
+                                    ClientGameTestScenes.require(
+                                            skater.isSpectator()
+                                                    || ItemStack.matches(
+                                                            client.player.getItemBySlot(slot),
+                                                            skater.getItemBySlot(slot)),
+                                            name
+                                                    + ": other "
+                                                    + slot
+                                                    + " on "
+                                                    + skater.getScoreboardName());
+                                }
+                            }
+                        });
+        gallery.capture(name);
+    }
+
+    private Skater iceSkater(
+            final int bot,
+            final GalleryView hero,
+            final double startAhead,
+            final double startRight,
+            final double endAhead,
+            final double endRight,
+            final Action action) {
+        final Vec3 start = hero.at(startAhead, startRight, 0.0D);
+        final Vec3 end = hero.at(endAhead, endRight, 0.0D);
+        return new Skater(
+                bots.get(bot),
                 start,
                 end,
-                yawTowards(start, end),
+                GalleryView.yawTowards(start, end),
+                2.0F,
+                ParticleTypes.SNOWFLAKE,
+                action);
+    }
+
+    private Skater parkSkater(
+            final int bot, final Vec3 start, final Vec3 end, final float pitch) {
+        return new Skater(
+                bots.get(bot),
+                start,
+                end,
+                GalleryView.yawTowards(start, end),
                 pitch,
-                EnumSkateKind.ROLLER,
-                EnumBotAction.SKATE);
+                rollerDust(),
+                Action.SKATE);
     }
 
-    private static void captureSkateParkShot(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final String playerName,
-            final List<GalleryBot> bots,
-            final SceneSite park,
-            final Path outputDir) {
-        final float yaw = park.yaw();
-        final Vec3 forward = horizontalForward(yaw);
-        final Vec3 right = horizontalRight(yaw);
-        final Vec3 viewerHero = park.origin().add(forward.scale(2.5D));
-        final Vec3 viewerStart = viewerHero.subtract(forward.scale(PARK_VIEWER_LEAD));
-
-        final List<SkaterPlan> skaters =
-                List.of(
-                        parkSkater(
-                                bots.get(0),
-                                park.origin()
-                                        .add(forward.scale(18.5D))
-                                        .add(right.scale(-13.5D))
-                                        .add(0.0D, -3.0D, 0.0D),
-                                park.origin()
-                                        .add(forward.scale(24.0D))
-                                        .add(right.scale(-12.0D))
-                                        .add(0.0D, -1.0D, 0.0D),
-                                -6.0F),
-                        parkSkater(
-                                bots.get(1),
-                                park.origin().add(forward.scale(11.5D)).add(right.scale(13.5D)),
-                                park.origin()
-                                        .add(forward.scale(15.0D))
-                                        .add(right.scale(12.0D))
-                                        .add(0.0D, 1.0D, 0.0D),
-                                -6.0F),
-                        parkSkater(
-                                bots.get(2),
-                                park.origin()
-                                        .add(forward.scale(16.0D))
-                                        .add(right.scale(-2.5D))
-                                        .add(0.0D, 1.0D, 0.0D),
-                                park.origin()
-                                        .add(forward.scale(21.0D))
-                                        .add(right.scale(-1.5D))
-                                        .add(0.0D, 1.0D, 0.0D),
-                                2.0F),
-                        parkSkater(
-                                bots.get(3),
-                                park.origin().add(forward.scale(32.5D)).add(right.scale(13.5D)),
-                                park.origin()
-                                        .add(forward.scale(38.0D))
-                                        .add(right.scale(12.0D))
-                                        .add(0.0D, 2.0D, 0.0D),
-                                -10.0F),
-                        parkSkater(
-                                bots.get(4),
-                                park.origin().add(forward.scale(39.5D)).add(right.scale(-11.5D)),
-                                park.origin().add(forward.scale(42.5D)).add(right.scale(-3.5D)),
-                                2.0F));
-
-        server.runOnServer(
-                minecraftServer -> {
-                    EnumGalleryShot.SKATE_PARK.setTime(minecraftServer);
-                    final ServerPlayer viewer = player(minecraftServer, playerName);
-                    final ServerLevel level = viewer.level();
-                    resetScene(level, park.origin(), bots);
-                    viewer.setGameMode(GameType.SURVIVAL);
-                    viewer.getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(PARK_CAMERA_DISTANCE);
-                    equipRollerSkater(viewer, level);
-                    applyPlaythroughVitals(viewer, 20.0F, 0.0F, 19, 8, 0.78F);
-                    teleportPlayer(viewer, viewerStart, yaw, PARK_SKATE_PITCH);
-                    stageSkatersAtStart(viewer, skaters);
-                });
-
-        waitForPlayerAt(context, viewerStart);
-        context.runOnClient(
-                client -> {
-                    client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                    client.options.fov().set(NORMAL_FOV);
-                    client.player
-                            .getAttribute(Attributes.CAMERA_DISTANCE)
-                            .setBaseValue(PARK_CAMERA_DISTANCE);
-                    client.player.getInventory().setSelectedSlot(SLOT_ZERO);
-                    client.player.setYRot(yaw);
-                    client.player.setXRot(PARK_SKATE_PITCH);
-                });
-        waitForSceneReady(context);
-        server.runOnServer(
-                minecraftServer -> clearDroppedItems(minecraftServer.overworld(), park.origin()));
-        syncAllBots(server, skaters);
-
-        context.getInput().holdKey(options -> options.keyUp);
-        try {
-            runSkatingTicks(context, server, skaters, PARK_SKATE_TICKS, EnumMotion.PARK);
-            clearHudNoise(context);
-            captureShot(context, outputDir, EnumGalleryShot.SKATE_PARK);
-        } finally {
-            context.getInput().releaseKey(options -> options.keyUp);
-        }
+    private Skater archer(final int bot, final Vec3 start, final Vec3 end, final Vec3 target) {
+        return new Skater(
+                bots.get(bot),
+                start,
+                end,
+                GalleryView.yawTowards(end, target),
+                0.0F,
+                ParticleTypes.SNOWFLAKE,
+                Action.USE_MAIN_HAND);
     }
 
-    /**
-     * Shot 4: Distinct Frozen Ocean first-person ranged 1v1 combat looking directly at the
-     * opponent, framed with two flanking 1v1 duels across the ice.
-     */
-    private static void captureIceRangedCombatShot(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final String playerName,
-            final List<GalleryBot> bots,
-            final SceneSite combatSite,
-            final Path outputDir) {
-        final float yaw = combatSite.yaw();
-        final Vec3 forward = horizontalForward(yaw);
-        final Vec3 right = horizontalRight(yaw);
-        final Vec3 viewerHero = combatSite.origin().add(forward.scale(3.0D));
-        final Vec3 viewerStart = viewerHero.subtract(forward.scale(RANGED_VIEWER_LEAD));
-
-        // Duel A (Viewer vs bot 0): dead-center directly ahead of the first-person camera.
-        final Vec3 duelAOppEnd = viewerHero.add(forward.scale(17.5D));
-
-        // Duel B (Left arena 1v1: bot 1 vs bot 2): framed on the left wing of the first-person FOV.
-        final Vec3 duelBLeftEnd = viewerHero.add(forward.scale(20.0D)).add(right.scale(-15.5D));
-        final Vec3 duelBRightEnd = viewerHero.add(forward.scale(28.5D)).add(right.scale(-7.5D));
-
-        // Duel C (Right arena 1v1: bot 3 vs bot 4): framed on the right wing of the first-person
-        // FOV.
-        final Vec3 duelCLeftEnd = viewerHero.add(forward.scale(28.5D)).add(right.scale(7.5D));
-        final Vec3 duelCRightEnd = viewerHero.add(forward.scale(20.0D)).add(right.scale(15.5D));
-
-        final List<SkaterPlan> skaters =
-                List.of(
-                        new SkaterPlan(
-                                bots.get(0),
-                                duelAOppEnd.add(forward.scale(5.0D)).add(right.scale(1.8D)),
-                                duelAOppEnd,
-                                yawTowards(duelAOppEnd, viewerHero),
-                                0.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.DRAW_BOW),
-                        new SkaterPlan(
-                                bots.get(1),
-                                duelBLeftEnd.add(right.scale(-5.5D)).add(forward.scale(-3.0D)),
-                                duelBLeftEnd,
-                                yawTowards(duelBLeftEnd, duelBRightEnd),
-                                0.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.DRAW_BOW),
-                        new SkaterPlan(
-                                bots.get(2),
-                                duelBRightEnd.add(forward.scale(5.5D)).add(right.scale(3.5D)),
-                                duelBRightEnd,
-                                yawTowards(duelBRightEnd, duelBLeftEnd),
-                                0.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.DRAW_BOW),
-                        new SkaterPlan(
-                                bots.get(3),
-                                duelCLeftEnd.add(forward.scale(5.5D)).add(right.scale(-3.5D)),
-                                duelCLeftEnd,
-                                yawTowards(duelCLeftEnd, duelCRightEnd),
-                                0.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.DRAW_BOW),
-                        new SkaterPlan(
-                                bots.get(4),
-                                duelCRightEnd.add(right.scale(5.5D)).add(forward.scale(-3.0D)),
-                                duelCRightEnd,
-                                yawTowards(duelCRightEnd, duelCLeftEnd),
-                                0.0F,
-                                EnumSkateKind.ICE,
-                                EnumBotAction.DRAW_BOW));
-
-        server.runOnServer(
-                minecraftServer -> {
-                    EnumGalleryShot.ICE_RANGED.setTime(minecraftServer);
-                    final ServerPlayer viewer = player(minecraftServer, playerName);
-                    final ServerLevel level = viewer.level();
-                    resetScene(level, viewerHero, bots);
-                    freezeOceanSurface(level, BlockPos.containing(viewerHero), OCEAN_FREEZE_RADIUS);
-                    viewer.setGameMode(GameType.SURVIVAL);
-                    equipViewerIceRanged(viewer, level);
-                    teleportPlayer(viewer, viewerStart, yaw, 0.0F);
-                    stageSkatersAtStart(viewer, skaters);
-                });
-
-        waitForPlayerAt(context, viewerStart);
-        context.runOnClient(
-                client -> {
-                    client.options.setCameraType(CameraType.FIRST_PERSON);
-                    client.options.fov().set(NORMAL_FOV);
-                    client.player.getInventory().setSelectedSlot(SLOT_TWO);
-                    client.player.setYRot(yaw);
-                    client.player.setXRot(0.0F);
-                });
-        waitForSceneReady(context);
-        syncAllBots(server, skaters);
-
-        context.getInput().holdKey(options -> options.keyUp);
-        context.getInput().holdKey(options -> options.keyUse);
-        try {
-            startBotActions(server, skaters);
-            runSkatingTicks(
-                    context,
-                    server,
-                    skaters,
-                    RANGED_SKATE_TICKS - RANGED_ARROW_FLIGHT_TICKS,
-                    EnumMotion.LINEAR);
-            server.runOnServer(
-                    minecraftServer -> {
-                        final ServerPlayer viewer = player(minecraftServer, playerName);
-                        final ServerLevel level = viewer.level();
-                        final ServerPlayer oppA = bots.get(0).player();
-                        final ServerPlayer bLeft = bots.get(1).player();
-                        final ServerPlayer bRight = bots.get(2).player();
-                        final ServerPlayer cLeft = bots.get(3).player();
-                        final ServerPlayer cRight = bots.get(4).player();
-
-                        launchArrow(
-                                level,
-                                viewer,
-                                viewer.position()
-                                        .add(forward.scale(5.8D))
-                                        .add(right.scale(0.35D))
-                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT - 0.15D, 0.0D),
-                                oppA.position().add(0.0D, OPPONENT_AIM_TORSO_HEIGHT + 0.15D, 0.0D),
-                                EnumArrowStyle.CRIT);
-                        launchArrow(
-                                level,
-                                oppA,
-                                oppA.position()
-                                        .add(right.scale(-0.65D))
-                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.05D, 0.0D),
-                                viewer.position()
-                                        .add(forward.scale(5.5D))
-                                        .add(right.scale(-1.4D))
-                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.25D, 0.0D),
-                                EnumArrowStyle.SPECTRAL);
-                        launchArrow(
-                                level,
-                                bLeft,
-                                bLeft.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.1D, 0.0D),
-                                bRight.position()
-                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.45D, 0.0D),
-                                EnumArrowStyle.CRIT);
-                        launchArrow(
-                                level,
-                                cLeft,
-                                cLeft.position().add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.1D, 0.0D),
-                                cRight.position()
-                                        .add(0.0D, Avatar.DEFAULT_EYE_HEIGHT + 0.45D, 0.0D),
-                                EnumArrowStyle.SPECTRAL);
-                    });
-            runSkatingTicks(context, server, skaters, RANGED_ARROW_FLIGHT_TICKS, EnumMotion.COAST);
-            clearHudNoise(context);
-            aimViewerDirectlyAtOpponent(
-                    context, server, playerName, bots.get(0).player().getScoreboardName());
-            captureShot(context, outputDir, EnumGalleryShot.ICE_RANGED);
-        } finally {
-            context.getInput().releaseKey(options -> options.keyUse);
-            context.getInput().releaseKey(options -> options.keyUp);
-            stopBotActions(server, skaters);
-        }
-    }
-
-    /**
-     * Shot 5: Distinct sunlit sandstone and terracotta plaza arena in a Savanna/Desert biome with
-     * first-person melee combat looking directly at the opponent, flanked by two background 1v1s.
-     */
-    private static void captureRollerMeleeCombatShot(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final String playerName,
-            final List<GalleryBot> bots,
-            final SceneSite arena,
-            final Path outputDir) {
-        final float yaw = arena.yaw();
-        final Vec3 forward = horizontalForward(yaw);
-        final Vec3 right = horizontalRight(yaw);
-        final Vec3 viewerHero = arena.origin().add(forward.scale(1.0D));
-        final Vec3 viewerStart = viewerHero.subtract(forward.scale(MELEE_VIEWER_LEAD));
-
-        // Duel A (Foreground dead-center): Viewer vs bot 0 directly in front of first-person
-        // camera.
-        final Vec3 duelAOppEnd = viewerHero.add(forward.scale(3.8D));
-
-        // Duel B (Mid-left melee 1v1): bot 1 vs bot 2 framed cleanly left of Duel A.
-        final Vec3 duelBLeftEnd = viewerHero.add(forward.scale(11.0D)).add(right.scale(-8.2D));
-        final Vec3 duelBRightEnd = viewerHero.add(forward.scale(12.8D)).add(right.scale(-4.8D));
-
-        // Duel C (Mid-right melee 1v1): bot 3 vs bot 4 framed cleanly right of Duel A.
-        final Vec3 duelCLeftEnd = viewerHero.add(forward.scale(12.5D)).add(right.scale(4.8D));
-        final Vec3 duelCRightEnd = viewerHero.add(forward.scale(11.2D)).add(right.scale(8.4D));
-
-        final List<SkaterPlan> skaters =
-                List.of(
-                        new SkaterPlan(
-                                bots.get(0),
-                                duelAOppEnd.add(forward.scale(2.2D)).add(right.scale(-1.2D)),
-                                duelAOppEnd,
-                                yawTowards(duelAOppEnd, viewerHero),
-                                2.0F,
-                                EnumSkateKind.ROLLER,
-                                EnumBotAction.RAISE_SHIELD),
-                        new SkaterPlan(
-                                bots.get(1),
-                                duelBLeftEnd.add(right.scale(-2.6D)).add(forward.scale(-1.6D)),
-                                duelBLeftEnd,
-                                yawTowards(duelBLeftEnd, duelBRightEnd),
-                                2.0F,
-                                EnumSkateKind.ROLLER,
-                                EnumBotAction.SWING_MELEE),
-                        new SkaterPlan(
-                                bots.get(2),
-                                duelBRightEnd.add(right.scale(2.4D)).add(forward.scale(1.6D)),
-                                duelBRightEnd,
-                                yawTowards(duelBRightEnd, duelBLeftEnd),
-                                2.0F,
-                                EnumSkateKind.ROLLER,
-                                EnumBotAction.RAISE_SHIELD),
-                        new SkaterPlan(
-                                bots.get(3),
-                                duelCLeftEnd.add(right.scale(-2.4D)).add(forward.scale(-1.6D)),
-                                duelCLeftEnd,
-                                yawTowards(duelCLeftEnd, duelCRightEnd),
-                                2.0F,
-                                EnumSkateKind.ROLLER,
-                                EnumBotAction.SWING_MELEE),
-                        new SkaterPlan(
-                                bots.get(4),
-                                duelCRightEnd.add(right.scale(2.4D)).add(forward.scale(1.4D)),
-                                duelCRightEnd,
-                                yawTowards(duelCRightEnd, duelCLeftEnd),
-                                2.0F,
-                                EnumSkateKind.ROLLER,
-                                EnumBotAction.SWING_MELEE));
-
-        server.runOnServer(
-                minecraftServer -> {
-                    EnumGalleryShot.ROLLER_MELEE.setTime(minecraftServer);
-                    final ServerPlayer viewer = player(minecraftServer, playerName);
-                    final ServerLevel level = viewer.level();
-                    resetScene(level, arena.origin(), bots);
-                    viewer.setGameMode(GameType.SURVIVAL);
-                    equipRollerSkater(viewer, level);
-                    applyPlaythroughVitals(viewer, 15.0F, 2.0F, 16, 19, 0.85F);
-                    teleportPlayer(viewer, viewerStart, yaw, MELEE_PITCH);
-                    stageSkatersAtStart(viewer, skaters);
-                });
-
-        waitForPlayerAt(context, viewerStart);
-        context.runOnClient(
-                client -> {
-                    client.options.setCameraType(CameraType.FIRST_PERSON);
-                    client.options.fov().set(NORMAL_FOV);
-                    client.player.getInventory().setSelectedSlot(SLOT_ZERO);
-                    client.player.setYRot(yaw);
-                    client.player.setXRot(MELEE_PITCH);
-                });
-        waitForSceneReady(context);
-        server.runOnServer(
-                minecraftServer -> clearDroppedItems(minecraftServer.overworld(), arena.origin()));
-        syncAllBots(server, skaters);
-
-        context.getInput().holdKey(options -> options.keyUp);
-        try {
-            startBotActions(server, skaters);
-            runSkatingTicks(
-                    context,
-                    server,
-                    skaters,
-                    MELEE_SKATE_TICKS - MELEE_SWING_PRE_TICKS,
-                    EnumMotion.LINEAR);
-            server.runOnServer(
-                    minecraftServer -> {
-                        final ServerPlayer viewer = player(minecraftServer, playerName);
-                        final ServerLevel level = viewer.level();
-                        final ServerPlayer oppA = bots.get(0).player();
-                        final ServerPlayer bLeft = bots.get(1).player();
-                        final ServerPlayer bRight = bots.get(2).player();
-                        final ServerPlayer cLeft = bots.get(3).player();
-                        final ServerPlayer cRight = bots.get(4).player();
-
-                        viewer.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
-                        cLeft.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
-                        cRight.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
-
-                        spawnClashParticles(level, viewer.position().lerp(oppA.position(), 0.65D));
-                        spawnClashParticles(level, bLeft.position().lerp(bRight.position(), 0.52D));
-                        spawnClashParticles(level, cLeft.position().lerp(cRight.position(), 0.50D));
-                    });
-            context.runOnClient(
-                    client ->
-                            client.player.swing(
-                                    InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true));
-            runSkatingTicks(context, server, skaters, MELEE_SWING_PRE_TICKS, EnumMotion.COAST);
-            clearHudNoise(context);
-            aimViewerDirectlyAtOpponent(
-                    context, server, playerName, bots.get(0).player().getScoreboardName());
-            captureShot(context, outputDir, EnumGalleryShot.ROLLER_MELEE);
-        } finally {
-            context.getInput().releaseKey(options -> options.keyUp);
-            stopBotActions(server, skaters);
-        }
-    }
-
-    /**
-     * Aims the first-person camera directly at the live opponent entity's chest/torso and verifies
-     * the alignment so combat shots never look off to the side.
-     */
-    private static void aimViewerDirectlyAtOpponent(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final String playerName,
-            final String opponentName) {
-        final float[] aimed = new float[2];
-        context.runOnClient(
-                client -> {
-                    require(
-                            client.player != null && client.level != null,
-                            "Expected live client player and level for combat aim");
-                    AbstractClientPlayer target = null;
-                    for (AbstractClientPlayer other : client.level.players()) {
-                        if (opponentName.equalsIgnoreCase(other.getScoreboardName())) {
-                            target = other;
-                            break;
-                        }
-                    }
-                    require(
-                            target != null,
-                            "Expected combat opponent " + opponentName + " on client");
-                    final Vec3 viewerEye = client.player.getEyePosition();
-                    final Vec3 targetCenter =
-                            target.position().add(0.0D, OPPONENT_AIM_TORSO_HEIGHT, 0.0D);
-                    final float aimYaw = yawTowards(viewerEye, targetCenter);
-                    final float aimPitch = pitchTowards(viewerEye, targetCenter);
-                    aimed[0] = aimYaw;
-                    aimed[1] = aimPitch;
-                    client.player.setYRot(aimYaw);
-                    client.player.yRotO = aimYaw;
-                    client.player.setYHeadRot(aimYaw);
-                    client.player.yHeadRotO = aimYaw;
-                    client.player.setXRot(aimPitch);
-                    client.player.xRotO = aimPitch;
-                    final Vec3 look = client.player.getViewVector(1.0F).normalize();
-                    final Vec3 expected = targetCenter.subtract(viewerEye).normalize();
-                    final double angleDeg =
-                            Math.toDegrees(Math.acos(Mth.clamp(look.dot(expected), -1.0D, 1.0D)));
-                    require(
-                            angleDeg <= MAX_COMBAT_AIM_ERROR_DEGREES,
-                            "Combat camera not aimed directly at "
-                                    + opponentName
-                                    + ": error="
-                                    + angleDeg
-                                    + " deg");
-                });
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerPlayer viewer = player(minecraftServer, playerName);
-                    viewer.setYRot(aimed[0]);
-                    viewer.setYHeadRot(aimed[0]);
-                    viewer.setXRot(aimed[1]);
-                });
-    }
-
-    private static void spawnClashParticles(final ServerLevel level, final Vec3 pos) {
-        final Vec3 burst = pos.add(0.0D, 1.15D, 0.0D);
-        level.sendParticles(
-                ParticleTypes.SWEEP_ATTACK, burst.x, burst.y, burst.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        level.sendParticles(
-                ParticleTypes.CRIT, burst.x, burst.y, burst.z, 9, 0.35D, 0.25D, 0.35D, 0.12D);
-    }
-
-    private static GallerySites prepareNaturalSites(
-            final ServerLevel level, final Set<Integer> enabledShots, final String seed) {
-        SceneSite oceanCloseup = null;
-        SceneSite oceanSkating = null;
-        SceneSite oceanCombat = null;
-        final List<SceneSite> usedOceanSites = new ArrayList<>();
-        final int neededRinks =
-                (enabledShots.contains(1) ? 1 : 0) + (enabledShots.contains(2) ? 1 : 0);
-        if (neededRinks > 0) {
-            final List<SceneSite> snowyRinks = findSnowyRimmedIceRinks(level, neededRinks, seed);
-            int idx = 0;
-            if (enabledShots.contains(1)) {
-                oceanCloseup = snowyRinks.get(idx++);
-                usedOceanSites.add(oceanCloseup);
-                freezeOceanSurface(
-                        level, BlockPos.containing(oceanCloseup.origin()), OCEAN_FREEZE_RADIUS);
-            }
-            if (enabledShots.contains(2)) {
-                oceanSkating = snowyRinks.get(idx++);
-                usedOceanSites.add(oceanSkating);
-                freezeOceanSurface(
-                        level, BlockPos.containing(oceanSkating.origin()), OCEAN_FREEZE_RADIUS);
-            }
-        }
-        if (enabledShots.contains(4)) {
-            final List<SceneSite> openOceans =
-                    findHugeFlatFrozenOceans(level, 1, seed, usedOceanSites);
-            oceanCombat = openOceans.get(0);
-            freezeOceanSurface(
-                    level, BlockPos.containing(oceanCombat.origin()), OCEAN_FREEZE_RADIUS);
-        }
-
-        SceneSite skatePark = null;
-        if (enabledShots.contains(3)) {
-            skatePark = findPlainsSiteForSkatePark(level);
-            buildLargeSkatePark(level, skatePark);
-            clearDroppedItems(level, skatePark.origin());
-        }
-
-        SceneSite meleeArena = null;
-        if (enabledShots.contains(5)) {
-            meleeArena = findWarmBiomeSiteForMeleeArena(level);
-            buildSandstonePlazaArena(level, meleeArena);
-            clearDroppedItems(level, meleeArena.origin());
-        }
-
-        LOGGER.info(
-                "Prepared v2 natural gallery sites: oceanCloseup={}, oceanSkating={},"
-                        + " oceanCombat={}, skatePark={}, meleeArena={}",
-                oceanCloseup,
-                oceanSkating,
-                oceanCombat,
-                skatePark,
-                meleeArena);
-        return new GallerySites(oceanCloseup, oceanSkating, oceanCombat, skatePark, meleeArena);
-    }
-
-    /**
-     * Locates massive naturally generated Frozen Ocean / frozen bay ice rinks framed by surrounding
-     * snowy land biomes (Snowy Plains, Snowy Taiga, Snowy Slopes, Grove, Frozen Peaks, Jagged
-     * Peaks, Snowy Beach) with real snow on the ground.
-     */
-    private static List<SceneSite> findSnowyRimmedIceRinks(
-            final ServerLevel level, final int requiredCount, final String seed) {
-        final int seaLevel = level.getSeaLevel();
-        final List<ScoredPos> candidates = new ArrayList<>();
-        for (int x = -OCEAN_SCAN_HALF_EXTENT; x <= OCEAN_SCAN_HALF_EXTENT; x += OCEAN_SCAN_STEP) {
-            for (int z = -OCEAN_SCAN_HALF_EXTENT;
-                    z <= OCEAN_SCAN_HALF_EXTENT;
-                    z += OCEAN_SCAN_STEP) {
-                if (!isFrozenOcean(level.getUncachedNoiseBiome(x >> 2, seaLevel >> 2, z >> 2))) {
-                    continue;
-                }
-                final int score = scoreSnowyRinkNoise(level, x, z, seaLevel);
-                if (score > 0) {
-                    candidates.add(new ScoredPos(x, z, score));
-                }
-            }
-        }
-        require(
-                !candidates.isEmpty(),
-                "Seed '" + seed + "' yielded no snowy-rimmed frozen ice rink candidate");
-        candidates.sort(Comparator.comparingInt(ScoredPos::score).reversed());
-
-        final List<ScoredPos> distinctBasins = new ArrayList<>();
-        final int minSepSq = OCEAN_BASIN_MIN_SEPARATION * OCEAN_BASIN_MIN_SEPARATION;
-        for (ScoredPos candidate : candidates) {
-            boolean farEnough = true;
-            for (ScoredPos kept : distinctBasins) {
-                final long dx = candidate.x() - kept.x();
-                final long dz = candidate.z() - kept.z();
-                if (dx * dx + dz * dz < minSepSq) {
-                    farEnough = false;
-                    break;
-                }
-            }
-            if (farEnough) {
-                distinctBasins.add(candidate);
-                if (distinctBasins.size() >= OCEAN_TOP_BASINS) {
-                    break;
-                }
-            }
-        }
-
-        final List<ScoredSite> ranked = new ArrayList<>();
-        for (ScoredPos basin : distinctBasins) {
-            ScoredSite bestInBasin = null;
-            for (int dx = -OCEAN_FINE_RADIUS; dx <= OCEAN_FINE_RADIUS; dx += OCEAN_FINE_STEP) {
-                for (int dz = -OCEAN_FINE_RADIUS; dz <= OCEAN_FINE_RADIUS; dz += OCEAN_FINE_STEP) {
-                    final int x = basin.x() + dx;
-                    final int z = basin.z() + dz;
-                    if (!isFrozenOcean(
-                            level.getUncachedNoiseBiome(x >> 2, seaLevel >> 2, z >> 2))) {
-                        continue;
-                    }
-                    final ScoredSite probe = bestYawAtSnowyRink(level, x, z, seaLevel);
-                    if (bestInBasin == null || probe.score() > bestInBasin.score()) {
-                        bestInBasin = probe;
-                    }
-                }
-            }
-            if (bestInBasin != null && bestInBasin.skaterZoneObstructions() == 0) {
-                LOGGER.info(
-                        "Snowy-rimmed ice rink candidate at {} yaw {} score={}"
-                                + " skaterObstructions={} nearObstructions={}",
-                        bestInBasin.site().origin(),
-                        bestInBasin.site().yaw(),
-                        bestInBasin.score(),
-                        bestInBasin.skaterZoneObstructions(),
-                        bestInBasin.nearObstructions());
-                ranked.add(bestInBasin);
-            }
-        }
-        ranked.sort(Comparator.comparingInt(ScoredSite::score).reversed());
-
-        final List<SceneSite> chosen = new ArrayList<>();
-        final int minSepSitesSq = SECOND_OCEAN_MIN_DIST * SECOND_OCEAN_MIN_DIST;
-        for (ScoredSite candidate : ranked) {
-            boolean farFromAll = true;
-            for (SceneSite kept : chosen) {
-                final double dx = kept.origin().x - candidate.site().origin().x;
-                final double dz = kept.origin().z - candidate.site().origin().z;
-                if (dx * dx + dz * dz < minSepSitesSq) {
-                    farFromAll = false;
-                    break;
-                }
-            }
-            if (farFromAll) {
-                chosen.add(candidate.site());
-                if (chosen.size() >= requiredCount) {
-                    break;
-                }
-            }
-        }
-        require(
-                chosen.size() >= requiredCount,
-                "Seed '"
-                        + seed
-                        + "' yielded only "
-                        + chosen.size()
-                        + " snowy-rimmed frozen ice rink site(s) (required "
-                        + requiredCount
-                        + ")");
-        return chosen;
-    }
-
-    private static int scoreSnowyRinkNoise(
-            final ServerLevel level, final int cx, final int cz, final int seaLevel) {
-        int innerFrozen = 0;
-        int innerLandPenalty = 0;
-        int outerSnowyLand = 0;
-        int outerWarmPenalty = 0;
-        for (int dx = -OCEAN_BASIN_CHECK_RADIUS;
-                dx <= OCEAN_BASIN_CHECK_RADIUS;
-                dx += OCEAN_BASIN_CHECK_STEP) {
-            for (int dz = -OCEAN_BASIN_CHECK_RADIUS;
-                    dz <= OCEAN_BASIN_CHECK_RADIUS;
-                    dz += OCEAN_BASIN_CHECK_STEP) {
-                final int distSq = dx * dx + dz * dz;
-                if (distSq > OCEAN_BASIN_CHECK_RADIUS * OCEAN_BASIN_CHECK_RADIUS) {
-                    continue;
-                }
-                final Holder<Biome> biome =
-                        level.getUncachedNoiseBiome((cx + dx) >> 2, seaLevel >> 2, (cz + dz) >> 2);
-                if (distSq <= 64 * 64) {
-                    if (isFrozenOcean(biome)) {
-                        innerFrozen++;
-                    } else {
-                        innerLandPenalty += 40;
-                    }
-                } else {
-                    if (isSnowyLandBiome(biome)) {
-                        outerSnowyLand++;
-                    } else if (!isFrozenOcean(biome)) {
-                        outerWarmPenalty += 12;
-                    }
-                }
-            }
-        }
-        if (innerFrozen < 6 || outerSnowyLand < 4) {
-            return Integer.MIN_VALUE;
-        }
-        return innerFrozen * 18 + outerSnowyLand * 22 - innerLandPenalty - outerWarmPenalty;
-    }
-
-    private static ScoredSite bestYawAtSnowyRink(
-            final ServerLevel level, final int x, final int z, final int seaLevel) {
-        ScoredSite best = null;
-        for (float yaw : VISTA_YAWS) {
-            final ScoredSite candidate = evaluateSnowyRinkVista(level, x, z, seaLevel, yaw);
-            if (best == null || candidate.score() > best.score()) {
-                best = candidate;
-            }
-        }
-        return best;
-    }
-
-    private static ScoredSite evaluateSnowyRinkVista(
-            final ServerLevel level,
-            final int x,
-            final int z,
-            final int seaLevel,
-            final float yaw) {
-        final Vec3 forward = horizontalForward(yaw);
-        final Vec3 right = horizontalRight(yaw);
-
-        int skaterZoneObstructions = 0;
-        int flatRink = 0;
-        int nearObstructions = 0;
-        int snowyBackdropHits = 0;
-        int snowyHillsHits = 0;
-        int nonSnowLandPenalty = 0;
-        int iceSpikesPenalty = 0;
-
-        for (int dist = -10; dist <= 52; dist += 4) {
-            final int maxSide = dist < 8 ? 16 : 36;
-            for (int side = -maxSide; side <= maxSide; side += 4) {
-                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
-                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
-                final int top = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz);
-                if (top > seaLevel) {
-                    final Holder<Biome> biome =
-                            level.getUncachedNoiseBiome(sx >> 2, seaLevel >> 2, sz >> 2);
-                    if (!isFrozenOcean(biome)) {
-                        skaterZoneObstructions++;
-                    } else {
-                        nearObstructions++;
-                    }
-                } else {
-                    flatRink++;
-                }
-            }
-        }
-
-        for (int dist = 60; dist <= 156; dist += 12) {
-            for (int side = -96; side <= 96; side += 12) {
-                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
-                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
-                final Holder<Biome> biome =
-                        level.getUncachedNoiseBiome(sx >> 2, seaLevel >> 2, sz >> 2);
-                final int topNoLeaves = surfaceY(level, sx, sz);
-                if (isSnowyLandBiome(biome) && topNoLeaves >= seaLevel) {
-                    final BlockState topBlock =
-                            level.getBlockState(new BlockPos(sx, topNoLeaves, sz));
-                    final BlockState groundBlock =
-                            level.getBlockState(new BlockPos(sx, topNoLeaves - 1, sz));
-                    if (topBlock.is(BlockTags.SNOW) || groundBlock.is(BlockTags.SNOW)) {
-                        snowyBackdropHits++;
-                        if (topNoLeaves >= seaLevel + 3 && topNoLeaves <= seaLevel + 36) {
-                            snowyHillsHits++;
-                        }
-                    }
-                } else if (biome.is(Biomes.ICE_SPIKES)) {
-                    iceSpikesPenalty++;
-                } else if (!isFrozenOcean(biome) && topNoLeaves > seaLevel) {
-                    nonSnowLandPenalty++;
-                }
-            }
-        }
-
-        final int score =
-                flatRink * 6
-                        + Math.min(snowyBackdropHits, 60) * 32
-                        + Math.min(snowyHillsHits, 35) * 28
-                        - skaterZoneObstructions * 2000
-                        - nearObstructions * 120
-                        - nonSnowLandPenalty * 45
-                        - iceSpikesPenalty * 180;
-        return new ScoredSite(
-                new SceneSite(new Vec3(x + HALF_BLOCK, seaLevel, z + HALF_BLOCK), yaw),
-                score,
-                skaterZoneObstructions,
-                nearObstructions,
-                0);
-    }
-
-    private static boolean isSnowyLandBiome(final Holder<Biome> biome) {
-        return biome.is(Biomes.SNOWY_PLAINS)
-                || biome.is(Biomes.SNOWY_TAIGA)
-                || biome.is(Biomes.SNOWY_SLOPES)
-                || biome.is(Biomes.GROVE)
-                || biome.is(Biomes.FROZEN_PEAKS)
-                || biome.is(Biomes.JAGGED_PEAKS)
-                || biome.is(Biomes.SNOWY_BEACH);
-    }
-
-    /**
-     * Removes stray floating icebergs (including overhanging arches and packed/blue-ice or
-     * snow-block edges spilling onto adjacent beaches) across the rotated rink vista while leaving
-     * surrounding natural snowy mountain biomes, snow layers on land, and trees untouched.
-     */
-    private static void clearStrayOceanIcebergs(
-            final ServerLevel level, final Vec3 origin, final float vistaYaw) {
-        final Vec3 forward = horizontalForward(vistaYaw);
-        final Vec3 right = horizontalRight(vistaYaw);
-        final int seaY = level.getSeaLevel() - 1;
-        final int ox = Mth.floor(origin.x);
-        final int oz = Mth.floor(origin.z);
-        final double[] alongCorners = {-RINK_ICEBERG_CLEAR_BACK, RINK_ICEBERG_CLEAR_DIST};
-        final double[] acrossCorners = {
-            -RINK_ICEBERG_CLEAR_HALF_WIDTH, RINK_ICEBERG_CLEAR_HALF_WIDTH
-        };
-        double minDxD = Double.POSITIVE_INFINITY;
-        double maxDxD = Double.NEGATIVE_INFINITY;
-        double minDzD = Double.POSITIVE_INFINITY;
-        double maxDzD = Double.NEGATIVE_INFINITY;
-        for (double a : alongCorners) {
-            for (double s : acrossCorners) {
-                final double cx = forward.x * a + right.x * s;
-                final double cz = forward.z * a + right.z * s;
-                minDxD = Math.min(minDxD, cx);
-                maxDxD = Math.max(maxDxD, cx);
-                minDzD = Math.min(minDzD, cz);
-                maxDzD = Math.max(maxDzD, cz);
-            }
-        }
-        final int minDx = Mth.floor(minDxD);
-        final int maxDx = Mth.ceil(maxDxD);
-        final int minDz = Mth.floor(minDzD);
-        final int maxDz = Mth.ceil(maxDzD);
-        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-
-        for (int dx = minDx; dx <= maxDx; dx++) {
-            for (int dz = minDz; dz <= maxDz; dz++) {
-                final double along = dx * forward.x + dz * forward.z;
-                if (along < -RINK_ICEBERG_CLEAR_BACK || along > RINK_ICEBERG_CLEAR_DIST) {
-                    continue;
-                }
-                final double across = Math.abs(dx * right.x + dz * right.z);
-                if (across > RINK_ICEBERG_CLEAR_HALF_WIDTH) {
-                    continue;
-                }
-                final int bx = ox + dx;
-                final int bz = oz + dz;
-                final int top = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, bx, bz);
-                if (top <= seaY + 1) {
-                    continue;
-                }
-                final int maxClearY = Math.min(top, seaY + RINK_ICEBERG_MAX_HEIGHT);
-                final Holder<Biome> biome = level.getBiome(cursor.set(bx, seaY + 1, bz));
-                if (isSnowyMountainBiome(biome)) {
-                    continue;
-                }
-                final boolean oceanOrSpikes = isFrozenOcean(biome) || biome.is(Biomes.ICE_SPIKES);
-                boolean clearColumn =
-                        oceanOrSpikes
-                                || columnHasPackedOrBlueIce(level, cursor, bx, bz, seaY, maxClearY);
-                if (!clearColumn
-                        && columnHasSnowBlockAboveSea(level, cursor, bx, bz, seaY, maxClearY)
-                        && hasNearbyFrozenOcean(level, cursor, bx, bz, seaY)) {
-                    clearColumn = true;
-                }
-                if (!clearColumn) {
-                    continue;
-                }
-                boolean clearedAny = false;
-                for (int y = maxClearY; y >= seaY + 1; y--) {
-                    final BlockState state = level.getBlockState(cursor.set(bx, y, bz));
-                    final boolean remove =
-                            oceanOrSpikes ? isIcebergMaterial(state) : isSolidIcebergBlock(state);
-                    if (remove) {
-                        level.setBlock(
-                                cursor.set(bx, y, bz),
-                                Blocks.AIR.defaultBlockState(),
-                                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                        clearedAny = true;
-                    }
-                }
-                if (clearedAny) {
-                    final BlockState seaBlock = level.getBlockState(cursor.set(bx, seaY, bz));
-                    if (isIcebergMaterial(seaBlock) || seaBlock.is(Blocks.WATER)) {
-                        level.setBlock(
-                                cursor.set(bx, seaY, bz),
-                                Blocks.ICE.defaultBlockState(),
-                                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                    }
-                }
-            }
-        }
-    }
-
-    private static boolean isSnowyMountainBiome(final Holder<Biome> biome) {
-        return biome.is(Biomes.SNOWY_SLOPES)
-                || biome.is(Biomes.GROVE)
-                || biome.is(Biomes.FROZEN_PEAKS)
-                || biome.is(Biomes.JAGGED_PEAKS);
-    }
-
-    private static boolean isSolidIcebergBlock(final BlockState state) {
-        return state.is(Blocks.PACKED_ICE)
-                || state.is(Blocks.BLUE_ICE)
-                || state.is(Blocks.ICE)
-                || state.is(Blocks.SNOW_BLOCK);
-    }
-
-    private static boolean columnHasPackedOrBlueIce(
-            final ServerLevel level,
-            final BlockPos.MutableBlockPos cursor,
-            final int bx,
-            final int bz,
-            final int minY,
-            final int maxY) {
-        for (int y = minY; y <= maxY; y++) {
-            final BlockState state = level.getBlockState(cursor.set(bx, y, bz));
-            if (state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean columnHasSnowBlockAboveSea(
-            final ServerLevel level,
-            final BlockPos.MutableBlockPos cursor,
-            final int bx,
-            final int bz,
-            final int seaY,
-            final int maxY) {
-        for (int y = seaY + 1; y <= maxY; y++) {
-            if (level.getBlockState(cursor.set(bx, y, bz)).is(Blocks.SNOW_BLOCK)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasNearbyFrozenOcean(
-            final ServerLevel level,
-            final BlockPos.MutableBlockPos cursor,
-            final int bx,
-            final int bz,
-            final int seaY) {
-        for (int ox = -RINK_ICEBERG_CORE_SEARCH_RADIUS;
-                ox <= RINK_ICEBERG_CORE_SEARCH_RADIUS;
-                ox += 2) {
-            for (int oz = -RINK_ICEBERG_CORE_SEARCH_RADIUS;
-                    oz <= RINK_ICEBERG_CORE_SEARCH_RADIUS;
-                    oz += 2) {
-                if (isFrozenOcean(level.getBiome(cursor.set(bx + ox, seaY + 1, bz + oz)))) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean isIcebergMaterial(final BlockState state) {
-        return state.is(Blocks.PACKED_ICE)
-                || state.is(Blocks.BLUE_ICE)
-                || state.is(Blocks.ICE)
-                || state.is(Blocks.SNOW_BLOCK)
-                || state.is(Blocks.SNOW);
-    }
-
-    /**
-     * Scans broad biome noise across the Overworld for the largest contiguous Frozen Ocean basins,
-     * then hillclimbs actual heightmaps to pick distinct unobstructed flat Frozen Ocean vistas.
-     */
-    private static List<SceneSite> findHugeFlatFrozenOceans(
-            final ServerLevel level,
-            final int requiredCount,
-            final String seed,
-            final List<SceneSite> excludedSites) {
-        final int seaLevel = level.getSeaLevel();
-        final List<ScoredPos> biomeCandidates = new ArrayList<>();
-
-        for (int x = -OCEAN_SCAN_HALF_EXTENT; x <= OCEAN_SCAN_HALF_EXTENT; x += OCEAN_SCAN_STEP) {
-            for (int z = -OCEAN_SCAN_HALF_EXTENT;
-                    z <= OCEAN_SCAN_HALF_EXTENT;
-                    z += OCEAN_SCAN_STEP) {
-                if (!isFrozenOcean(level.getUncachedNoiseBiome(x >> 2, seaLevel >> 2, z >> 2))) {
-                    continue;
-                }
-                final int basinScore = scoreFrozenOceanBasinNoise(level, x, z, seaLevel);
-                if (basinScore > 0) {
-                    biomeCandidates.add(new ScoredPos(x, z, basinScore));
-                }
-            }
-        }
-        require(!biomeCandidates.isEmpty(), "Could not locate any wide Frozen Ocean basin");
-        biomeCandidates.sort(Comparator.comparingInt(ScoredPos::score).reversed());
-
-        final List<ScoredPos> distinctBasins = new ArrayList<>();
-        final int minSepSq = OCEAN_BASIN_MIN_SEPARATION * OCEAN_BASIN_MIN_SEPARATION;
-        for (ScoredPos candidate : biomeCandidates) {
-            boolean farEnough = true;
-            for (ScoredPos kept : distinctBasins) {
-                final long dx = candidate.x() - kept.x();
-                final long dz = candidate.z() - kept.z();
-                if (dx * dx + dz * dz < minSepSq) {
-                    farEnough = false;
-                    break;
-                }
-            }
-            if (farEnough) {
-                distinctBasins.add(candidate);
-                if (distinctBasins.size() >= OCEAN_TOP_BASINS) {
-                    break;
-                }
-            }
-        }
-        LOGGER.info("Evaluating {} top Frozen Ocean basins on heightmaps", distinctBasins.size());
-
-        final List<ScoredSite> rankedSites = new ArrayList<>();
-        for (ScoredPos basin : distinctBasins) {
-            ScoredSite bestInBasin = null;
-            for (int dx = -OCEAN_FINE_RADIUS; dx <= OCEAN_FINE_RADIUS; dx += OCEAN_FINE_STEP) {
-                for (int dz = -OCEAN_FINE_RADIUS; dz <= OCEAN_FINE_RADIUS; dz += OCEAN_FINE_STEP) {
-                    final int x = basin.x() + dx;
-                    final int z = basin.z() + dz;
-                    if (!isFrozenOcean(
-                            level.getUncachedNoiseBiome(x >> 2, seaLevel >> 2, z >> 2))) {
-                        continue;
-                    }
-                    final ScoredSite candidate = bestYawAtOceanPoint(level, x, z, seaLevel);
-                    if (bestInBasin == null || candidate.score() > bestInBasin.score()) {
-                        bestInBasin = candidate;
-                    }
-                }
-            }
-            if (bestInBasin != null) {
-                final ScoredSite climbed = hillclimbOceanSite(level, bestInBasin, seaLevel);
-                LOGGER.info(
-                        "Frozen Ocean basin candidate at {} yaw {} score={}"
-                                + " skaterZoneObstructions={} nearObstructions={} midObstructions={}",
-                        climbed.site().origin(),
-                        climbed.site().yaw(),
-                        climbed.score(),
-                        climbed.skaterZoneObstructions(),
-                        climbed.nearObstructions(),
-                        climbed.midObstructions());
-                if (climbed.skaterZoneObstructions() == 0
-                        && climbed.nearObstructions() <= MAX_OCEAN_NEAR_OBSTRUCTIONS
-                        && climbed.midObstructions() <= MAX_OCEAN_MID_OBSTRUCTIONS) {
-                    rankedSites.add(climbed);
-                }
-            }
-        }
-        rankedSites.sort(Comparator.comparingInt(ScoredSite::score).reversed());
-
-        final List<SceneSite> chosen = new ArrayList<>();
-        final int minSepSitesSq = SECOND_OCEAN_MIN_DIST * SECOND_OCEAN_MIN_DIST;
-        for (ScoredSite candidate : rankedSites) {
-            boolean farFromAll = true;
-            for (SceneSite excluded : excludedSites) {
-                final double dx = excluded.origin().x - candidate.site().origin().x;
-                final double dz = excluded.origin().z - candidate.site().origin().z;
-                if (dx * dx + dz * dz < minSepSitesSq) {
-                    farFromAll = false;
-                    break;
-                }
-            }
-            if (!farFromAll) {
-                continue;
-            }
-            for (SceneSite kept : chosen) {
-                final double dx = kept.origin().x - candidate.site().origin().x;
-                final double dz = kept.origin().z - candidate.site().origin().z;
-                if (dx * dx + dz * dz < minSepSitesSq) {
-                    farFromAll = false;
-                    break;
-                }
-            }
-            if (farFromAll) {
-                chosen.add(candidate.site());
-                if (chosen.size() >= requiredCount) {
-                    break;
-                }
-            }
-        }
-        require(
-                chosen.size() >= requiredCount,
-                "Seed '"
-                        + seed
-                        + "' yielded only "
-                        + chosen.size()
-                        + " distinct unobstructed Frozen Ocean site(s) within +/-"
-                        + OCEAN_SCAN_HALF_EXTENT
-                        + " blocks (required "
-                        + requiredCount
-                        + ", limits skaterZone==0, near<="
-                        + MAX_OCEAN_NEAR_OBSTRUCTIONS
-                        + ", mid<="
-                        + MAX_OCEAN_MID_OBSTRUCTIONS
-                        + ")");
-        return chosen;
-    }
-
-    private static int scoreFrozenOceanBasinNoise(
-            final ServerLevel level, final int cx, final int cz, final int seaLevel) {
-        int frozenCount = 0;
-        int landPenalty = 0;
-        int warmOceanPenalty = 0;
-        for (int dx = -OCEAN_BASIN_CHECK_RADIUS;
-                dx <= OCEAN_BASIN_CHECK_RADIUS;
-                dx += OCEAN_BASIN_CHECK_STEP) {
-            for (int dz = -OCEAN_BASIN_CHECK_RADIUS;
-                    dz <= OCEAN_BASIN_CHECK_RADIUS;
-                    dz += OCEAN_BASIN_CHECK_STEP) {
-                final int distSq = dx * dx + dz * dz;
-                if (distSq > OCEAN_BASIN_CHECK_RADIUS * OCEAN_BASIN_CHECK_RADIUS) {
-                    continue;
-                }
-                final Holder<Biome> biome =
-                        level.getUncachedNoiseBiome((cx + dx) >> 2, seaLevel >> 2, (cz + dz) >> 2);
-                if (isFrozenOcean(biome)) {
-                    frozenCount++;
-                } else if (biome.is(BiomeTags.IS_OCEAN)) {
-                    warmOceanPenalty += distSq <= 96 * 96 ? 12 : 4;
-                } else {
-                    landPenalty += distSq <= 112 * 112 ? 35 : 8;
-                }
-            }
-        }
-        return frozenCount * 10 - landPenalty - warmOceanPenalty;
-    }
-
-    private static ScoredSite hillclimbOceanSite(
-            final ServerLevel level, final ScoredSite start, final int seaLevel) {
-        ScoredSite current = start;
-        final int[] steps = {OCEAN_HILLCLIMB_STEP_LARGE, OCEAN_HILLCLIMB_STEP_SMALL};
-        for (int step : steps) {
-            boolean improved = true;
-            int iterations = 0;
-            while (improved && iterations < OCEAN_HILLCLIMB_MAX_ITERS) {
-                improved = false;
-                iterations++;
-                final int baseX = Mth.floor(current.site().origin().x);
-                final int baseZ = Mth.floor(current.site().origin().z);
-                for (int dx = -step; dx <= step; dx += step) {
-                    for (int dz = -step; dz <= step; dz += step) {
-                        if (dx == 0 && dz == 0) {
-                            continue;
-                        }
-                        final int nx = baseX + dx;
-                        final int nz = baseZ + dz;
-                        if (!isFrozenOcean(
-                                level.getUncachedNoiseBiome(nx >> 2, seaLevel >> 2, nz >> 2))) {
-                            continue;
-                        }
-                        final ScoredSite probe = bestYawAtOceanPoint(level, nx, nz, seaLevel);
-                        if (probe.score() > current.score()) {
-                            current = probe;
-                            improved = true;
-                        }
-                    }
-                }
-            }
-        }
-        return current;
-    }
-
-    private static ScoredSite bestYawAtOceanPoint(
-            final ServerLevel level, final int x, final int z, final int seaLevel) {
-        ScoredSite best = null;
-        for (float yaw : VISTA_YAWS) {
-            final ScoredSite candidate = evaluateFlatOceanVista(level, x, z, seaLevel, yaw);
-            if (best == null || candidate.score() > best.score()) {
-                best = candidate;
-            }
-        }
-        return best;
-    }
-
-    /**
-     * Strongly favors a huge flat unobstructed Frozen Ocean sheet across the foreground, midground,
-     * and center lane without rewarding central horizon icebergs.
-     */
-    private static ScoredSite evaluateFlatOceanVista(
-            final ServerLevel level,
-            final int x,
-            final int z,
-            final int seaLevel,
-            final float yaw) {
-        final Vec3 forward = horizontalForward(yaw);
-        final Vec3 right = horizontalRight(yaw);
-
-        int flatNear = 0;
-        int nearObstructions = 0;
-        int skaterZoneObstructions = 0;
-        int flatMid = 0;
-        int midObstructions = 0;
-        int centerMidObstructions = 0;
-        int nonFrozenPenalty = 0;
-
-        // Dense 2-block check across the foreground skater corridor so no iceberg or narrow
-        // pillar blocks any skater or sightline.
-        for (int dist = -8; dist <= OCEAN_SKATER_ZONE_MAX_DIST; dist += OCEAN_SKATER_ZONE_STEP) {
-            final int maxSide = dist < 8 ? 16 : OCEAN_SKATER_ZONE_HALF_WIDTH;
-            for (int side = -maxSide; side <= maxSide; side += OCEAN_SKATER_ZONE_STEP) {
-                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
-                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
-                if (loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz) > seaLevel) {
-                    skaterZoneObstructions++;
-                }
-            }
-        }
-
-        for (int dist = -16; dist <= OCEAN_FLAT_NEAR_MAX_DIST; dist += 8) {
-            final int maxSide = dist < 16 ? 24 : OCEAN_FLAT_NEAR_HALF_WIDTH;
-            for (int side = -maxSide; side <= maxSide; side += 8) {
-                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
-                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
-                final int top = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz);
-                final Holder<Biome> biome =
-                        level.getUncachedNoiseBiome(sx >> 2, seaLevel >> 2, sz >> 2);
-                if (top <= seaLevel) {
-                    flatNear++;
-                } else {
-                    nearObstructions++;
-                }
-                if (!isFrozenOcean(biome)) {
-                    nonFrozenPenalty++;
-                }
-            }
-        }
-
-        for (int dist = OCEAN_FLAT_NEAR_MAX_DIST + 8; dist <= OCEAN_FLAT_MID_MAX_DIST; dist += 12) {
-            for (int side = -OCEAN_FLAT_MID_HALF_WIDTH;
-                    side <= OCEAN_FLAT_MID_HALF_WIDTH;
-                    side += 12) {
-                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
-                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
-                final int top = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz);
-                if (top <= seaLevel) {
-                    flatMid++;
-                } else {
-                    midObstructions++;
-                    if (Math.abs(side) <= OCEAN_CENTER_LANE_HALF_WIDTH) {
-                        centerMidObstructions++;
-                    }
-                }
-            }
-        }
-
-        final int score =
-                flatNear * 14
-                        + flatMid * 8
-                        - skaterZoneObstructions * 1600
-                        - nearObstructions * 360
-                        - midObstructions * 55
-                        - centerMidObstructions * 120
-                        - nonFrozenPenalty * 35;
-        return new ScoredSite(
-                new SceneSite(new Vec3(x + HALF_BLOCK, seaLevel, z + HALF_BLOCK), yaw),
-                score,
-                skaterZoneObstructions,
-                nearObstructions,
-                midObstructions);
-    }
-
-    /** Freezes open surface water at sea level inside the skating zone, leaving icebergs intact. */
-    private static void freezeOceanSurface(
-            final ServerLevel level, final BlockPos center, final int radius) {
-        final int seaY = level.getSeaLevel() - 1;
-        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        final int radiusSq = radius * radius;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                if (dx * dx + dz * dz > radiusSq) {
-                    continue;
-                }
-                final int bx = center.getX() + dx;
-                final int bz = center.getZ() + dz;
-                final BlockPos surfacePos = cursor.set(bx, seaY, bz);
-                final BlockState surface = level.getBlockState(surfacePos);
-                final BlockState above = level.getBlockState(cursor.set(bx, seaY + 1, bz));
-                if ((surface.is(Blocks.WATER) || surface.is(Blocks.FROSTED_ICE))
-                        && (above.isAir() || above.is(Blocks.SNOW))) {
-                    level.setBlock(
-                            cursor.set(bx, seaY, bz),
-                            Blocks.ICE.defaultBlockState(),
-                            Block.UPDATE_CLIENTS);
-                    if (above.is(Blocks.SNOW)) {
-                        level.setBlock(
-                                cursor.set(bx, seaY + 1, bz),
-                                Blocks.AIR.defaultBlockState(),
-                                Block.UPDATE_CLIENTS);
-                    }
-                } else if (surface.is(Blocks.ICE) && above.is(Blocks.SNOW)) {
-                    level.setBlock(
-                            cursor.set(bx, seaY + 1, bz),
-                            Blocks.AIR.defaultBlockState(),
-                            Block.UPDATE_CLIENTS);
-                }
-            }
-        }
-    }
-
-    private static SceneSite findPlainsSiteForSkatePark(final ServerLevel level) {
-        final Pair<BlockPos, Holder<Biome>> hit =
-                level.findClosestBiome3d(
-                        biome ->
-                                biome.is(Biomes.PLAINS)
-                                        || biome.is(Biomes.SUNFLOWER_PLAINS)
-                                        || biome.is(Biomes.MEADOW),
-                        BlockPos.ZERO,
-                        LAND_BIOME_SEARCH_RADIUS,
-                        LAND_BIOME_STEP_H,
-                        LAND_BIOME_STEP_V);
-        require(hit != null, "Could not locate a Plains or Meadow biome for the skate park");
-        return findFlatLandSite(
-                level,
-                hit.getFirst(),
-                PARK_HALF_WIDTH + 2,
-                PARK_BACK_EXTENT + 2,
-                PARK_FRONT_EXTENT + 2,
-                false);
-    }
-
-    private static SceneSite findWarmBiomeSiteForMeleeArena(final ServerLevel level) {
-        final Pair<BlockPos, Holder<Biome>> hit =
-                level.findClosestBiome3d(
-                        biome ->
-                                biome.is(Biomes.SAVANNA)
-                                        || biome.is(Biomes.DESERT)
-                                        || biome.is(Biomes.SAVANNA_PLATEAU),
-                        BlockPos.ZERO,
-                        LAND_BIOME_SEARCH_RADIUS,
-                        LAND_BIOME_STEP_H,
-                        LAND_BIOME_STEP_V);
-        require(hit != null, "Could not locate a Savanna or Desert biome for the melee arena");
-        return findFlatLandSite(
-                level,
-                hit.getFirst(),
-                ARENA_HALF_WIDTH + 2,
-                ARENA_BACK_EXTENT + 2,
-                ARENA_FRONT_EXTENT + 2,
-                true);
-    }
-
-    private static SceneSite findFlatLandSite(
-            final ServerLevel level,
-            final BlockPos anchor,
-            final int halfWidth,
-            final int backExtent,
-            final int frontExtent,
-            final boolean warmBiome) {
-        final int seaLevel = level.getSeaLevel();
-        SceneSite best = null;
-        int bestScore = Integer.MIN_VALUE;
-        for (int dx = -LAND_SCAN_RADIUS; dx <= LAND_SCAN_RADIUS; dx += LAND_SCAN_STEP) {
-            for (int dz = -LAND_SCAN_RADIUS; dz <= LAND_SCAN_RADIUS; dz += LAND_SCAN_STEP) {
-                final int x = anchor.getX() + dx;
-                final int z = anchor.getZ() + dz;
-                final int y = surfaceY(level, x, z);
-                if (y < seaLevel + 1 || y > seaLevel + LAND_MAX_ABOVE_SEA) {
-                    continue;
-                }
-                final BlockPos floorPos = new BlockPos(x, y - 1, z);
-                if (!level.getFluidState(floorPos).isEmpty()) {
-                    continue;
-                }
-                final Holder<Biome> biome = level.getBiome(new BlockPos(x, y, z));
-                if (warmBiome) {
-                    if (!(biome.is(Biomes.SAVANNA)
-                            || biome.is(Biomes.DESERT)
-                            || biome.is(Biomes.SAVANNA_PLATEAU))) {
-                        continue;
-                    }
-                } else {
-                    if (!(biome.is(Biomes.PLAINS)
-                            || biome.is(Biomes.SUNFLOWER_PLAINS)
-                            || biome.is(Biomes.MEADOW))) {
-                        continue;
-                    }
-                }
-                for (float yaw : CARDINAL_YAWS) {
-                    final int score =
-                            scoreLandFootprint(
-                                    level, x, y, z, yaw, halfWidth, backExtent, frontExtent);
-                    if (score > bestScore) {
-                        bestScore = score;
-                        best = new SceneSite(new Vec3(x + HALF_BLOCK, y, z + HALF_BLOCK), yaw);
-                    }
-                }
-            }
-        }
-        require(best != null, "Could not find a suitable flat clearing near " + anchor);
-        return best;
-    }
-
-    private static int scoreLandFootprint(
-            final ServerLevel level,
-            final int x,
-            final int y,
-            final int z,
-            final float yaw,
-            final int halfWidth,
-            final int backExtent,
-            final int frontExtent) {
-        final Vec3 forward = horizontalForward(yaw);
-        final Vec3 right = horizontalRight(yaw);
-        int reliefPenalty = 0;
-        int waterPenalty = 0;
-        for (int f = -backExtent; f <= frontExtent; f += 6) {
-            for (int r = -halfWidth; r <= halfWidth; r += 6) {
-                final int sx = Mth.floor(x + forward.x * f + right.x * r);
-                final int sz = Mth.floor(z + forward.z * f + right.z * r);
-                final int sy = surfaceY(level, sx, sz);
-                reliefPenalty += Math.abs(sy - y);
-                if (!level.getFluidState(new BlockPos(sx, sy - 1, sz)).isEmpty()) {
-                    waterPenalty += 40;
-                }
-            }
-        }
-        int bgScenery = 0;
-        for (int dist = frontExtent + 8; dist <= frontExtent + 64; dist += 10) {
-            for (int side = -halfWidth - 16; side <= halfWidth + 16; side += 10) {
-                final int sx = Mth.floor(x + forward.x * dist + right.x * side);
-                final int sz = Mth.floor(z + forward.z * dist + right.z * side);
-                final int topMotion = loadedHeight(level, Heightmap.Types.MOTION_BLOCKING, sx, sz);
-                final int topNoLeaves = surfaceY(level, sx, sz);
-                if (topMotion > topNoLeaves
-                        && level.getBlockState(new BlockPos(sx, topMotion - 1, sz))
-                                .is(BlockTags.LEAVES)) {
-                    bgScenery += 4;
-                }
-                if (topNoLeaves >= y + 4 && topNoLeaves <= y + 28) {
-                    bgScenery += 5;
-                }
-            }
-        }
-        return Math.min(bgScenery, 180) - reliefPenalty * 3 - waterPenalty;
-    }
-
-    private static void buildLargeSkatePark(final ServerLevel level, final SceneSite park) {
-        final Direction forward = directionFromCardinalYaw(park.yaw());
-        new SkatePark(
-                        level,
-                        BlockPos.containing(park.origin()).below(),
-                        forward,
-                        forward.getClockWise())
-                .build();
-    }
-
-    private record SkatePark(
-            ServerLevel level, BlockPos floor, Direction forward, Direction right) {
-        private static final Block TEAL = Blocks.CONCRETE.pick(DyeColor.CYAN);
-        private static final Block COPPER =
-                Blocks.CUT_COPPER.waxed().pick(WeatheringCopper.WeatherState.UNAFFECTED);
-        private static final Block PATINA =
-                Blocks.CUT_COPPER.waxed().pick(WeatheringCopper.WeatherState.WEATHERED);
-        private static final Block TRIM = Blocks.POLISHED_DEEPSLATE;
-        private static final int BAY = 4;
-
-        private void build() {
-            this.deck();
-            this.bowl();
-            this.street();
-            this.halfPipe(6, 18, 9, 21, 2, true);
-            for (int r = 10; r <= 20; r++) {
-                this.transition(3, r, this.forward, 2);
-            }
-            this.halfPipe(22, 42, 9, 25, 4, false);
-            this.quarters();
-            this.grandstand();
-            this.lamp(8, -20, 0);
-            this.lamp(20, 9, 0);
-            this.lamp(34, -20, 0);
-            this.lamp(44, 20, 0);
-            this.lamp(52, -16, 4);
-            this.lamp(52, 16, 4);
-            final List<Feature> trees =
-                    this.level
-                            .getBiome(this.floor.above())
-                            .value()
-                            .getGenerationSettings()
-                            .features()
-                            .stream()
-                            .flatMap(step -> step.stream())
-                            .flatMap(placed -> placed.value().getFeatures())
-                            .map(Holder::value)
-                            .filter(TreeFeature.class::isInstance)
-                            .toList();
-            require(!trees.isEmpty(), "No native tree features for skate park at " + this.floor);
-            this.plant(trees, 5, -23);
-            this.plant(trees, 16, 24);
-            this.plant(trees, 31, -24);
-            this.plant(trees, 45, -24);
-            this.plant(trees, 48, 23);
-            this.plant(trees, 49, -21);
-        }
-
-        private void put(final int f, final int r, final int y, final BlockState state) {
-            setParkBlock(
-                    this.level,
-                    this.floor.getX(),
-                    this.floor.getY() + y,
-                    this.floor.getZ(),
-                    this.forward,
-                    this.right,
-                    f,
-                    r,
-                    state);
-        }
-
-        private void put(final int f, final int r, final int y, final Block block) {
-            this.put(f, r, y, block.defaultBlockState());
-        }
-
-        private void post(
-                final int f, final int r, final int bottom, final int top, final Block block) {
-            for (int y = bottom; y <= top; y++) {
-                this.put(f, r, y, block);
-            }
-        }
-
-        private void deck() {
-            final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-            final int width = PARK_HALF_WIDTH + PARK_BLEND_MARGIN;
-            for (int f = -PARK_BACK_EXTENT - PARK_BLEND_MARGIN;
-                    f <= PARK_FRONT_EXTENT + PARK_BLEND_MARGIN;
-                    f++) {
-                for (int r = -width; r <= width; r++) {
-                    final int x =
-                            this.floor.getX()
-                                    + this.forward.getStepX() * f
-                                    + this.right.getStepX() * r;
-                    final int z =
-                            this.floor.getZ()
-                                    + this.forward.getStepZ() * f
-                                    + this.right.getStepZ() * r;
-                    final int end = Math.min(f + PARK_BACK_EXTENT, PARK_FRONT_EXTENT - f);
-                    final int side = PARK_HALF_WIDTH - Math.abs(r);
-                    final int edge = Math.min(Math.min(end, side), end + side - 5);
-                    if (edge < 0) {
-                        blendPerimeterGrass(this.level, cursor, x, this.floor.getY(), z);
-                        continue;
-                    }
-                    final Block paving;
-                    if (edge == 0) {
-                        paving = TRIM;
-                    } else if (edge <= 2) {
-                        paving = Blocks.POLISHED_ANDESITE;
-                    } else if (Math.abs(r) == 5) {
-                        paving = TEAL;
-                    } else if (Math.abs(r) == 6 || (f == 9 - Math.abs(r) && Math.abs(r) < 4)) {
-                        paving = Blocks.SMOOTH_QUARTZ;
-                    } else if (Math.abs(r) < 5) {
-                        paving = Blocks.CONCRETE.pick(DyeColor.LIGHT_GRAY);
-                    } else {
-                        paving = Blocks.SMOOTH_STONE;
-                    }
-                    setCourtColumn(
-                            this.level, cursor, x, this.floor.getY(), z, paving, PARK_CLEAR_HEIGHT);
-                }
-            }
-        }
-
-        private void bowl() {
-            final int radius = 7;
-            final int depth = 3;
-            for (int f = 6; f <= 26; f++) {
-                for (int r = -20; r <= -6; r++) {
-                    final int df = f - 16;
-                    final int dr = r + 13;
-                    final int end = Math.max(0, Math.abs(df) - 3);
-                    final int ring = Mth.ceil(Math.sqrt(end * end + dr * dr));
-                    if (ring > radius) {
-                        continue;
-                    }
-                    final Direction uphill =
-                            end > Math.abs(dr)
-                                    ? (df > 0 ? this.forward : this.forward.getOpposite())
-                                    : (dr > 0 ? this.right : this.right.getOpposite());
-                    this.put(f, r, -depth - 1, Blocks.STONE);
-                    this.put(f, r, -depth, Blocks.SMOOTH_QUARTZ);
-                    this.post(f, r, 1 - depth, 0, Blocks.AIR);
-                    if (ring == radius) {
-                        this.put(f, r, -2, Blocks.SMOOTH_QUARTZ);
-                        this.put(f, r, -1, TEAL);
-                        this.put(f, r, 0, TRIM);
-                    } else if (ring >= radius - 2) {
-                        final int y = ring - radius;
-                        this.post(f, r, 1 - depth, y - 1, Blocks.SMOOTH_QUARTZ);
-                        this.put(
-                                f,
-                                r,
-                                y,
-                                Blocks.SMOOTH_QUARTZ_STAIRS
-                                        .defaultBlockState()
-                                        .setValue(StairBlock.FACING, uphill));
-                    } else if (ring == radius - 3) {
-                        this.put(f, r, 1 - depth, Blocks.SMOOTH_QUARTZ_SLAB);
-                    }
-                }
-            }
-        }
-
-        private void street() {
-            for (int r = -3; r <= 3; r++) {
-                this.transition(14, r, this.forward, 1);
-                this.transition(24, r, this.forward.getOpposite(), 1);
-                for (int f = 16; f <= 22; f++) {
-                    this.put(f, r, 1, Math.abs(r) == 3 ? COPPER : Blocks.SMOOTH_STONE);
-                }
-            }
-            for (int f = 16; f <= 22; f++) {
-                this.put(f, 2, 2, railAlong(this.forward));
-                this.put(f, 4, 1, TRIM);
-                if (f > 16 && f < 22) {
-                    this.put(f, 4, 2, Blocks.POLISHED_DEEPSLATE_SLAB);
-                }
-            }
-            for (int f = 6; f <= 11; f++) {
-                this.put(f, -4, 1, railAlong(this.forward));
-            }
-            for (int r = -17; r <= -8; r++) {
-                this.transition(31, r, this.forward, 2);
-                this.transition(38, r, this.forward.getOpposite(), 2);
-                this.put(34, r, 1, TRIM);
-                this.put(35, r, 1, TRIM);
-                this.put(34, r, 2, TEAL);
-                this.put(35, r, 2, COPPER);
-            }
-        }
-
-        private void transition(final int f, final int r, final Direction uphill, final int rise) {
-            final int df =
-                    uphill == this.forward ? 1 : uphill == this.forward.getOpposite() ? -1 : 0;
-            final int dr = uphill == this.right ? 1 : uphill == this.right.getOpposite() ? -1 : 0;
-            this.put(f, r, 1, Blocks.SMOOTH_STONE_SLAB);
-            final BlockState step =
-                    Blocks.SMOOTH_QUARTZ_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, uphill);
-            for (int h = 1; h <= rise; h++) {
-                this.post(f + df * h, r + dr * h, 1, h - 1, TRIM);
-                this.put(f + df * h, r + dr * h, h, step);
-            }
-        }
-
-        private void halfPipe(
-                final int near,
-                final int far,
-                final int left,
-                final int rightEdge,
-                final int rise,
-                final boolean entryBank) {
-            for (int r = left; r <= rightEdge; r++) {
-                this.transition(near + rise + 2, r, this.forward.getOpposite(), rise);
-                this.transition(far - rise - 2, r, this.forward, rise);
-                for (int sign = -1; sign <= 1; sign += 2) {
-                    final int back = sign < 0 ? near : far;
-                    final boolean rib = (r - left) % BAY == 0;
-                    this.post(back - sign, r, 1, rise - 1, TEAL);
-                    this.put(back - sign, r, rise, COPPER);
-                    this.put(back, r, 1, TRIM);
-                    if (rib) {
-                        this.post(back, r, 2, rise - 1, Blocks.STRIPPED_SPRUCE_LOG);
-                    }
-                    this.put(back, r, rise, Blocks.SMOOTH_STONE);
-                    if (!entryBank || back == far) {
-                        this.put(back, r, rise + 1, railAlong(this.right));
-                    }
-                }
-            }
-        }
-
-        private void quarters() {
-            for (int f = 28; f <= 33; f++) {
-                this.transition(f, -18, this.right.getOpposite(), 2);
-                this.put(f, -21, 1, TRIM);
-                this.put(f, -21, 2, COPPER);
-            }
-            for (int f = 35; f <= 43; f++) {
-                this.transition(f, -19, this.right.getOpposite(), 3);
-                this.post(f, -23, 1, 2, TRIM);
-                this.put(f, -23, 3, COPPER);
-                this.put(f, -23, 4, railAlong(this.forward));
-            }
-            for (int r = -17; r <= 17; r++) {
-                final int rise = Math.abs(r) < 6 ? 2 : 4;
-                this.transition(50 - rise, r, this.forward, rise);
-                for (int f = 51; f <= 53; f++) {
-                    this.post(f, r, 1, rise - 1, TRIM);
-                    this.put(f, r, rise, f == 51 ? COPPER : Blocks.SMOOTH_STONE);
-                }
-                this.put(53, r, rise + 1, railAlong(this.right));
-            }
-        }
-
-        private void grandstand() {
-            final BlockState seat =
-                    Blocks.SPRUCE_STAIRS
-                            .defaultBlockState()
-                            .setValue(StairBlock.FACING, this.right.getOpposite());
-            for (int f = 12; f <= 24; f++) {
-                for (int row = 0; row < 4; row++) {
-                    this.post(f, -22 - row, 1, row, TRIM);
-                    this.put(f, -22 - row, row + 1, seat);
-                }
-                this.post(f, -26, 1, 4, TRIM);
-                this.put(f, -26, 5, railAlong(this.forward));
-                if (f % BAY == 0) {
-                    this.post(f, -26, 5, 7, Blocks.STRIPPED_SPRUCE_LOG);
-                    this.post(f, -21, 1, 7, Blocks.STRIPPED_SPRUCE_LOG);
-                    this.put(
-                            f,
-                            -20,
-                            7,
-                            Blocks.WALL_BANNER
-                                    .pick(f % (2 * BAY) == 0 ? DyeColor.ORANGE : DyeColor.CYAN)
-                                    .defaultBlockState()
-                                    .setValue(WallBannerBlock.FACING, this.right));
-                    this.put(f, -22, 7, Blocks.SPRUCE_PLANKS);
-                    this.put(
-                            f,
-                            -22,
-                            6,
-                            Blocks.LANTERN
-                                    .defaultBlockState()
-                                    .setValue(LanternBlock.HANGING, true));
-                }
-            }
-            for (int f = 11; f <= 25; f++) {
-                for (int r = -27; r <= -20; r++) {
-                    final boolean eave = r == -20 || r == -27;
-                    this.put(f, r, 8, eave ? Blocks.DARK_OAK_SLAB : Blocks.SPRUCE_PLANKS);
-                    if (r >= -25 && r <= -22) {
-                        this.put(f, r, 9, f % BAY == 0 ? COPPER : PATINA);
-                    }
-                }
-            }
-        }
-
-        private void lamp(final int f, final int r, final int base) {
-            this.put(f, r, base + 1, TRIM);
-            this.post(f, r, base + 2, base + 5, Blocks.SPRUCE_FENCE);
-            this.put(f, r, base + 6, COPPER);
-            this.put(f, r, base + 7, Blocks.POLISHED_DEEPSLATE_SLAB);
-            for (int side = -1; side <= 1; side += 2) {
-                this.put(f, r + side, base + 6, Blocks.DARK_OAK_PLANKS);
-                this.put(
-                        f,
-                        r + side,
-                        base + 5,
-                        Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
-            }
-        }
-
-        private void plant(final List<Feature> trees, final int f, final int r) {
-            for (int df = -3; df <= 3; df++) {
-                for (int dr = -2; dr <= 2; dr++) {
-                    if (df * df + 2 * dr * dr <= 9) {
-                        this.put(f + df, r + dr, 0, Blocks.GRASS_BLOCK);
-                    }
-                }
-            }
-            final BlockPos pos =
-                    this.floor.relative(this.forward, f).relative(this.right, r).above();
-            final RandomSource random = RandomSource.create(this.level.getSeed() ^ pos.asLong());
-            final Feature tree = trees.get(random.nextInt(trees.size()));
-            require(
-                    tree.place(this.level, this.level.getChunkSource().getGenerator(), random, pos),
-                    "Could not grow skate park tree at " + pos);
-        }
-    }
-
-    /**
-     * Builds a distinct sunlit sandstone and terracotta plaza arena in a Savanna/Desert biome for
-     * Shot 5 (closer-proximity melee 1v1s on Roller Skates).
-     */
-    private static void buildSandstonePlazaArena(final ServerLevel level, final SceneSite arena) {
-        final int ox = Mth.floor(arena.origin().x);
-        final int fy = Mth.floor(arena.origin().y) - 1;
-        final int oz = Mth.floor(arena.origin().z);
-        final Direction fwd = directionFromCardinalYaw(arena.yaw());
-        final Direction right = fwd.getClockWise();
-        final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-
-        for (int f = -ARENA_BACK_EXTENT; f <= ARENA_FRONT_EXTENT; f++) {
-            for (int r = -ARENA_HALF_WIDTH; r <= ARENA_HALF_WIDTH; r++) {
-                final int bx = ox + fwd.getStepX() * f + right.getStepX() * r;
-                final int bz = oz + fwd.getStepZ() * f + right.getStepZ() * r;
-                final boolean border =
-                        f == -ARENA_BACK_EXTENT
-                                || f == ARENA_FRONT_EXTENT
-                                || Math.abs(r) == ARENA_HALF_WIDTH;
-                final int centerDist = Math.abs(f - 9) + Math.abs(r);
-                final Block floorBlock;
-                if (border) {
-                    floorBlock = Blocks.CUT_SANDSTONE;
-                } else if (centerDist == 12 || centerDist == 13) {
-                    floorBlock = Blocks.TERRACOTTA;
-                } else if (Math.abs(r) == 6 || f == 9) {
-                    floorBlock = Blocks.CUT_SANDSTONE;
-                } else if ((Math.abs(f) + Math.abs(r)) % 5 == 0) {
-                    floorBlock = Blocks.SANDSTONE;
-                } else {
-                    floorBlock = Blocks.SMOOTH_SANDSTONE;
-                }
-                setCourtColumn(level, cursor, bx, fy, bz, floorBlock, ARENA_CLEAR_HEIGHT);
-            }
-        }
-
-        // Low sandstone walls + open colonnade pillars around the perimeter.
-        for (int r = -ARENA_HALF_WIDTH; r <= ARENA_HALF_WIDTH; r++) {
-            if (Math.abs(r) > 5) {
-                setParkBlock(
-                        level,
-                        ox,
-                        fy + 1,
-                        oz,
-                        fwd,
-                        right,
-                        ARENA_FRONT_EXTENT,
-                        r,
-                        Blocks.SANDSTONE_WALL.defaultBlockState());
-            }
-        }
-        for (int f = -ARENA_BACK_EXTENT + 2; f <= ARENA_FRONT_EXTENT; f++) {
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    -ARENA_HALF_WIDTH,
-                    Blocks.SANDSTONE_WALL.defaultBlockState());
-            setParkBlock(
-                    level,
-                    ox,
-                    fy + 1,
-                    oz,
-                    fwd,
-                    right,
-                    f,
-                    ARENA_HALF_WIDTH,
-                    Blocks.SANDSTONE_WALL.defaultBlockState());
-        }
-
-        final int[] pillarFs = {-4, 6, 16, 26, ARENA_FRONT_EXTENT};
-        for (int f : pillarFs) {
-            buildSandstonePillar(level, ox, fy, oz, fwd, right, f, -ARENA_HALF_WIDTH);
-            buildSandstonePillar(level, ox, fy, oz, fwd, right, f, ARENA_HALF_WIDTH);
-        }
-        buildSandstonePillar(level, ox, fy, oz, fwd, right, ARENA_FRONT_EXTENT, -6);
-        buildSandstonePillar(level, ox, fy, oz, fwd, right, ARENA_FRONT_EXTENT, 6);
-    }
-
-    private static void buildSandstonePillar(
-            final ServerLevel level,
-            final int ox,
-            final int fy,
-            final int oz,
-            final Direction fwd,
-            final Direction right,
-            final int f,
-            final int r) {
-        setParkBlock(
-                level,
-                ox,
-                fy + 1,
-                oz,
-                fwd,
-                right,
-                f,
-                r,
-                Blocks.CHISELED_SANDSTONE.defaultBlockState());
-        setParkBlock(
-                level, ox, fy + 2, oz, fwd, right, f, r, Blocks.CUT_SANDSTONE.defaultBlockState());
-        setParkBlock(
-                level, ox, fy + 3, oz, fwd, right, f, r, Blocks.TERRACOTTA.defaultBlockState());
-        setParkBlock(
-                level, ox, fy + 4, oz, fwd, right, f, r, Blocks.CUT_SANDSTONE.defaultBlockState());
-        setParkBlock(level, ox, fy + 5, oz, fwd, right, f, r, Blocks.LANTERN.defaultBlockState());
-    }
-
-    private static void blendPerimeterGrass(
-            final ServerLevel level,
-            final BlockPos.MutableBlockPos cursor,
-            final int x,
-            final int floorY,
-            final int z) {
-        final int sy = surfaceY(level, x, z);
-        if (sy > floorY + 2) {
-            for (int y = sy + 6; y >= floorY + 2; y--) {
-                level.setBlock(
-                        cursor.set(x, y, z),
-                        Blocks.AIR.defaultBlockState(),
-                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-            level.setBlock(
-                    cursor.set(x, floorY + 1, z),
-                    Blocks.GRASS_BLOCK.defaultBlockState(),
-                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        } else if (sy < floorY - 1) {
-            for (int y = sy; y < floorY; y++) {
-                level.setBlock(
-                        cursor.set(x, y, z),
-                        Blocks.DIRT.defaultBlockState(),
-                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-            level.setBlock(
-                    cursor.set(x, floorY, z),
-                    Blocks.GRASS_BLOCK.defaultBlockState(),
-                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        }
-    }
-
-    private static BlockState railAlong(final Direction fwd) {
-        final BlockState base = Blocks.IRON_BARS.defaultBlockState();
-        if (fwd.getAxis() == Direction.Axis.Z) {
-            return base.setValue(IronBarsBlock.NORTH, true).setValue(IronBarsBlock.SOUTH, true);
-        }
-        return base.setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true);
-    }
-
-    private static void setCourtColumn(
-            final ServerLevel level,
-            final BlockPos.MutableBlockPos cursor,
-            final int x,
-            final int floorY,
-            final int z,
-            final Block floorBlock,
-            final int clearHeight) {
-        for (int dy = clearHeight; dy >= 1; dy--) {
-            final BlockPos airPos = cursor.set(x, floorY + dy, z);
-            if (!level.getBlockState(airPos).isAir()) {
-                level.setBlock(
-                        airPos,
-                        Blocks.AIR.defaultBlockState(),
-                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-        }
-        level.setBlock(
-                cursor.set(x, floorY, z),
-                floorBlock.defaultBlockState(),
-                Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        for (int y = floorY - 1; y >= floorY - 6; y--) {
-            final BlockPos belowPos = cursor.set(x, y, z);
-            if (level.getBlockState(belowPos).isAir() || !level.getFluidState(belowPos).isEmpty()) {
-                level.setBlock(
-                        belowPos,
-                        Blocks.STONE.defaultBlockState(),
-                        Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            } else {
-                break;
-            }
-        }
-    }
-
-    private static void setParkBlock(
-            final ServerLevel level,
-            final int originX,
-            final int y,
-            final int originZ,
-            final Direction fwd,
-            final Direction right,
-            final int f,
-            final int r,
-            final BlockState state) {
-        final int bx = originX + fwd.getStepX() * f + right.getStepX() * r;
-        final int bz = originZ + fwd.getStepZ() * f + right.getStepZ() * r;
-        level.setBlock(new BlockPos(bx, y, bz), state, Block.UPDATE_CLIENTS);
-    }
-
-    private static Direction directionFromCardinalYaw(final float yaw) {
-        final float wrapped = wrapDegrees(yaw);
-        if (Math.abs(wrapped) < 45.0F) {
-            return Direction.SOUTH;
-        }
-        if (wrapped >= 45.0F && wrapped < 135.0F) {
-            return Direction.WEST;
-        }
-        if (wrapped <= -45.0F && wrapped > -135.0F) {
-            return Direction.EAST;
-        }
-        return Direction.NORTH;
-    }
-
-    private static void stageSkatersAtStart(
-            final ServerPlayer viewer, final List<SkaterPlan> skaters) {
-        for (SkaterPlan plan : skaters) {
-            final ServerPlayer bot = plan.bot().player();
-            bot.stopUsingItem();
-            bot.removeAllEffects();
-            bot.setArrowCount(0);
-            bot.setStingerCount(0);
-            bot.setShiftKeyDown(false);
-            bot.setPose(Pose.STANDING);
-            bot.setGameMode(GameType.SURVIVAL);
-            matchLoadout(viewer, bot);
-            teleportPlayer(bot, plan.startPos(), plan.yaw(), plan.pitch());
-            syncBotState(viewer.level(), bot);
-        }
-    }
-
-    private static void syncBotState(final ServerLevel level, final ServerPlayer bot) {
-        bot.doTick();
-        final List<Pair<EquipmentSlot, ItemStack>> equipment = new ArrayList<>();
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-            equipment.add(Pair.of(slot, bot.getItemBySlot(slot).copy()));
-        }
-        level.getChunkSource()
-                .sendToTrackingPlayers(
-                        bot, new ClientboundSetEquipmentPacket(bot.getId(), equipment));
-    }
-
-    private static void syncAllBots(
-            final TestDedicatedServerContext server, final List<SkaterPlan> skaters) {
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerLevel level = minecraftServer.overworld();
-                    for (SkaterPlan plan : skaters) {
-                        syncBotState(level, plan.bot().player());
-                    }
-                });
-    }
-
-    private static void startBotActions(
-            final TestDedicatedServerContext server, final List<SkaterPlan> skaters) {
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerLevel level = minecraftServer.overworld();
-                    for (SkaterPlan plan : skaters) {
-                        final ServerPlayer bot = plan.bot().player();
-                        if (plan.action() == EnumBotAction.DRAW_BOW
-                                || plan.action() == EnumBotAction.COUCH_SPEAR) {
-                            bot.startUsingItem(InteractionHand.MAIN_HAND);
-                        } else if (plan.action() == EnumBotAction.RAISE_SHIELD) {
-                            bot.startUsingItem(InteractionHand.OFF_HAND);
-                        }
-                        syncBotState(level, bot);
-                    }
-                });
-    }
-
-    private static void stopBotActions(
-            final TestDedicatedServerContext server, final List<SkaterPlan> skaters) {
-        server.runOnServer(
-                minecraftServer -> {
-                    for (SkaterPlan plan : skaters) {
-                        final ServerPlayer bot = plan.bot().player();
-                        bot.stopUsingItem();
-                        bot.setShiftKeyDown(false);
-                    }
-                });
-    }
-
-    private enum EnumMotion {
-        LINEAR,
-        COAST,
-        PARK
-    }
-
-    private static Vec3[][] parkPaths(
-            final ServerLevel level, final List<SkaterPlan> skaters, final int ticks) {
-        final Vec3[][] paths = new Vec3[skaters.size()][ticks];
-        final Vec3 drop = new Vec3(0, -PARK_CLEAR_HEIGHT, 0);
-        for (int index = 0; index < skaters.size(); index++) {
-            final SkaterPlan plan = skaters.get(index);
-            final ServerPlayer bot = plan.bot().player();
-            final double above = Math.max(plan.startPos().y, plan.endPos().y) + 1;
-            for (int step = 0; step < ticks; step++) {
-                final Vec3 point = plan.startPos().lerp(plan.endPos(), (step + 1.0D) / ticks);
-                final AABB box =
-                        bot.getDimensions(Pose.STANDING).makeBoundingBox(point.x, above, point.z);
-                final Vec3 fall = Entity.collideBoundingBox(bot, drop, box, level, List.of());
-                require(fall.y > drop.y, "Missing skate park surface under " + point);
-                paths[index][step] = new Vec3(point.x, above + fall.y, point.z);
-            }
-        }
-        return paths;
-    }
-
-    private static void runSkatingTicks(
-            final ClientGameTestContext context,
-            final TestDedicatedServerContext server,
-            final List<SkaterPlan> skaters,
-            final int ticks,
-            final EnumMotion motion) {
-        final Vec3[][] paths =
-                motion == EnumMotion.PARK
-                        ? server.computeOnServer(s -> parkPaths(s.overworld(), skaters, ticks))
-                        : null;
-        for (int step = 1; step <= ticks; step++) {
-            final int frame = step - 1;
-            final double progress = (double) step / (double) Math.max(ticks, 1);
-            final boolean spawnParticles = (step % 2 == 0);
-            server.runOnServer(
-                    minecraftServer -> {
-                        final ServerLevel level = minecraftServer.overworld();
-                        for (int index = 0; index < skaters.size(); index++) {
-                            final SkaterPlan plan = skaters.get(index);
-                            final ServerPlayer bot = plan.bot().player();
-                            final Vec3 nextPos;
-                            if (paths != null) {
-                                nextPos = paths[index][frame];
-                            } else if (motion == EnumMotion.COAST) {
-                                final Vec3 vel =
-                                        plan.endPos()
-                                                .subtract(plan.startPos())
-                                                .scale(1.0D / BOT_COAST_STEP_DIVISOR);
-                                nextPos = bot.position().add(vel);
-                            } else {
-                                nextPos = plan.startPos().lerp(plan.endPos(), progress);
-                            }
-                            final Vec3 delta = nextPos.subtract(bot.position());
-                            bot.setPos(nextPos.x, nextPos.y, nextPos.z);
-                            bot.setYRot(plan.yaw());
-                            bot.setYHeadRot(plan.yaw());
-                            bot.setYBodyRot(plan.yaw());
-                            bot.setXRot(plan.pitch());
-                            bot.setDeltaMovement(paths == null ? delta : Vec3.ZERO);
-                            bot.setOnGround(true);
-                            bot.doTick();
-                            if (paths != null && !bot.position().equals(nextPos)) {
-                                throw new IllegalStateException(
-                                        "Park skater "
-                                                + index
-                                                + " at frame "
-                                                + frame
-                                                + ": expected "
-                                                + nextPos
-                                                + ", got "
-                                                + bot.position());
-                            }
-                            if (spawnParticles) {
-                                final ParticleOptions particle =
-                                        plan.skateKind() == EnumSkateKind.ICE
-                                                ? ParticleTypes.SNOWFLAKE
-                                                : new DustParticleOptions(ROLLER_DUST_COLOR, 1.0F);
-                                level.sendParticles(
-                                        particle,
-                                        nextPos.x - delta.x * 1.6D,
-                                        nextPos.y + 0.12D,
-                                        nextPos.z - delta.z * 1.6D,
-                                        2,
-                                        0.14D,
-                                        0.04D,
-                                        0.14D,
-                                        0.01D);
-                            }
-                        }
-                    });
-            context.waitTick();
-        }
-    }
-
-    private static void launchArrow(
-            final ServerLevel level,
-            final ServerPlayer shooter,
-            final Vec3 origin,
+    private Skater fighter(
+            final int bot,
+            final Vec3 start,
+            final Vec3 end,
             final Vec3 target,
-            final EnumArrowStyle style) {
-        final Vec3 direction = target.subtract(origin).normalize();
-        final Vec3 start = origin.add(direction.scale(1.4D));
-        final AbstractArrow projectile;
-        if (style == EnumArrowStyle.SPECTRAL) {
-            projectile =
-                    new SpectralArrow(
-                            level,
-                            start.x,
-                            start.y,
-                            start.z,
-                            new ItemStack(Items.SPECTRAL_ARROW),
-                            new ItemStack(Items.BOW));
-        } else {
-            projectile =
-                    new Arrow(
-                            level,
-                            start.x,
-                            start.y,
-                            start.z,
-                            new ItemStack(Items.ARROW),
-                            new ItemStack(Items.BOW));
-        }
-        projectile.setOwner(shooter);
-        projectile.setCritArrow(true);
-        projectile.shoot(
-                direction.x, direction.y + 0.04D, direction.z, (float) RANGED_ARROW_SPEED, 0.0F);
-        level.addFreshEntity(projectile);
+            final Action action) {
+        return new Skater(
+                bots.get(bot),
+                start,
+                end,
+                GalleryView.yawTowards(end, target),
+                2.0F,
+                rollerDust(),
+                action);
     }
 
-    static void equipIceSkater(
-            final Container inventory,
-            final BiConsumer<EquipmentSlot, ItemStack> equip,
-            final ItemStack skates) {
-        inventory.clearContent();
-        inventory.setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
-        inventory.setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_SPEAR));
-        inventory.setItem(SLOT_TWO, new ItemStack(Items.BOW));
-        inventory.setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
-        inventory.setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
-        inventory.setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
-        inventory.setItem(SLOT_SIX, new ItemStack(ModItems.rollerSkates()));
-        inventory.setItem(SLOT_SEVEN, new ItemStack(Items.PACKED_ICE, STACK_BLOCKS));
-        inventory.setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
-        inventory.setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
-        equip.accept(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        equip.accept(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        equip.accept(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        equip.accept(EquipmentSlot.FEET, skates);
-        equip.accept(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+    private static ParticleOptions rollerDust() {
+        return new DustParticleOptions(ROLLER_DUST_COLOR, 1.0F);
     }
 
-    /**
-     * Standard hotbar for Shot 2 with Diamond Spear slotted in slot 2 so viewer skates with spear.
-     */
-    private static void equipViewerFrozenOcean(final ServerPlayer viewer, final ServerLevel level) {
-        equipIceSkater(
-                viewer.getInventory(),
-                viewer::setItemSlot,
-                skateStack(level, EnumSkateKind.ICE, null, true));
-        viewer.getInventory().setSelectedSlot(SLOT_ONE);
-        applyPlaythroughVitals(viewer, 18.0F, 0.0F, 18, 14, 0.35F);
+    private static GalleryKit iceKit(final ServerLevel level) {
+        final ItemStack skates = new ItemStack(ModItems.iceSkates());
+        skates.set(
+                DataComponents.TRIM,
+                new ArmorTrim(
+                        level.registryAccess()
+                                .lookupOrThrow(Registries.TRIM_MATERIAL)
+                                .getOrThrow(TrimMaterials.DIAMOND),
+                        level.registryAccess()
+                                .lookupOrThrow(Registries.TRIM_PATTERN)
+                                .getOrThrow(TrimPatterns.COAST)));
+        return GalleryKit.wearing(
+                        new ItemStack(Items.IRON_HELMET),
+                        new ItemStack(Items.DIAMOND_CHESTPLATE),
+                        new ItemStack(Items.IRON_LEGGINGS),
+                        skates)
+                .hotbar(
+                        new ItemStack(ModItems.blueIceSword()),
+                        new ItemStack(Items.DIAMOND_SPEAR),
+                        new ItemStack(Items.BOW),
+                        new ItemStack(Items.DIAMOND_PICKAXE),
+                        new ItemStack(Items.COOKED_BEEF, 24),
+                        new ItemStack(Items.GOLDEN_APPLE, 5),
+                        new ItemStack(ModItems.rollerSkates()),
+                        new ItemStack(Items.PACKED_ICE, 48),
+                        new ItemStack(Items.WATER_BUCKET))
+                .backpack(new ItemStack(Items.ARROW, 64));
     }
 
-    /** Standard hotbar for Shot 4 ranged ice combat (bow selected, golden hearts active). */
-    private static void equipViewerIceRanged(final ServerPlayer viewer, final ServerLevel level) {
-        equipIceSkater(
-                viewer.getInventory(),
-                viewer::setItemSlot,
-                skateStack(level, EnumSkateKind.ICE, null, true));
-        viewer.getInventory().setSelectedSlot(SLOT_TWO);
-        applyPlaythroughVitals(viewer, 14.0F, 4.0F, 17, 31, 0.48F);
+    private static GalleryKit rollerKit() {
+        return GalleryKit.wearing(
+                        Items.IRON_HELMET,
+                        Items.DIAMOND_CHESTPLATE,
+                        Items.DIAMOND_LEGGINGS,
+                        ModItems.rollerSkates())
+                .offhand(Items.SHIELD)
+                .hotbar(
+                        new ItemStack(ModItems.blueIceSword()),
+                        new ItemStack(Items.DIAMOND_AXE),
+                        new ItemStack(Items.BOW),
+                        new ItemStack(Items.DIAMOND_PICKAXE),
+                        new ItemStack(Items.COOKED_BEEF, 24),
+                        new ItemStack(Items.GOLDEN_APPLE, 5),
+                        new ItemStack(Items.LAVA_BUCKET),
+                        new ItemStack(Items.OAK_PLANKS, 48),
+                        new ItemStack(Items.WATER_BUCKET))
+                .backpack(new ItemStack(Items.ARROW, 64));
     }
 
-    private static void equipRollerSkater(final ServerPlayer viewer, final ServerLevel level) {
-        viewer.getInventory().clearContent();
-        viewer.getInventory().setItem(SLOT_ZERO, new ItemStack(ModItems.blueIceSword()));
-        viewer.getInventory().setItem(SLOT_ONE, new ItemStack(Items.DIAMOND_AXE));
-        viewer.getInventory().setItem(SLOT_TWO, new ItemStack(Items.BOW));
-        viewer.getInventory().setItem(SLOT_THREE, new ItemStack(Items.DIAMOND_PICKAXE));
-        viewer.getInventory().setItem(SLOT_FOUR, new ItemStack(Items.COOKED_BEEF, STACK_STEAK));
-        viewer.getInventory().setItem(SLOT_FIVE, new ItemStack(Items.GOLDEN_APPLE, STACK_GAPPLES));
-        viewer.getInventory().setItem(SLOT_SIX, new ItemStack(Items.LAVA_BUCKET));
-        viewer.getInventory().setItem(SLOT_SEVEN, new ItemStack(Items.OAK_PLANKS, STACK_BLOCKS));
-        viewer.getInventory().setItem(SLOT_EIGHT, new ItemStack(Items.WATER_BUCKET));
-        viewer.getInventory().setItem(SLOT_INV_ARROWS, new ItemStack(Items.ARROW, STACK_ARROWS));
-        viewer.getInventory().setSelectedSlot(SLOT_ZERO);
-
-        viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
-        viewer.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS));
-        viewer.setItemSlot(
-                EquipmentSlot.FEET, skateStack(level, EnumSkateKind.ROLLER, null, false));
-        viewer.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-    }
-
-    private static void matchLoadout(final ServerPlayer viewer, final ServerPlayer bot) {
-        final var source = viewer.getInventory();
-        final var target = bot.getInventory();
-        target.setSelectedSlot(source.getSelectedSlot());
-        for (int slot = 0; slot < source.getContainerSize(); slot++) {
-            target.setItem(slot, source.getItem(slot).copy());
-            require(
-                    ItemStack.matches(source.getItem(slot), target.getItem(slot)),
-                    bot.getScoreboardName() + ": inventory mismatch in slot " + slot);
-        }
-    }
-
-    private static ItemStack skateStack(
-            final ServerLevel level,
-            final EnumSkateKind kind,
-            final Integer dyeColor,
-            final boolean withTrim) {
-        final Item item =
-                kind == EnumSkateKind.ICE ? ModItems.iceSkates() : ModItems.rollerSkates();
-        final ItemStack stack = new ItemStack(item);
-        if (dyeColor != null) {
-            stack.set(DataComponents.DYED_COLOR, new DyedItemColor(dyeColor));
-        }
-        if (withTrim) {
-            stack.set(
-                    DataComponents.TRIM,
-                    new ArmorTrim(
-                            level.registryAccess()
-                                    .lookupOrThrow(Registries.TRIM_MATERIAL)
-                                    .getOrThrow(TrimMaterials.DIAMOND),
-                            level.registryAccess()
-                                    .lookupOrThrow(Registries.TRIM_PATTERN)
-                                    .getOrThrow(TrimPatterns.COAST)));
-        }
-        return stack;
-    }
-
-    private static void applyPlaythroughVitals(
-            final ServerPlayer player,
-            final float health,
-            final float absorption,
-            final int foodLevel,
-            final int xpLevel,
-            final float xpProgress) {
-        player.removeAllEffects();
-        player.setArrowCount(0);
-        player.setStingerCount(0);
-        player.setHealth(health);
-        // LivingEntity.setAbsorptionAmount clamps to Attributes.MAX_ABSORPTION
-        // (LivingEntity.java:3400).
-        player.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(absorption);
-        player.setAbsorptionAmount(absorption);
-        player.getFoodData().setFoodLevel(foodLevel);
-        player.setExperienceLevels(xpLevel);
-        player.setExperiencePoints(Mth.floor(xpProgress * player.getXpNeededForNextLevel()));
-    }
-
-    private static void resetScene(
-            final ServerLevel level, final Vec3 center, final List<GalleryBot> bots) {
-        for (GalleryBot bot : bots) {
-            final ServerPlayer player = bot.player();
-            player.stopUsingItem();
-            player.removeAllEffects();
-            player.setArrowCount(0);
-            player.setStingerCount(0);
-            player.setShiftKeyDown(false);
-            player.setPose(Pose.STANDING);
-            player.setLastClientInput(Input.EMPTY);
-            parkBot(player, center);
-        }
-        final AABB box = new AABB(center, center).inflate(SCENE_CLEANUP_RADIUS);
-        level.getEntitiesOfClass(AbstractArrow.class, box).forEach(Entity::discard);
-        level.getEntitiesOfClass(ItemEntity.class, box).forEach(Entity::discard);
-    }
-
-    private static void clearDroppedItems(final ServerLevel level, final Vec3 center) {
-        final AABB box = new AABB(center, center).inflate(SCENE_CLEANUP_RADIUS);
-        level.getEntitiesOfClass(ItemEntity.class, box).forEach(Entity::discard);
-    }
-
-    private static void parkBot(final ServerPlayer bot, final Vec3 anchor) {
-        bot.setGameMode(GameType.SPECTATOR);
-        teleportPlayer(bot, anchor.add(0.0D, PARK_BOT_OFFSET_Y, PARK_BOT_OFFSET_Z), 0.0F, 0.0F);
-    }
-
-    private static void teleportPlayer(
-            final ServerPlayer player, final Vec3 pos, final float yaw, final float pitch) {
-        player.teleportTo(player.level(), pos.x, pos.y, pos.z, Set.of(), yaw, pitch, true);
-        player.setYHeadRot(yaw);
-        player.setYBodyRot(yaw);
-        player.setDeltaMovement(Vec3.ZERO);
-        player.setOnGround(true);
-    }
-
-    private static void waitForPlayerAt(final ClientGameTestContext context, final Vec3 target) {
-        context.waitFor(
-                client ->
-                        client.player != null && client.player.position().distanceTo(target) < 1.2D,
-                SYNC_TIMEOUT_TICKS);
-    }
-
-    private static void waitForSceneReady(final ClientGameTestContext context) {
-        ClientGameTestWaits.waitForChunkWindow(
-                context, CHUNK_WINDOW_RADIUS, CHUNK_WAIT_TIMEOUT_TICKS);
-        ClientGameTestWaits.waitForRenderSettled(
-                context, RENDER_STABLE_TICKS, RENDER_WAIT_TIMEOUT_TICKS);
-        context.waitTicks(SETTLE_TICKS);
-    }
-
-    private static void clearHudNoise(final ClientGameTestContext context) {
-        context.runOnClient(
-                client -> {
-                    client.gui.hud.getChat().clearMessages(false);
-                    client.gui.hud.setOverlayMessage(Component.empty(), false);
-                    client.gui.toastManager().clear();
-                });
-        context.waitTick();
-    }
-
-    private static void captureShot(
-            final ClientGameTestContext context, final Path outputDir, final EnumGalleryShot shot) {
-        context.runOnClient(
-                client -> {
-                    final long actual = client.level.getOverworldClockTime();
-                    require(
-                            actual == shot.ticks,
-                            shot.filename + ": expected tick " + shot.ticks + ", got " + actual);
-                    final float light =
-                            client.level
-                                    .environmentAttributes()
-                                    .getValue(
-                                            EnvironmentAttributes.SKY_LIGHT_FACTOR,
-                                            client.player.position());
-                    require(
-                            light == EnvironmentAttributes.SKY_LIGHT_FACTOR.defaultValue(),
-                            shot.filename + ": dim skylight at tick " + shot.ticks);
-                    int visible = 0;
-                    for (final AbstractClientPlayer skater : client.level.players()) {
-                        if (skater.isSpectator()) {
-                            continue;
-                        }
-                        visible++;
-                        for (final EquipmentSlot slot : EquipmentSlot.values()) {
-                            require(
-                                    ItemStack.matches(
-                                            client.player.getItemBySlot(slot),
-                                            skater.getItemBySlot(slot)),
-                                    shot.filename
-                                            + ": mismatched "
-                                            + slot
-                                            + " on "
-                                            + skater.getScoreboardName());
-                        }
-                    }
-                    require(visible > 1, shot.filename + ": no other skaters");
-                    LOGGER.info("{}: equal equipment on {} players", shot.filename, visible);
-                    if (shot == EnumGalleryShot.CLOSEUP) {
-                        for (final AbstractClientPlayer skater : client.level.players()) {
-                            require(
-                                    !skater.isHolding(Items.SHIELD),
-                                    shot.filename + ": shield on " + skater.getScoreboardName());
-                        }
-                        client.particleEngine.clearParticles();
-                    }
-                });
-        context.takeScreenshot(
-                TestScreenshotOptions.of(shot.filename)
-                        .disableCounterPrefix()
-                        .withSize(SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT)
-                        .withDestinationDir(outputDir));
-    }
-
-    private static boolean isFrozenOcean(final Holder<Biome> biome) {
-        return biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN);
-    }
-
-    private static int surfaceY(final ServerLevel level, final int x, final int z) {
-        return loadedHeight(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-    }
-
-    private static int loadedHeight(
-            final ServerLevel level, final Heightmap.Types type, final int x, final int z) {
-        return level.getChunk(x >> 4, z >> 4).getHeight(type, x & 15, z & 15) + 1;
-    }
-
-    private static Vec3 horizontalForward(final float yawDegrees) {
-        final float rad = (float) Math.toRadians(yawDegrees);
-        return new Vec3(-Mth.sin(rad), 0.0D, Mth.cos(rad));
-    }
-
-    private static Vec3 horizontalRight(final float yawDegrees) {
-        final float rad = (float) Math.toRadians(yawDegrees);
-        return new Vec3(-Mth.cos(rad), 0.0D, -Mth.sin(rad));
-    }
-
-    private static float yawTowards(final Vec3 from, final Vec3 to) {
-        final Vec3 delta = to.subtract(from);
-        return (float) Math.toDegrees(Math.atan2(delta.z, delta.x)) - QUARTER_TURN_DEGREES;
-    }
-
-    private static float pitchTowards(final Vec3 from, final Vec3 to) {
-        final Vec3 delta = to.subtract(from);
-        final double horizontal = Math.hypot(delta.x, delta.z);
-        return (float) -Math.toDegrees(Math.atan2(delta.y, horizontal));
-    }
-
-    private static float wrapDegrees(final float yaw) {
-        return Mth.wrapDegrees(yaw);
-    }
-
-    private static int allModelPartsMask() {
-        int mask = 0;
-        for (PlayerModelPart part : PlayerModelPart.values()) {
-            mask |= part.getMask();
-        }
-        return mask;
-    }
-
-    private static ServerPlayer player(final MinecraftServer server, final String name) {
-        final ServerPlayer player = server.getPlayerList().getPlayerByName(name);
-        require(player != null, "Expected player " + name + " to remain connected");
-        return player;
-    }
-
-    private static void require(final boolean condition, final String message) {
-        if (!condition) {
-            throw new AssertionError(message);
-        }
-    }
-
-    private enum EnumSkateKind {
-        ICE,
-        ROLLER
-    }
-
-    private enum EnumBotAction {
+    private enum Action {
         SKATE,
-        DRAW_BOW,
-        COUCH_SPEAR,
-        RAISE_SHIELD,
-        SWING_MELEE
+        USE_MAIN_HAND,
+        RAISE_SHIELD
     }
 
-    private enum EnumArrowStyle {
-        CRIT,
-        SPECTRAL
-    }
-
-    private record RosterPlayer(
-            String name, UUID uuid, String texturesValue, String texturesSignature) {}
-
-    private record GalleryRoster(RosterPlayer viewer, List<RosterPlayer> bots) {}
-
-    private record ScoredPos(int x, int z, int score) {}
-
-    private record SceneSite(Vec3 origin, float yaw) {}
-
-    private record ScoredSite(
-            SceneSite site,
-            int score,
-            int skaterZoneObstructions,
-            int nearObstructions,
-            int midObstructions) {}
-
-    private record GallerySites(
-            SceneSite oceanCloseup,
-            SceneSite oceanSkating,
-            SceneSite oceanCombat,
-            SceneSite skatePark,
-            SceneSite meleeArena) {}
-
-    private record SkaterPlan(
+    private record Skater(
             GalleryBot bot,
-            Vec3 startPos,
-            Vec3 endPos,
+            Vec3 start,
+            Vec3 end,
             float yaw,
             float pitch,
-            EnumSkateKind skateKind,
-            EnumBotAction action) {}
-
-    /**
-     * A real tracked {@link ServerPlayer} backed by an in-memory Netty channel carrying a verified
-     * Mojang GameProfile and full outer skin layers enabled.
-     */
-    private static final class GalleryBot implements AutoCloseable {
-        private final MinecraftServer server;
-        private final ServerPlayer player;
-        private final EmbeddedChannel channel;
-
-        private GalleryBot(
-                final MinecraftServer server,
-                final ServerPlayer player,
-                final EmbeddedChannel channel) {
-            this.server = server;
-            this.player = player;
-            this.channel = channel;
+            ParticleOptions trail,
+            Action action) {
+        private GalleryView at(final Vec3 position) {
+            return new GalleryView(position, this.yaw, this.pitch);
         }
 
-        private static GalleryBot join(
-                final MinecraftServer server,
-                final ServerLevel level,
-                final RosterPlayer rosterPlayer) {
-            final GameProfile profile = buildProfile(rosterPlayer, rosterPlayer.uuid());
-            final ClientInformation clientInfo =
-                    new ClientInformation(
-                            "en_us",
-                            2,
-                            ChatVisiblity.FULL,
-                            true,
-                            allModelPartsMask(),
-                            Player.DEFAULT_MAIN_HAND,
-                            false,
-                            true,
-                            ParticleStatus.ALL);
-            final ServerPlayer player = new ServerPlayer(server, level, profile, clientInfo);
-            final ServerPlayer[] playerRef = new ServerPlayer[] {player};
-            final Connection connection = new Connection(PacketFlow.SERVERBOUND);
-            final EmbeddedChannel channel =
-                    new EmbeddedChannel(
-                            new ChannelOutboundHandlerAdapter() {
-                                @Override
-                                public void write(
-                                        final ChannelHandlerContext ctx,
-                                        final Object msg,
-                                        final ChannelPromise promise) {
-                                    if (msg instanceof ClientboundKeepAlivePacket keepAlive) {
-                                        final ServerPlayer target = playerRef[0];
-                                        if (target != null && target.connection != null) {
-                                            server.execute(
-                                                    () ->
-                                                            target.connection.handleKeepAlive(
-                                                                    new ServerboundKeepAlivePacket(
-                                                                            keepAlive.getId())));
-                                        }
-                                    }
-                                    ReferenceCountUtil.release(msg);
-                                    promise.setSuccess();
-                                }
-                            },
-                            connection);
-            boolean placed = false;
-            try {
-                server.getPlayerList()
-                        .placeNewPlayer(
-                                connection,
-                                player,
-                                CommonListenerCookie.createInitial(profile, false));
-                placed = true;
-                player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-                player.setGameMode(GameType.SURVIVAL);
-                return new GalleryBot(server, player, channel);
-            } catch (RuntimeException failure) {
-                if (placed) {
-                    try {
-                        server.getPlayerList().remove(player);
-                    } catch (RuntimeException cleanup) {
-                        failure.addSuppressed(cleanup);
-                    }
-                }
-                try {
-                    channel.close();
-                } catch (RuntimeException cleanup) {
-                    failure.addSuppressed(cleanup);
-                }
-                throw failure;
+        private void act() {
+            if (this.action != Action.SKATE) {
+                this.bot
+                        .player()
+                        .startUsingItem(
+                                this.action == Action.RAISE_SHIELD
+                                        ? InteractionHand.OFF_HAND
+                                        : InteractionHand.MAIN_HAND);
             }
+            this.bot.sync();
         }
 
-        private ServerPlayer player() {
-            return this.player;
+        private Vec3 onGround(final double progress) {
+            final ServerPlayer player = this.bot.player();
+            final Vec3 point = this.start.lerp(this.end, progress);
+            final double above = Math.max(this.start.y, this.end.y) + 1;
+            final Vec3 drop = new Vec3(0.0D, -SkatePark.CLEAR_HEIGHT, 0.0D);
+            final Vec3 fall =
+                    Entity.collideBoundingBox(
+                            player,
+                            drop,
+                            player.getDimensions(Pose.STANDING)
+                                    .makeBoundingBox(point.x, above, point.z),
+                            player.level(),
+                            List.of());
+            ClientGameTestScenes.require(fall.y > drop.y, "No skate park under " + point);
+            return new Vec3(point.x, above + fall.y, point.z);
         }
 
-        @Override
-        public void close() {
-            RuntimeException primary = null;
-            try {
-                this.player.stopUsingItem();
-                this.server.getPlayerList().remove(this.player);
-            } catch (RuntimeException failure) {
-                primary = failure;
-            } finally {
-                try {
-                    this.channel.close();
-                } catch (RuntimeException cleanup) {
-                    if (primary == null) {
-                        primary = cleanup;
-                    } else {
-                        primary.addSuppressed(cleanup);
-                    }
-                }
-            }
-            if (primary != null) {
-                throw primary;
+        private void moveTo(final Vec3 to, final Vec3 velocity, final boolean leaveTrail) {
+            final ServerPlayer player = this.bot.player();
+            final Vec3 step = to.subtract(player.position());
+            player.setPos(to);
+            player.setYRot(this.yaw);
+            player.setYHeadRot(this.yaw);
+            player.setYBodyRot(this.yaw);
+            player.setXRot(this.pitch);
+            player.setDeltaMovement(velocity);
+            player.setOnGround(true);
+            player.doTick();
+            if (leaveTrail) {
+                player.level()
+                        .sendParticles(
+                                this.trail,
+                                to.x - step.x * 1.6D,
+                                to.y + 0.12D,
+                                to.z - step.z * 1.6D,
+                                2,
+                                0.14D,
+                                0.04D,
+                                0.14D,
+                                0.01D);
             }
         }
     }
