@@ -95,6 +95,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                     Direction.SOUTH,
                                     Direction.WEST)
                             .build();
+                    // The client times out when this runs after it joined.
+                    clearRink(level, CLOSEUP_SITE);
+                    clearRink(level, oceanHero());
+                    FrozenRink.freeze(level, rangedHero().position());
                     return CLOSEUP_SITE;
                 },
                 this::takePictures);
@@ -127,7 +131,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final ServerPlayer friend = bots.getFirst().player();
         gallery.onServer(
                 viewer -> {
-                    clearRink(viewer.level(), CLOSEUP_SITE);
+                    gallery.clearScene(viewer.level(), CLOSEUP_SITE.position());
                     iceKit(viewer.level()).vitals(20.0F, 20, 27, 0.62F, 0.0F).equip(viewer);
                     view.place(viewer);
                     iceKit(viewer.level()).equip(friend);
@@ -169,7 +173,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private void frozenOcean() {
-        final GalleryView hero = OCEAN_SITE.movedTo(OCEAN_SITE.at(4.0D, 0.0D, 0.0D));
+        final GalleryView hero = oceanHero();
         final List<Skater> skaters =
                 List.of(
                         iceSkater(0, hero, 15.0D, -3.5D, 11.5D, -10.5D, Action.USE_MAIN_HAND),
@@ -183,7 +187,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 CameraType.THIRD_PERSON_BACK,
                 skaters,
                 viewer -> {
-                    clearRink(viewer.level(), hero);
+                    gallery.clearScene(viewer.level(), hero.position());
                     return iceKit(viewer.level()).selected(1).vitals(18.0F, 18, 14, 0.35F, 0.0F);
                 });
         whileSkating(
@@ -226,7 +230,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private void iceRanged() {
-        final GalleryView hero = RANGED_SITE.movedTo(RANGED_SITE.at(3.0D, 0.0D, 0.0D));
+        final GalleryView hero = rangedHero();
         final Vec3 opponent = hero.at(17.5D, 0.0D, 0.0D);
         final Vec3 leftNear = hero.at(20.0D, -15.5D, 0.0D);
         final Vec3 leftFar = hero.at(28.5D, -7.5D, 0.0D);
@@ -245,7 +249,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 skaters,
                 viewer -> {
                     gallery.clearScene(viewer.level(), hero.position());
-                    FrozenRink.freeze(viewer.level(), hero.position());
                     return iceKit(viewer.level()).selected(2).vitals(14.0F, 17, 31, 0.48F, 4.0F);
                 });
         gallery.context().getInput().holdKey(options -> options.keyUse);
@@ -368,8 +371,15 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         ParticleTypes.CRIT, at.x, at.y, at.z, 9, 0.35D, 0.25D, 0.35D, 0.12D);
     }
 
-    private void clearRink(final ServerLevel level, final GalleryView site) {
-        gallery.clearScene(level, site.position());
+    private static GalleryView oceanHero() {
+        return OCEAN_SITE.movedTo(OCEAN_SITE.at(4.0D, 0.0D, 0.0D));
+    }
+
+    private static GalleryView rangedHero() {
+        return RANGED_SITE.movedTo(RANGED_SITE.at(3.0D, 0.0D, 0.0D));
+    }
+
+    private static void clearRink(final ServerLevel level, final GalleryView site) {
         FrozenRink.freeze(level, site.position());
         FrozenRink.clearIcebergs(level, site.position(), site.yaw());
     }
