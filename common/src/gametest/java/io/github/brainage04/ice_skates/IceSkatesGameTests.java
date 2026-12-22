@@ -498,6 +498,15 @@ public final class IceSkatesGameTests {
         for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
             verifyExhaustionCauses(context, skates, false);
 
+            final ServerPlayer hungry = newPlayer(context, skates);
+            final FoodData food = hungry.getFoodData();
+            food.setFoodLevel(20);
+            food.setSaturation(0);
+            food.addExhaustion(5);
+            food.tick(hungry);
+            context.assertTrue(
+                    food.getFoodLevel() == 19, skates + " must not stop saved-up exhaustion");
+
             final ServerPlayer airborne = newPlayer(context, skates);
             airborne.setOnGround(false);
             verifyNormalExhaustion(context, airborne, "Airborne skates");
