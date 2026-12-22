@@ -667,7 +667,12 @@ public final class IceSkatesGameTests {
         context.setBlock(GROUND_CELL, Blocks.AIR);
 
         final ServerPlayer levitating = newPlayer(context, boots);
-        levitating.addEffect(new MobEffectInstance(MobEffects.LEVITATION, LEVITATION_TICKS));
+        // addEffect needs a connection, which this mock player lacks.
+        levitating
+                .getActiveEffectsMap()
+                .put(
+                        MobEffects.LEVITATION,
+                        new MobEffectInstance(MobEffects.LEVITATION, LEVITATION_TICKS));
         context.assertTrue(
                 exhausts(levitating, ServerPlayer::jumpFromGround) == jumpingExhausts,
                 "Jumping off the ground with Levitation in " + boots);
