@@ -16,9 +16,9 @@ public abstract class ServerPlayerMixin {
                             value = "INVOKE",
                             target =
                                     "Lnet/minecraft/server/level/ServerPlayer;causeFoodExhaustion(F)V"))
-    private void movement$costNoHungerWhileSkating(
+    private void movement$costNoHungerOnSkates(
             final ServerPlayer player, final float exhaustion) {
-        if (!PlayerUtils.canSkate(player)) {
+        if (!PlayerUtils.standsOnSkates(player)) {
             player.causeFoodExhaustion(exhaustion);
         }
     }

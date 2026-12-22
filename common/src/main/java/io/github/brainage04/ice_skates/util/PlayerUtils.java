@@ -18,11 +18,15 @@ public class PlayerUtils {
         return player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.rollerSkates());
     }
 
-    public static boolean canSkate(final Player player) {
+    public static boolean standsOnSkates(final Player player) {
         return (isWearingIceSkates(player) || isWearingRollerSkates(player))
                 && player.onGround()
                 && !player.isInLiquid()
-                && !player.isInPowderSnow
+                && !player.isInPowderSnow;
+    }
+
+    public static boolean canSkate(final Player player) {
+        return standsOnSkates(player)
                 && !player.onClimbable()
                 && !player.hasEffect(MobEffects.LEVITATION);
     }
