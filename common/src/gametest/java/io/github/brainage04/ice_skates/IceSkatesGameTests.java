@@ -4,13 +4,17 @@ import com.mojang.logging.LogUtils;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -25,6 +29,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -467,6 +473,35 @@ public final class IceSkatesGameTests {
             context.setBlock(new BlockPos(2, 2, 2), Blocks.AIR);
         }
         verifyNormalExhaustion(context, newPlayer(context, Items.IRON_BOOTS), "Ordinary boots");
+        context.succeed();
+    }
+
+    /** The swords sweep and take sword enchantments, and the recipe book teaches every recipe. */
+    public static void swordsAndRecipesJoinVanillaSystems(final GameTestHelper context) {
+        for (Item sword :
+                List.of(ModItems.iceSword(), ModItems.packedIceSword(), ModItems.blueIceSword())) {
+            final ItemStack stack = new ItemStack(sword);
+            context.assertTrue(stack.is(ItemTags.SWORDS), sword + " must be a vanilla sword");
+            context.assertTrue(
+                    stack.is(ItemTags.SHARP_WEAPON_ENCHANTABLE), sword + " must accept Sharpness");
+        }
+
+        final MinecraftServer server = context.getLevel().getServer();
+        final Set<ResourceKey<Recipe<?>>> taught = new HashSet<>();
+        server.getAdvancements()
+                .getAllAdvancements()
+                .forEach(advancement -> taught.addAll(advancement.value().rewards().recipes()));
+        final List<String> untaught =
+                server.getRecipeManager().getRecipes().stream()
+                        .filter(recipe -> !recipe.value().isSpecial())
+                        .map(RecipeHolder::id)
+                        .filter(id -> id.identifier().getNamespace().equals(IceSkatesCommon.MOD_ID))
+                        .filter(id -> !taught.contains(id))
+                        .map(id -> id.identifier().getPath())
+                        .filter(path -> !path.endsWith("_dyed"))
+                        .toList();
+        context.assertTrue(
+                untaught.isEmpty(), "The recipe book must teach every recipe, but not " + untaught);
         context.succeed();
     }
 

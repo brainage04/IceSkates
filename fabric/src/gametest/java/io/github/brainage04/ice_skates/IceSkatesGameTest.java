@@ -30,6 +30,11 @@ public class IceSkatesGameTest {
     }
 
     @GameTest
+    public void swordsAndRecipesJoinVanillaSystems(final GameTestHelper context) {
+        IceSkatesGameTests.swordsAndRecipesJoinVanillaSystems(context);
+    }
+
+    @GameTest
     public void skatersFallAsVanillaDoes(final GameTestHelper context) {
         IceSkatesGameTests.skatersFallAsVanillaDoes(context);
     }
