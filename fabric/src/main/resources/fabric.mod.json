@@ -3,7 +3,7 @@
   "id": "${mod_id}",
   "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "A Minecraft mod that adds ice skates (and roller skates).",
+  "description": "Adds craftable ice skates, roller skates and ice swords",
   "authors": ["brainage04"],
   "contact": {"homepage": "https://github.com/brainage04/IceSkates", "sources": "https://github.com/brainage04/IceSkates", "issues": "https://github.com/brainage04/IceSkates/issues"},
   "license": "MIT",

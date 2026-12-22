@@ -4,14 +4,12 @@ import io.github.brainage04.ice_skates.util.PlayerUtils;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,6 +25,14 @@ public abstract class LivingEntityMixin extends EntityMixin {
     @Unique private static final int ice_skates$ROLLER_PARTICLE_COLOR = 0x0F0F0F;
     @Unique private static final float ice_skates$PARTICLE_HEIGHT = 0.1F;
     @Unique private static final float ice_skates$DEGREES_PER_HALF_TURN = 180F;
+
+    /**
+     * A literal in {@code LivingEntity.handleRelativeFrictionAndCalculateMovement}, which this
+     * mixin replaces.
+     */
+    @Unique private static final double ice_skates$CLIMB_SPEED = 0.2;
+
+    @Shadow protected boolean jumping;
 
     @Shadow
     protected abstract double getEffectiveGravity();
@@ -54,8 +60,6 @@ public abstract class LivingEntityMixin extends EntityMixin {
                         && PlayerUtils.canSkateInAir(player)
                         && !Float.isNaN(this.ice_skates$takeOffFriction);
         if (grounded || skatingInAir) {
-            final double gravity = this.getEffectiveGravity();
-
             float friction = this.ice_skates$takeOffFriction;
 
             if (grounded) {
@@ -65,12 +69,9 @@ public abstract class LivingEntityMixin extends EntityMixin {
                     final BlockState state =
                             this.level()
                                     .getBlockState(this.getBlockPosBelowThatAffectsMyMovement());
-                    final Block block = state.getBlock();
-                    friction = block.getFriction();
+                    friction = state.getBlock().getFriction();
 
-                    if (block instanceof IceBlock
-                            || block == Blocks.PACKED_ICE
-                            || block == Blocks.BLUE_ICE) {
+                    if (state.is(BlockTags.ICE)) {
                         this.ice_skates$spawnFeetParticles(particleDelta, ParticleTypes.SNOWFLAKE);
                     }
                 } else if (PlayerUtils.isWearingRollerSkates(player)) {
@@ -86,11 +87,7 @@ public abstract class LivingEntityMixin extends EntityMixin {
 
             Vec3 velocity = this.getDeltaMovement();
 
-            velocity =
-                    new Vec3(
-                            velocity.x * friction,
-                            grounded ? velocity.y - gravity : velocity.y,
-                            velocity.z * friction);
+            velocity = new Vec3(velocity.x * friction, velocity.y, velocity.z * friction);
 
             float forwardAccel = 0.0F;
             if (inputVector.z > 0) {
@@ -130,16 +127,17 @@ public abstract class LivingEntityMixin extends EntityMixin {
             this.setDeltaMovement(velocity);
             this.move(MoverType.SELF, this.getDeltaMovement());
 
-            if (!grounded) {
-                // Vanilla moves first and only then applies gravity and the vertical air drag
-                // (LivingEntity.travelInAir), so a jump or a fall keeps its vanilla trajectory.
-                final Vec3 moved = this.getDeltaMovement();
-                this.setDeltaMovement(
-                        new Vec3(
-                                moved.x,
-                                (moved.y - this.getEffectiveGravity()) * this.getAirDrag(),
-                                moved.z));
-            }
+            // Vanilla moves first and only then applies gravity and the vertical air drag
+            // (LivingEntity.travelInAir), so a jump or a fall keeps its vanilla trajectory.
+            final Vec3 moved = this.getDeltaMovement();
+            final boolean reachedClimbable =
+                    (player.horizontalCollision || this.jumping) && player.onClimbable();
+            final double verticalSpeed = reachedClimbable ? ice_skates$CLIMB_SPEED : moved.y;
+            this.setDeltaMovement(
+                    new Vec3(
+                            moved.x,
+                            (verticalSpeed - this.getEffectiveGravity()) * this.getAirDrag(),
+                            moved.z));
 
             ci.cancel();
         } else {

@@ -3,14 +3,25 @@ package io.github.brainage04.ice_skates;
 import com.mojang.logging.LogUtils;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -24,6 +35,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -51,6 +64,22 @@ public final class IceSkatesGameTests {
 
     private static final double SPEED_TOLERANCE = 1.0E-4;
 
+    private static final BlockPos GROUND_CELL = new BlockPos(2, 2, 2);
+    private static final BlockPos LADDER_CELL = GROUND_CELL.south();
+
+    private static final BiConsumer<GameTestHelper, Player> GROUND_LADDER =
+            (context, player) -> {
+                context.setBlock(GROUND_CELL, Blocks.LADDER);
+                player.setJumping(true);
+            };
+
+    private static final BiConsumer<GameTestHelper, Player> ARRIVE =
+            (context, player) -> {
+                context.setBlock(LADDER_CELL.south(), Blocks.STONE);
+                context.setBlock(LADDER_CELL, Blocks.LADDER);
+                player.setDeltaMovement(new Vec3(0, 0, 2));
+            };
+
     /** A cell above the 3x3 floor, where the yield test puts the skater in the air. */
     private static final BlockPos AIR_CELL = new BlockPos(2, 3, 2);
 
@@ -60,6 +89,9 @@ public final class IceSkatesGameTests {
     private static final BlockPos CEILING_CELL = new BlockPos(2, 5, 2);
 
     private static final int LEVITATION_TICKS = 100;
+
+    /** `FoodData.tick` heals a player with saturation every ten ticks. */
+    private static final int SATURATED_HEALING_TICKS = 10;
 
     /** Upward speed and tick count of the fall test: the player stays clear of the floor. */
     private static final double FALL_START_SPEED = 0.3;
@@ -81,7 +113,6 @@ public final class IceSkatesGameTests {
         verifyItemData(context, ModItems.rollerSkates(), "roller_skates_dyed");
 
         final ServerPlayer player = newPlayer(context, ModItems.iceSkates());
-        verifyHungerBehavior(player);
         verifySkatingMovement(player);
         context.succeed();
     }
@@ -253,6 +284,61 @@ public final class IceSkatesGameTests {
     }
 
     /**
+     * A skater standing on ice starts to rise as the same player in ordinary boots would when it
+     * climbs a ladder or levitates.
+     */
+    public static void skatingYieldsToOtherMovementOnTheGround(final GameTestHelper context) {
+        final Vec3 climbing = assertGroundTravelMatchesBoots(context, "a ladder", GROUND_LADDER);
+        context.setBlock(GROUND_CELL, Blocks.AIR);
+        final Vec3 levitating =
+                assertGroundTravelMatchesBoots(
+                        context,
+                        "levitation",
+                        (test, player) ->
+                                player.addEffect(
+                                        new MobEffectInstance(
+                                                MobEffects.LEVITATION, LEVITATION_TICKS)));
+        final Vec3 arriving =
+                assertGroundTravelMatchesBoots(context, "arriving at a ladder", ARRIVE);
+        context.setBlock(LADDER_CELL, Blocks.AIR);
+        context.setBlock(LADDER_CELL.south(), Blocks.AIR);
+        context.assertTrue(climbing.y > 0, "A jumping skater must climb a ladder");
+        context.assertTrue(arriving.y > 0, "A skater must climb a ladder it skates into");
+        context.assertTrue(levitating.y > 0, "A levitating skater must rise");
+        context.succeed();
+    }
+
+    private static Vec3 assertGroundTravelMatchesBoots(
+            final GameTestHelper context,
+            final String name,
+            final BiConsumer<GameTestHelper, Player> takeover) {
+        final Vec3 skating = groundTravel(context, ModItems.iceSkates(), takeover);
+        final Vec3 rolling = groundTravel(context, ModItems.rollerSkates(), takeover);
+        final Vec3 boots = groundTravel(context, Items.IRON_BOOTS, takeover);
+        LOGGER.info("IceSkatesGround {} ice {} roller {} boots {}", name, skating, rolling, boots);
+        context.assertTrue(
+                skating.distanceTo(boots) < SPEED_TOLERANCE,
+                "Ice skates must yield to " + name + " on the ground");
+        context.assertTrue(
+                rolling.distanceTo(boots) < SPEED_TOLERANCE,
+                "Roller skates must yield to " + name + " on the ground");
+        return skating;
+    }
+
+    private static Vec3 groundTravel(
+            final GameTestHelper context,
+            final Item boots,
+            final BiConsumer<GameTestHelper, Player> takeover) {
+        final Player player = context.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        resetPlayer(context, player, Blocks.BLUE_ICE);
+        player.setDeltaMovement(new Vec3(0, 0, TAKE_OFF_SPEED));
+        takeover.accept(context, player);
+        player.travel(Vec3.ZERO);
+        return player.getDeltaMovement();
+    }
+
+    /**
      * A skater's rise and fall is the same player's in ordinary boots: vanilla moves first and
      * applies gravity and the vertical air drag after, so a jump keeps its height and its landing
      * tick. Each entry is the player's height and vertical speed after one tick in the air.
@@ -267,7 +353,31 @@ public final class IceSkatesGameTests {
                         player.addEffect(
                                 new MobEffectInstance(MobEffects.SLOW_FALLING, LEVITATION_TICKS)));
         context.setBlock(CEILING_CELL, Blocks.AIR);
+
+        final List<Double> boots = jumpHeights(context, Items.IRON_BOOTS);
+        for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
+            final List<Double> skating = jumpHeights(context, skates);
+            LOGGER.info("IceSkatesJump {} skates {} boots {}", skates, skating, boots);
+            for (int i = 0; i < boots.size(); i++) {
+                context.assertTrue(
+                        Math.abs(skating.get(i) - boots.get(i)) < SPEED_TOLERANCE,
+                        "Tick " + i + " of a jump in " + skates + " must match ordinary boots");
+            }
+        }
         context.succeed();
+    }
+
+    private static List<Double> jumpHeights(final GameTestHelper context, final Item boots) {
+        final Player player = context.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        resetPlayer(context, player, Blocks.BLUE_ICE);
+        player.jumpFromGround();
+        final List<Double> heights = new ArrayList<>();
+        for (int i = 0; i < FALL_TICKS; i++) {
+            player.travel(Vec3.ZERO);
+            heights.add(player.getY());
+        }
+        return heights;
     }
 
     private static void assertFallMatchesBoots(
@@ -384,9 +494,18 @@ public final class IceSkatesGameTests {
     }
 
     public static void exhaustionFollowsSkatingState(final GameTestHelper context) {
+        verifyExhaustionCauses(context, Items.IRON_BOOTS, true);
         for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
-            final ServerPlayer skating = newPlayer(context, skates);
-            verifyHungerBehavior(skating);
+            verifyExhaustionCauses(context, skates, false);
+
+            final ServerPlayer hungry = newPlayer(context, skates);
+            final FoodData food = hungry.getFoodData();
+            food.setFoodLevel(20);
+            food.setSaturation(0);
+            food.addExhaustion(5);
+            food.tick(hungry);
+            context.assertTrue(
+                    food.getFoodLevel() == 19, skates + " must not stop saved-up exhaustion");
 
             final ServerPlayer airborne = newPlayer(context, skates);
             airborne.setOnGround(false);
@@ -404,8 +523,38 @@ public final class IceSkatesGameTests {
             context.assertTrue(swimming.isInLiquid(), "Liquid setup must put the player in water");
             verifyNormalExhaustion(context, swimming, "Water");
             context.setBlock(new BlockPos(2, 2, 2), Blocks.AIR);
+
+            verifyJumpsWithoutSkatingPhysics(context, skates, false);
         }
+        verifyJumpsWithoutSkatingPhysics(context, Items.IRON_BOOTS, true);
         verifyNormalExhaustion(context, newPlayer(context, Items.IRON_BOOTS), "Ordinary boots");
+        context.succeed();
+    }
+
+    public static void swordsAndRecipesJoinVanillaSystems(final GameTestHelper context) {
+        for (Item sword :
+                List.of(ModItems.iceSword(), ModItems.packedIceSword(), ModItems.blueIceSword())) {
+            final ItemStack stack = new ItemStack(sword);
+            context.assertTrue(stack.is(ItemTags.SWORDS), sword + " must be a vanilla sword");
+            context.assertTrue(
+                    stack.is(ItemTags.SHARP_WEAPON_ENCHANTABLE), sword + " must accept Sharpness");
+        }
+
+        final MinecraftServer server = context.getLevel().getServer();
+        final Set<ResourceKey<Recipe<?>>> taught = new HashSet<>();
+        server.getAdvancements()
+                .getAllAdvancements()
+                .forEach(advancement -> taught.addAll(advancement.value().rewards().recipes()));
+        final List<String> untaught =
+                server.getRecipeManager().getRecipes().stream()
+                        .filter(recipe -> !recipe.value().isSpecial())
+                        .map(RecipeHolder::id)
+                        .filter(id -> id.identifier().getNamespace().equals(IceSkatesCommon.MOD_ID))
+                        .filter(id -> !taught.contains(id))
+                        .map(id -> id.identifier().getPath())
+                        .toList();
+        context.assertTrue(
+                untaught.isEmpty(), "The recipe book must teach every recipe, but not " + untaught);
         context.succeed();
     }
 
@@ -506,16 +655,117 @@ public final class IceSkatesGameTests {
         return player;
     }
 
+    private static void verifyJumpsWithoutSkatingPhysics(
+            final GameTestHelper context, final Item boots, final boolean jumpingExhausts) {
+        final ServerPlayer climber = newPlayer(context, boots);
+        resetPlayer(context, climber, Blocks.STONE);
+        context.setBlock(GROUND_CELL, Blocks.LADDER);
+        context.assertTrue(climber.onClimbable(), "Setup must put the player at a ladder");
+        context.assertTrue(
+                exhausts(climber, ServerPlayer::jumpFromGround) == jumpingExhausts,
+                "Jumping off the ground at a ladder in " + boots);
+        context.setBlock(GROUND_CELL, Blocks.AIR);
+
+        final ServerPlayer levitating = newPlayer(context, boots);
+        // addEffect needs a connection, which this mock player lacks.
+        levitating
+                .getActiveEffectsMap()
+                .put(
+                        MobEffects.LEVITATION,
+                        new MobEffectInstance(MobEffects.LEVITATION, LEVITATION_TICKS));
+        context.assertTrue(
+                exhausts(levitating, ServerPlayer::jumpFromGround) == jumpingExhausts,
+                "Jumping off the ground with Levitation in " + boots);
+    }
+
     private static void verifyNormalExhaustion(
             final GameTestHelper context, final ServerPlayer player, final String state) {
         context.assertFalse(PlayerUtils.canSkate(player), state + " must disengage skating");
-        player.getFoodData().setFoodLevel(20);
-        player.getFoodData().setSaturation(0);
-        player.causeFoodExhaustion(5);
-        player.getFoodData().tick(player);
         context.assertTrue(
-                player.getFoodData().getFoodLevel() == 19,
+                exhausts(player, ServerPlayer::jumpFromGround),
                 state + " must retain normal exhaustion");
+    }
+
+    private static void verifyExhaustionCauses(
+            final GameTestHelper context, final Item boots, final boolean movementExhausts) {
+        final ServerLevel level = context.getLevel();
+        final ServerPlayer player = newPlayer(context, boots);
+        // Damage needs a player with a connection whose client has loaded.
+        final Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer()
+                .getPlayerList()
+                .placeNewPlayer(
+                        connection,
+                        player,
+                        CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        try {
+            player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+            resetPlayer(context, player, Blocks.BLUE_ICE);
+            player.setSprinting(true);
+
+            record Cause(String name, boolean movement, Consumer<ServerPlayer> apply) {}
+            final List<Cause> causes =
+                    List.of(
+                            new Cause(
+                                    "Sprinting",
+                                    true,
+                                    runner -> runner.checkMovementStatistics(1, 0, 0)),
+                            new Cause("Jumping", true, ServerPlayer::jumpFromGround),
+                            new Cause(
+                                    "Fighting",
+                                    false,
+                                    fighter ->
+                                            fighter.attack(
+                                                    context.spawn(EntityTypes.COW, AIR_CELL))),
+                            new Cause(
+                                    "Mining",
+                                    false,
+                                    miner ->
+                                            Blocks.GLASS.playerDestroy(
+                                                    level,
+                                                    miner,
+                                                    miner.blockPosition(),
+                                                    Blocks.GLASS.defaultBlockState(),
+                                                    null,
+                                                    ItemStack.EMPTY)),
+                            new Cause(
+                                    "Damage",
+                                    false,
+                                    victim ->
+                                            victim.hurtServer(
+                                                    level, level.damageSources().cactus(), 1)),
+                            new Cause(
+                                    "Natural healing",
+                                    false,
+                                    patient -> {
+                                        patient.setHealth(patient.getMaxHealth() / 2);
+                                        for (int i = 0; i < SATURATED_HEALING_TICKS; i++) {
+                                            patient.getFoodData().tick(patient);
+                                        }
+                                    }));
+            for (Cause cause : causes) {
+                context.assertTrue(
+                        exhausts(player, cause.apply()) == (movementExhausts || !cause.movement()),
+                        cause.name() + " has the wrong hunger cost in " + boots);
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    /** Whether the cause adds any exhaustion, seen as the first point of saturation it spends. */
+    private static boolean exhausts(final ServerPlayer player, final Consumer<ServerPlayer> cause) {
+        final FoodData food = player.getFoodData();
+        player.setHealth(player.getMaxHealth());
+        food.setFoodLevel(20);
+        food.setSaturation(1);
+        // Exhaustion is capped at 40 and spends saturation above 4 (FoodData.java:35-41 and 101).
+        food.addExhaustion(40);
+        food.addExhaustion(-36);
+        cause.accept(player);
+        food.tick(player);
+        return food.getSaturationLevel() < 1;
     }
 
     private static void resetPlayer(
@@ -563,25 +813,6 @@ public final class IceSkatesGameTests {
         if (!loaded) {
             throw new AssertionError("Missing dye recipe " + path);
         }
-    }
-
-    private static void verifyHungerBehavior(final ServerPlayer player) {
-        final FoodData foodData = player.getFoodData();
-        foodData.setFoodLevel(20);
-        foodData.setSaturation(0.0F);
-        player.causeFoodExhaustion(5.0F);
-        foodData.tick(player);
-        if (foodData.getFoodLevel() != 20) {
-            throw new AssertionError("Skating added food exhaustion");
-        }
-        foodData.addExhaustion(5.0F);
-        foodData.tick(player);
-        if (foodData.getFoodLevel() != 19) {
-            throw new AssertionError(
-                    "Skates stopped existing food exhaustion from being processed");
-        }
-        foodData.setFoodLevel(20);
-        foodData.setSaturation(5.0F);
     }
 
     private static void verifySkatingMovement(final ServerPlayer player) {

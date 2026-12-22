@@ -25,6 +25,16 @@ public class IceSkatesGameTest {
     }
 
     @GameTest
+    public void skatingYieldsToOtherMovementOnTheGround(final GameTestHelper context) {
+        IceSkatesGameTests.skatingYieldsToOtherMovementOnTheGround(context);
+    }
+
+    @GameTest
+    public void swordsAndRecipesJoinVanillaSystems(final GameTestHelper context) {
+        IceSkatesGameTests.swordsAndRecipesJoinVanillaSystems(context);
+    }
+
+    @GameTest
     public void skatersFallAsVanillaDoes(final GameTestHelper context) {
         IceSkatesGameTests.skatersFallAsVanillaDoes(context);
     }

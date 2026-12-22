@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
  * each runway run, skated with the forward key, carries the skater straight onto the stone and
  * stops there.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {

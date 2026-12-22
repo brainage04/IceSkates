@@ -28,7 +28,8 @@
   ],
   "rewards": {
     "recipes": [
-      "ice_skates:ice_skates"
+      "ice_skates:ice_skates",
+      "ice_skates:ice_skates_alternative"
     ],
     "experience": 250
   },

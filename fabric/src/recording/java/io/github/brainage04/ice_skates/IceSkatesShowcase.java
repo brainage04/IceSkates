@@ -46,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
  * and then on roller skates. Nothing of the other skate type is in the world, in the inventory or
  * on the player meanwhile.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesShowcase {
     private static final int FLOOR_Y = 63;
 

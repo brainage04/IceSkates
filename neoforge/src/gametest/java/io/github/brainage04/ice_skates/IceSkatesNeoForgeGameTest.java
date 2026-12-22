@@ -36,6 +36,14 @@ public final class IceSkatesNeoForgeGameTest {
                 () -> IceSkatesGameTests::skatingYieldsToOtherMovementInTheAir);
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
+                IceSkatesCommon.id("skating_yields_to_other_movement_on_the_ground"),
+                () -> IceSkatesGameTests::skatingYieldsToOtherMovementOnTheGround);
+        event.register(
+                BuiltInRegistries.TEST_FUNCTION.key(),
+                IceSkatesCommon.id("swords_and_recipes_join_vanilla_systems"),
+                () -> IceSkatesGameTests::swordsAndRecipesJoinVanillaSystems);
+        event.register(
+                BuiltInRegistries.TEST_FUNCTION.key(),
                 IceSkatesCommon.id("skaters_fall_as_vanilla_does"),
                 () -> IceSkatesGameTests::skatersFallAsVanillaDoes);
         event.register(
