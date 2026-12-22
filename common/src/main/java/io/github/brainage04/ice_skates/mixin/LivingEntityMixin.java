@@ -26,6 +26,14 @@ public abstract class LivingEntityMixin extends EntityMixin {
     @Unique private static final float ice_skates$PARTICLE_HEIGHT = 0.1F;
     @Unique private static final float ice_skates$DEGREES_PER_HALF_TURN = 180F;
 
+    /**
+     * A literal in {@code LivingEntity.handleRelativeFrictionAndCalculateMovement}, which this
+     * mixin replaces.
+     */
+    @Unique private static final double ice_skates$CLIMB_SPEED = 0.2;
+
+    @Shadow protected boolean jumping;
+
     @Shadow
     protected abstract double getEffectiveGravity();
 
@@ -122,10 +130,13 @@ public abstract class LivingEntityMixin extends EntityMixin {
             // Vanilla moves first and only then applies gravity and the vertical air drag
             // (LivingEntity.travelInAir), so a jump or a fall keeps its vanilla trajectory.
             final Vec3 moved = this.getDeltaMovement();
+            final boolean reachedClimbable =
+                    (player.horizontalCollision || this.jumping) && player.onClimbable();
+            final double verticalSpeed = reachedClimbable ? ice_skates$CLIMB_SPEED : moved.y;
             this.setDeltaMovement(
                     new Vec3(
                             moved.x,
-                            (moved.y - this.getEffectiveGravity()) * this.getAirDrag(),
+                            (verticalSpeed - this.getEffectiveGravity()) * this.getAirDrag(),
                             moved.z));
 
             ci.cancel();

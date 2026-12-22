@@ -58,14 +58,20 @@ public final class IceSkatesGameTests {
 
     private static final double SPEED_TOLERANCE = 1.0E-4;
 
-    /** The cell a skater standing on the 3x3 floor occupies. */
     private static final BlockPos GROUND_CELL = new BlockPos(2, 2, 2);
+    private static final BlockPos LADDER_CELL = GROUND_CELL.south();
 
-    /** A ladder at the skater's feet, climbed with the jump key. */
     private static final BiConsumer<GameTestHelper, Player> GROUND_LADDER =
             (context, player) -> {
                 context.setBlock(GROUND_CELL, Blocks.LADDER);
                 player.setJumping(true);
+            };
+
+    private static final BiConsumer<GameTestHelper, Player> ARRIVE =
+            (context, player) -> {
+                context.setBlock(LADDER_CELL.south(), Blocks.STONE);
+                context.setBlock(LADDER_CELL, Blocks.LADDER);
+                player.setDeltaMovement(new Vec3(0, 0, 2));
             };
 
     /** A cell above the 3x3 floor, where the yield test puts the skater in the air. */
@@ -284,7 +290,12 @@ public final class IceSkatesGameTests {
                                 player.addEffect(
                                         new MobEffectInstance(
                                                 MobEffects.LEVITATION, LEVITATION_TICKS)));
+        final Vec3 arriving =
+                assertGroundTravelMatchesBoots(context, "arriving at a ladder", ARRIVE);
+        context.setBlock(LADDER_CELL, Blocks.AIR);
+        context.setBlock(LADDER_CELL.south(), Blocks.AIR);
         context.assertTrue(climbing.y > 0, "A jumping skater must climb a ladder");
+        context.assertTrue(arriving.y > 0, "A skater must climb a ladder it skates into");
         context.assertTrue(levitating.y > 0, "A levitating skater must rise");
         context.succeed();
     }
@@ -313,8 +324,8 @@ public final class IceSkatesGameTests {
         final Player player = context.makeMockPlayer(GameType.SURVIVAL);
         player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
         resetPlayer(context, player, Blocks.BLUE_ICE);
-        takeover.accept(context, player);
         player.setDeltaMovement(new Vec3(0, 0, TAKE_OFF_SPEED));
+        takeover.accept(context, player);
         player.travel(Vec3.ZERO);
         return player.getDeltaMovement();
     }
