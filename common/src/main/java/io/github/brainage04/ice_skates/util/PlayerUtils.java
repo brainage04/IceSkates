@@ -22,7 +22,9 @@ public class PlayerUtils {
         return (isWearingIceSkates(player) || isWearingRollerSkates(player))
                 && player.onGround()
                 && !player.isInLiquid()
-                && !player.isInPowderSnow;
+                && !player.isInPowderSnow
+                && !player.onClimbable()
+                && !player.hasEffect(MobEffects.LEVITATION);
     }
 
     /**
