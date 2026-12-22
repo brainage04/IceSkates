@@ -13,8 +13,10 @@ import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -84,6 +86,9 @@ public final class IceSkatesGameTests {
 
     private static final int LEVITATION_TICKS = 100;
 
+    /** `FoodData.tick` heals a player with saturation every ten ticks. */
+    private static final int SATURATED_HEALING_TICKS = 10;
+
     /** Upward speed and tick count of the fall test: the player stays clear of the floor. */
     private static final double FALL_START_SPEED = 0.3;
 
@@ -104,7 +109,6 @@ public final class IceSkatesGameTests {
         verifyItemData(context, ModItems.rollerSkates(), "roller_skates_dyed");
 
         final ServerPlayer player = newPlayer(context, ModItems.iceSkates());
-        verifyHungerBehavior(player);
         verifySkatingMovement(player);
         context.succeed();
     }
@@ -486,9 +490,9 @@ public final class IceSkatesGameTests {
     }
 
     public static void exhaustionFollowsSkatingState(final GameTestHelper context) {
+        verifyExhaustionCauses(context, Items.IRON_BOOTS, true);
         for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
-            final ServerPlayer skating = newPlayer(context, skates);
-            verifyHungerBehavior(skating);
+            verifyExhaustionCauses(context, skates, false);
 
             final ServerPlayer airborne = newPlayer(context, skates);
             airborne.setOnGround(false);
@@ -639,13 +643,86 @@ public final class IceSkatesGameTests {
     private static void verifyNormalExhaustion(
             final GameTestHelper context, final ServerPlayer player, final String state) {
         context.assertFalse(PlayerUtils.canSkate(player), state + " must disengage skating");
-        player.getFoodData().setFoodLevel(20);
-        player.getFoodData().setSaturation(0);
-        player.causeFoodExhaustion(5);
-        player.getFoodData().tick(player);
         context.assertTrue(
-                player.getFoodData().getFoodLevel() == 19,
+                exhausts(player, ServerPlayer::jumpFromGround),
                 state + " must retain normal exhaustion");
+    }
+
+    @SuppressWarnings("removal") // The only vanilla mock player with a connection, as damage needs
+    private static void verifyExhaustionCauses(
+            final GameTestHelper context, final Item boots, final boolean movementExhausts) {
+        final ServerLevel level = context.getLevel();
+        final ServerPlayer player = context.makeMockServerPlayerInLevel();
+        try {
+            player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+            player.getAbilities().invulnerable = false;
+            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+            resetPlayer(context, player, Blocks.BLUE_ICE);
+            player.setSprinting(true);
+
+            record Cause(String name, boolean movement, Consumer<ServerPlayer> apply) {}
+            final List<Cause> causes =
+                    List.of(
+                            new Cause(
+                                    "Sprinting",
+                                    true,
+                                    runner -> runner.checkMovementStatistics(1, 0, 0)),
+                            new Cause("Jumping", true, ServerPlayer::jumpFromGround),
+                            new Cause(
+                                    "Fighting",
+                                    false,
+                                    fighter ->
+                                            fighter.attack(
+                                                    context.spawn(EntityTypes.COW, AIR_CELL))),
+                            new Cause(
+                                    "Mining",
+                                    false,
+                                    miner ->
+                                            Blocks.GLASS.playerDestroy(
+                                                    level,
+                                                    miner,
+                                                    miner.blockPosition(),
+                                                    Blocks.GLASS.defaultBlockState(),
+                                                    null,
+                                                    ItemStack.EMPTY)),
+                            new Cause(
+                                    "Damage",
+                                    false,
+                                    victim ->
+                                            victim.hurtServer(
+                                                    level, level.damageSources().cactus(), 1)),
+                            new Cause(
+                                    "Natural healing",
+                                    false,
+                                    patient -> {
+                                        patient.setHealth(patient.getMaxHealth() / 2);
+                                        for (int i = 0; i < SATURATED_HEALING_TICKS; i++) {
+                                            patient.getFoodData().tick(patient);
+                                        }
+                                    }));
+            for (Cause cause : causes) {
+                context.assertTrue(
+                        exhausts(player, cause.apply()) == (movementExhausts || !cause.movement()),
+                        cause.name() + " has the wrong hunger cost in " + boots);
+            }
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+    }
+
+    /** Whether the cause adds any exhaustion, seen as the first point of saturation it spends. */
+    private static boolean exhausts(
+            final ServerPlayer player, final Consumer<ServerPlayer> cause) {
+        final FoodData food = player.getFoodData();
+        player.setHealth(player.getMaxHealth());
+        food.setFoodLevel(20);
+        food.setSaturation(1);
+        // Exhaustion is capped at 40 and spends saturation above 4 (FoodData.java:35-41 and 101).
+        food.addExhaustion(40);
+        food.addExhaustion(-36);
+        cause.accept(player);
+        food.tick(player);
+        return food.getSaturationLevel() < 1;
     }
 
     private static void resetPlayer(
@@ -693,25 +770,6 @@ public final class IceSkatesGameTests {
         if (!loaded) {
             throw new AssertionError("Missing dye recipe " + path);
         }
-    }
-
-    private static void verifyHungerBehavior(final ServerPlayer player) {
-        final FoodData foodData = player.getFoodData();
-        foodData.setFoodLevel(20);
-        foodData.setSaturation(0.0F);
-        player.causeFoodExhaustion(5.0F);
-        foodData.tick(player);
-        if (foodData.getFoodLevel() != 20) {
-            throw new AssertionError("Skating added food exhaustion");
-        }
-        foodData.addExhaustion(5.0F);
-        foodData.tick(player);
-        if (foodData.getFoodLevel() != 19) {
-            throw new AssertionError(
-                    "Skates stopped existing food exhaustion from being processed");
-        }
-        foodData.setFoodLevel(20);
-        foodData.setSaturation(5.0F);
     }
 
     private static void verifySkatingMovement(final ServerPlayer player) {
