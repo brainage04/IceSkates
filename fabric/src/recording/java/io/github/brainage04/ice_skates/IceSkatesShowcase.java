@@ -158,9 +158,11 @@ public final class IceSkatesShowcase {
                                     .createCommandSourceStack()
                                     .withPermission(PermissionSet.ALL_PERMISSIONS)
                                     .withSuppressedOutput();
+                    // film-setting: the whole film is at one time of day
                     minecraftServer
                             .getCommands()
                             .performPrefixedCommand(source, "gamerule advance_time false");
+                    // film-setting: the whole film is at one time of day
                     minecraftServer.getCommands().performPrefixedCommand(source, "time set noon");
                 });
     }
@@ -191,9 +193,11 @@ public final class IceSkatesShowcase {
                     client.options.broadcastOptions();
                     // A section that has just been built would fade in over a second; the film
                     // never shows that.
+                    // film-setting: a chunk that fades in looks unfinished
                     client.options.chunkSectionFadeInTime().set(0.0D);
                     // Without occlusion culling every section in range is drawn, so none blinks
                     // out while the camera moves.
+                    // film-setting: the landscape around the camera must be complete
                     client.smartCull = false;
                     client.player
                             .getAttribute(Attributes.CAMERA_DISTANCE)

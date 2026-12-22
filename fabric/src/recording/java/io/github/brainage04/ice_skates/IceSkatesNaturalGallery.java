@@ -293,6 +293,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         }
 
         void setTime(final MinecraftServer server) {
+            // film-setting: the pictures keep one time of day
             server.clockManager()
                     .setTotalTicks(
                             server.registryAccess().getOrThrow(WorldClocks.OVERWORLD), this.ticks);
@@ -332,11 +333,17 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         context.runOnClient(
                 client -> {
                     HudElementRegistry.removeElement(RECORDING_HUD_ID);
+                    // film-setting: the picture has its own interface size
                     client.options.guiScale().set(GALLERY_GUI_SCALE);
+                    // film-setting: the picture shows the landscape this far
                     client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
+                    // film-setting: the picture shows every particle
                     client.options.particles().set(ParticleStatus.ALL);
+                    // film-setting: a chunk that fades in would look unfinished in a still picture
                     client.options.chunkSectionFadeInTime().set(0.0D);
+                    // film-setting: a toast must be gone before the picture
                     client.options.notificationDisplayTime().set(0.5D);
+                    // film-setting: the picture uses this field of view
                     client.options.fov().set(NORMAL_FOV);
                     for (PlayerModelPart part : PlayerModelPart.values()) {
                         client.options.setModelPart(part, true);
@@ -476,9 +483,12 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static void applyClientGallerySettings(final ClientGameTestContext context) {
         context.runOnClient(
                 client -> {
+                    // film-setting: the picture shows the landscape this far
                     client.options.renderDistance().set(GALLERY_VIEW_DISTANCE);
                     client.options.broadcastOptions();
+                    // film-setting: the picture shows every particle
                     client.options.particles().set(ParticleStatus.ALL);
+                    // film-setting: the landscape around the camera must be complete
                     client.smartCull = false;
                     client.gui.hud.getChat().clearMessages(false);
                     client.gui.hud.setOverlayMessage(Component.empty(), false);
@@ -806,10 +816,13 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     private static void configureDaylightAndRules(final MinecraftServer server) {
         EnumGalleryShot.CLOSEUP.setTime(server);
+        // film-setting: the pictures keep one weather
         server.getCommands()
                 .performPrefixedCommand(
                         server.createCommandSourceStack().withSuppressedOutput(), "weather clear");
+        // film-setting: the pictures keep one time of day
         server.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
+        // film-setting: the pictures keep one weather
         server.getGameRules().set(GameRules.ADVANCE_WEATHER, false, server);
         server.getGameRules().set(GameRules.SPAWN_MOBS, false, server);
         server.getGameRules().set(GameRules.PVP, true, server);
@@ -872,7 +885,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         waitForPlayerAt(context, viewerPos);
         context.runOnClient(
                 client -> {
+                    // film-setting: the picture is framed from this view
                     client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+                    // film-setting: the picture uses this field of view
                     client.options.fov().set(NORMAL_FOV);
                     client.player
                             .getAttribute(Attributes.CAMERA_DISTANCE)
@@ -1025,7 +1040,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         waitForPlayerAt(context, viewerStart);
         context.runOnClient(
                 client -> {
+                    // film-setting: the picture is framed from this view
                     client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    // film-setting: the picture uses this field of view
                     client.options.fov().set(NORMAL_FOV);
                     client.player
                             .getAttribute(Attributes.CAMERA_DISTANCE)
@@ -1138,7 +1155,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         waitForPlayerAt(context, viewerStart);
         context.runOnClient(
                 client -> {
+                    // film-setting: the picture is framed from this view
                     client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    // film-setting: the picture uses this field of view
                     client.options.fov().set(NORMAL_FOV);
                     client.player
                             .getAttribute(Attributes.CAMERA_DISTANCE)
@@ -1250,7 +1269,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         waitForPlayerAt(context, viewerStart);
         context.runOnClient(
                 client -> {
+                    // film-setting: the picture is framed from this view
                     client.options.setCameraType(CameraType.FIRST_PERSON);
+                    // film-setting: the picture uses this field of view
                     client.options.fov().set(NORMAL_FOV);
                     client.player.getInventory().setSelectedSlot(SLOT_TWO);
                     client.player.setYRot(yaw);
@@ -1414,7 +1435,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         waitForPlayerAt(context, viewerStart);
         context.runOnClient(
                 client -> {
+                    // film-setting: the picture is framed from this view
                     client.options.setCameraType(CameraType.FIRST_PERSON);
+                    // film-setting: the picture uses this field of view
                     client.options.fov().set(NORMAL_FOV);
                     client.player.getInventory().setSelectedSlot(SLOT_ZERO);
                     client.player.setYRot(yaw);
