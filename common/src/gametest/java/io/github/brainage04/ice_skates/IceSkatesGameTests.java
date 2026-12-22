@@ -334,7 +334,31 @@ public final class IceSkatesGameTests {
                         player.addEffect(
                                 new MobEffectInstance(MobEffects.SLOW_FALLING, LEVITATION_TICKS)));
         context.setBlock(CEILING_CELL, Blocks.AIR);
+
+        final List<Double> boots = jumpHeights(context, Items.IRON_BOOTS);
+        for (Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
+            final List<Double> skating = jumpHeights(context, skates);
+            LOGGER.info("IceSkatesJump {} skates {} boots {}", skates, skating, boots);
+            for (int i = 0; i < boots.size(); i++) {
+                context.assertTrue(
+                        Math.abs(skating.get(i) - boots.get(i)) < SPEED_TOLERANCE,
+                        "Tick " + i + " of a jump in " + skates + " must match ordinary boots");
+            }
+        }
         context.succeed();
+    }
+
+    private static List<Double> jumpHeights(final GameTestHelper context, final Item boots) {
+        final Player player = context.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        resetPlayer(context, player, Blocks.BLUE_ICE);
+        player.jumpFromGround();
+        final List<Double> heights = new ArrayList<>();
+        for (int i = 0; i < FALL_TICKS; i++) {
+            player.travel(Vec3.ZERO);
+            heights.add(player.getY());
+        }
+        return heights;
     }
 
     private static void assertFallMatchesBoots(
