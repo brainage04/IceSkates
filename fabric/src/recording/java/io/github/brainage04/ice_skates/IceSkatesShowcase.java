@@ -166,7 +166,6 @@ public final class IceSkatesShowcase {
     private static final int SHELF_RING = 2;
 
     private static final int PRODUCT_SLOT = 0;
-    private static final int GRID_WIDTH = 3;
     private static final int FIRST_INVENTORY_MENU_SLOT = 10;
     private static final int ENCHANTMENT_OPTION = 2;
     private static final int ENCHANTMENT_OPTION_X = 114;
@@ -178,9 +177,6 @@ public final class IceSkatesShowcase {
     private static final int SCREEN_WIDTH = 176;
     private static final int SCREEN_HEIGHT = 166;
     private static final int SLOT_CENTRE = 8;
-
-    /** Looking up a little puts the front camera above the player, looking down at the skates. */
-    private static final float SHOW_PITCH = -12.0F;
 
     /** This look down keeps the crosshair on a skeleton from its first step into reach. */
     private static final float FIGHT_PITCH = 20.0F;
@@ -1083,7 +1079,7 @@ public final class IceSkatesShowcase {
         input.releaseKey(options -> options.keySprint);
     }
 
-    /** The player's speed on the server in blocks/s, measured over the next few ticks. */
+    /** The player's speed in blocks/s, measured over the next few ticks. */
     private static double speed(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         final double from = context.computeOnClient(client -> client.player.getZ());
