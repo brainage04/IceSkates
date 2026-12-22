@@ -132,7 +132,7 @@ import org.slf4j.LoggerFactory;
  * Captures five natural-world 1920x1080 gallery screenshots for IceSkates using verified Mojang
  * roster skins, without recorder HUD overlays, locator bars, chat messages, or superflat terrain.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("IceSkatesNaturalGallery");
 
@@ -743,7 +743,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             final Field lookupField =
                                     PlayerInfo.class.getDeclaredField("skinLookup");
                             lookupField.setAccessible(true);
-                            @SuppressWarnings("unchecked")
+                            @SuppressWarnings("unchecked") // skinLookup is a Supplier<PlayerSkin>
                             final Supplier<PlayerSkin> original =
                                     (Supplier<PlayerSkin>) lookupField.get(info);
                             final Supplier<PlayerSkin> slimSupplier =

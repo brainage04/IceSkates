@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * :fabric:runVanillaServerClientGameTest}, which starts that server; in every other client run it
  * does nothing.
  */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesVanillaServerClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(final ClientGameTestContext context) {
