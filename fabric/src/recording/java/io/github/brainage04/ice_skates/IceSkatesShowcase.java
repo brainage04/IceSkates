@@ -250,12 +250,16 @@ public final class IceSkatesShowcase {
         }
         level.setBlockAndUpdate(workshop(ROAD_X), Blocks.SMITHING_TABLE.defaultBlockState());
 
+        // film-setting: the whole film is at one time of day
         command(server, "gamerule advance_time false");
+        // film-setting: the whole film has one weather
         command(server, "gamerule advance_weather false");
         command(server, "gamerule spawn_mobs false");
         // Peaceful would keep the hunger bar full and take the skeletons away.
         command(server, "difficulty easy");
+        // film-setting: the whole film has one weather
         command(server, "weather clear");
+        // film-setting: the whole film is at one time of day
         command(server, "time set noon");
     }
 

@@ -116,7 +116,7 @@ abstract class NaturalGalleryProductionRunTask extends ClientProductionRunTask {
 	@Override
 	protected void configureCommand(ExecSpec exec) {
 		super.configureCommand(exec)
-		ClientLaunchEnvironment.useX11(exec)
+		ClientLaunchEnvironment.selectVideoDriver(exec)
 		exec.environment('ALSOFT_DRIVERS', 'null')
 	}
 }
@@ -148,10 +148,4 @@ tasks.register('captureGallery', NaturalGalleryProductionRunTask) {
 	programArgs.addAll(providers.provider {
 		['--username', resolveGalleryUsername()]
 	})
-}
-
-publishMods {
-	curseforge {
-		requires('fabric-api')
-	}
 }
