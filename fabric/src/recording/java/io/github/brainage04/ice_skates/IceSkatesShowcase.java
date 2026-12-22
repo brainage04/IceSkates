@@ -187,6 +187,7 @@ public final class IceSkatesShowcase {
     private static final int WIDE_TURN_TICKS = 26;
     private static final int BEFORE_TICKS = 6;
     private static final int SMOKE_TICKS = 40;
+    private static final int WAKING_TICKS = 18;
     private static final int LOOK_TICKS = 8;
     private static final int SHOWN_TICKS = 16;
     private static final int HOLD_AFTER_END_TICKS = 6;
@@ -748,10 +749,10 @@ public final class IceSkatesShowcase {
                                 && client.player.getMainHandItem().is(sword)
                                 && isCharged(client),
                 LOAD_TIMEOUT_TICKS);
-        // The last skeleton's smoke clears, and this one takes its first step, before the cut.
+        // The last skeleton's smoke clears, and this one wakes up, before the cut.
         context.waitTicks(SMOKE_TICKS);
         server.runOnServer(minecraftServer -> wake(minecraftServer, skeletonId));
-        context.waitTicks(BEFORE_TICKS);
+        context.waitTicks(WAKING_TICKS);
         startStage(context, id, title, subtitle);
         for (int hit = 1; hit <= hits; hit++) {
             context.waitFor(
@@ -837,6 +838,8 @@ public final class IceSkatesShowcase {
                                         .is(ModItems.iceSkates())
                                 && isCharged(client),
                 LOAD_TIMEOUT_TICKS);
+        // A mob without its AI takes no knockback.
+        server.runOnServer(minecraftServer -> wake(minecraftServer, huskId));
         startStage(
                 context, id, "Fight on skates", "Hits and kills while skating earn advancements");
         final TestInput input = context.getInput();
