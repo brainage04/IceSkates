@@ -38,7 +38,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 /** Takes the five store pictures of IceSkates. */
-@SuppressWarnings("UnstableApiUsage")
+@SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private static final String CLOSEUP = "01-ice-skates-closeup";
     private static final String FROZEN_OCEAN = "02-frozen-ocean-ice-skating";
