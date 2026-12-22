@@ -5,6 +5,7 @@ import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -50,6 +51,16 @@ public final class IceSkatesGameTests {
     private static final int MIN_AIRBORNE_TICKS = 6;
 
     private static final double SPEED_TOLERANCE = 1.0E-4;
+
+    /** The cell a skater standing on the 3x3 floor occupies. */
+    private static final BlockPos GROUND_CELL = new BlockPos(2, 2, 2);
+
+    /** A ladder at the skater's feet, climbed with the jump key. */
+    private static final BiConsumer<GameTestHelper, Player> GROUND_LADDER =
+            (context, player) -> {
+                context.setBlock(GROUND_CELL, Blocks.LADDER);
+                player.setJumping(true);
+            };
 
     /** A cell above the 3x3 floor, where the yield test puts the skater in the air. */
     private static final BlockPos AIR_CELL = new BlockPos(2, 3, 2);
@@ -250,6 +261,57 @@ public final class IceSkatesGameTests {
                 differing.isEmpty(),
                 "Skates must yield to the takeover, but did not for " + differing);
         context.succeed();
+    }
+
+    /**
+     * A skater standing on ice starts to rise as the same player in ordinary boots would when it
+     * climbs a ladder or levitates.
+     */
+    public static void skatingYieldsToOtherMovementOnTheGround(final GameTestHelper context) {
+        final Vec3 climbing = assertGroundTravelMatchesBoots(context, "a ladder", GROUND_LADDER);
+        context.setBlock(GROUND_CELL, Blocks.AIR);
+        final Vec3 levitating =
+                assertGroundTravelMatchesBoots(
+                        context,
+                        "levitation",
+                        (test, player) ->
+                                player.addEffect(
+                                        new MobEffectInstance(
+                                                MobEffects.LEVITATION, LEVITATION_TICKS)));
+        context.assertTrue(climbing.y > 0, "A jumping skater must climb a ladder");
+        context.assertTrue(levitating.y > 0, "A levitating skater must rise");
+        context.succeed();
+    }
+
+    private static Vec3 assertGroundTravelMatchesBoots(
+            final GameTestHelper context,
+            final String name,
+            final BiConsumer<GameTestHelper, Player> takeover) {
+        final Vec3 skating = groundTravel(context, ModItems.iceSkates(), takeover);
+        final Vec3 rolling = groundTravel(context, ModItems.rollerSkates(), takeover);
+        final Vec3 boots = groundTravel(context, Items.IRON_BOOTS, takeover);
+        LOGGER.info(
+                "IceSkatesGround {} ice {} roller {} boots {}", name, skating, rolling, boots);
+        context.assertTrue(
+                skating.distanceTo(boots) < SPEED_TOLERANCE,
+                "Ice skates must yield to " + name + " on the ground");
+        context.assertTrue(
+                rolling.distanceTo(boots) < SPEED_TOLERANCE,
+                "Roller skates must yield to " + name + " on the ground");
+        return skating;
+    }
+
+    private static Vec3 groundTravel(
+            final GameTestHelper context,
+            final Item boots,
+            final BiConsumer<GameTestHelper, Player> takeover) {
+        final Player player = context.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        resetPlayer(context, player, Blocks.BLUE_ICE);
+        takeover.accept(context, player);
+        player.setDeltaMovement(new Vec3(0, 0, TAKE_OFF_SPEED));
+        player.travel(Vec3.ZERO);
+        return player.getDeltaMovement();
     }
 
     /**
