@@ -3,6 +3,7 @@ package io.github.brainage04.ice_skates;
 import com.mojang.logging.LogUtils;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -13,11 +14,14 @@ import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -648,15 +652,21 @@ public final class IceSkatesGameTests {
                 state + " must retain normal exhaustion");
     }
 
-    @SuppressWarnings("removal") // The only vanilla mock player with a connection, as damage needs
     private static void verifyExhaustionCauses(
             final GameTestHelper context, final Item boots, final boolean movementExhausts) {
         final ServerLevel level = context.getLevel();
-        final ServerPlayer player = context.makeMockServerPlayerInLevel();
+        final ServerPlayer player = newPlayer(context, boots);
+        // Damage needs a player with a connection whose client has loaded.
+        final Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer()
+                .getPlayerList()
+                .placeNewPlayer(
+                        connection,
+                        player,
+                        CommonListenerCookie.createInitial(player.getGameProfile(), false));
         try {
             player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-            player.getAbilities().invulnerable = false;
-            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
             resetPlayer(context, player, Blocks.BLUE_ICE);
             player.setSprinting(true);
 
@@ -711,8 +721,7 @@ public final class IceSkatesGameTests {
     }
 
     /** Whether the cause adds any exhaustion, seen as the first point of saturation it spends. */
-    private static boolean exhausts(
-            final ServerPlayer player, final Consumer<ServerPlayer> cause) {
+    private static boolean exhausts(final ServerPlayer player, final Consumer<ServerPlayer> cause) {
         final FoodData food = player.getFoodData();
         player.setHealth(player.getMaxHealth());
         food.setFoodLevel(20);

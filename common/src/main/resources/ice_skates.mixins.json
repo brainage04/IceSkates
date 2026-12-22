@@ -15,7 +15,7 @@
   },
   "mixins": [
     "EntityMixin",
-    "PlayerMixin",
+    "ServerPlayerMixin",
     "LivingEntityMixin"
   ]
 }
