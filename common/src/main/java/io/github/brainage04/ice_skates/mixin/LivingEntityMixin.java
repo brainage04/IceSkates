@@ -4,14 +4,12 @@ import io.github.brainage04.ice_skates.util.PlayerUtils;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -65,12 +63,9 @@ public abstract class LivingEntityMixin extends EntityMixin {
                     final BlockState state =
                             this.level()
                                     .getBlockState(this.getBlockPosBelowThatAffectsMyMovement());
-                    final Block block = state.getBlock();
-                    friction = block.getFriction();
+                    friction = state.getBlock().getFriction();
 
-                    if (block instanceof IceBlock
-                            || block == Blocks.PACKED_ICE
-                            || block == Blocks.BLUE_ICE) {
+                    if (state.is(BlockTags.ICE)) {
                         this.ice_skates$spawnFeetParticles(particleDelta, ParticleTypes.SNOWFLAKE);
                     }
                 } else if (PlayerUtils.isWearingRollerSkates(player)) {
