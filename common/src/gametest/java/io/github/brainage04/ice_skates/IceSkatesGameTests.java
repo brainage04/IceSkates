@@ -290,8 +290,7 @@ public final class IceSkatesGameTests {
         final Vec3 skating = groundTravel(context, ModItems.iceSkates(), takeover);
         final Vec3 rolling = groundTravel(context, ModItems.rollerSkates(), takeover);
         final Vec3 boots = groundTravel(context, Items.IRON_BOOTS, takeover);
-        LOGGER.info(
-                "IceSkatesGround {} ice {} roller {} boots {}", name, skating, rolling, boots);
+        LOGGER.info("IceSkatesGround {} ice {} roller {} boots {}", name, skating, rolling, boots);
         context.assertTrue(
                 skating.distanceTo(boots) < SPEED_TOLERANCE,
                 "Ice skates must yield to " + name + " on the ground");
