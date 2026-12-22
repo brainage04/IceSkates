@@ -533,7 +533,6 @@ public final class IceSkatesGameTests {
                         .filter(id -> id.identifier().getNamespace().equals(IceSkatesCommon.MOD_ID))
                         .filter(id -> !taught.contains(id))
                         .map(id -> id.identifier().getPath())
-                        .filter(path -> !path.endsWith("_dyed"))
                         .toList();
         context.assertTrue(
                 untaught.isEmpty(), "The recipe book must teach every recipe, but not " + untaught);

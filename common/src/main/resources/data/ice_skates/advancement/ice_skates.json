@@ -27,6 +27,9 @@
     ]
   ],
   "rewards": {
+    "recipes": [
+      "ice_skates:ice_skates_dyed"
+    ],
     "experience": 1000
   },
   "sends_telemetry_event": true
