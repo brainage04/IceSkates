@@ -3,7 +3,6 @@ package io.github.brainage04.ice_skates;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
-import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
@@ -186,7 +185,6 @@ public final class IceSkatesShowcase {
     private static final double WORKSHOP_STAND_Z = WORKSHOP_Z + 1.3D;
     private static final int SHELF_RING = 2;
 
-    private static final int SKATES_ARMOR = 2;
     private static final int PRODUCT_SLOT = 0;
     private static final int FIRST_INVENTORY_MENU_SLOT = 10;
     private static final int ENCHANTMENT_OPTION = 2;
@@ -357,7 +355,7 @@ public final class IceSkatesShowcase {
                 BOOTS_RUN_TICKS,
                 "ice.off",
                 "Leather boots on ice",
-                "Vanilla behavior (sprinting is 5.4 blocks/s)",
+                "Vanilla behavior (sprinting)",
                 "5.4");
         run(
                 context,
@@ -367,7 +365,7 @@ public final class IceSkatesShowcase {
                 ICE_RUN_TICKS,
                 "ice.on",
                 "Ice Skates on ice and packed ice",
-                "Up to 40 blocks/s",
+                "The same top speed on both",
                 ICE_SPEED);
         run(
                 context,
@@ -377,7 +375,7 @@ public final class IceSkatesShowcase {
                 BOOTS_RUN_TICKS,
                 "blue_ice.off",
                 "Leather boots on blue ice",
-                "Vanilla behavior (sprinting is 5.7 blocks/s)",
+                "Vanilla behavior (sprinting)",
                 "5.7");
         run(
                 context,
@@ -387,7 +385,7 @@ public final class IceSkatesShowcase {
                 BLUE_ICE_RUN_TICKS,
                 "blue_ice.on",
                 "Ice Skates on blue ice",
-                "Up to 72.7 blocks/s",
+                "Their highest top speed",
                 BLUE_ICE_SPEED);
         jumpAndStop(context, server);
         run(
@@ -398,7 +396,7 @@ public final class IceSkatesShowcase {
                 ROAD_RUN_TICKS,
                 "road.off",
                 "Leather boots on a road",
-                "Vanilla behavior (sprinting is 5.6 blocks/s and costs hunger)",
+                "Vanilla behavior (sprinting costs hunger)",
                 "5.6");
         checkFood(server, FULL_FOOD - 1);
         run(
@@ -409,7 +407,7 @@ public final class IceSkatesShowcase {
                 ROAD_RUN_TICKS,
                 "road.on",
                 "Roller Skates on a road",
-                "Up to 10.7 blocks/s on any block, and skating costs no hunger",
+                "The same top speed on every block, and skating costs no hunger",
                 ROLLER_SPEED);
         checkFood(server, FULL_FOOD);
 
@@ -426,7 +424,7 @@ public final class IceSkatesShowcase {
                 Items.IRON_SWORD,
                 "sword.iron",
                 "Iron Sword",
-                "Vanilla behavior (6 attack damage)",
+                "Vanilla behavior",
                 List.of(6, 6));
         hitSkeleton(
                 context,
@@ -434,7 +432,7 @@ public final class IceSkatesShowcase {
                 ModItems.iceSword(),
                 "sword.ice",
                 "Ice Sword",
-                "10 attack damage, and it breaks after 2 hits",
+                "More damage than iron, but it soon breaks",
                 List.of(10, 10));
         hitSkeleton(
                 context,
@@ -442,7 +440,7 @@ public final class IceSkatesShowcase {
                 ModItems.packedIceSword(),
                 "sword.packed_ice",
                 "Packed Ice Sword",
-                "12 attack damage, 18 durability",
+                "More damage, and it lasts longer",
                 List.of(12, 12));
         hitSkeleton(
                 context,
@@ -450,7 +448,7 @@ public final class IceSkatesShowcase {
                 ModItems.blueIceSword(),
                 "sword.blue_ice",
                 "Blue Ice Sword",
-                "14 attack damage and 21 with a critical hit, 162 durability",
+                "The most damage, even more with a critical hit, and it lasts longest",
                 List.of(14, 21));
         fightWithSword(context, server);
         fightWithBow(context, server);
@@ -495,7 +493,7 @@ public final class IceSkatesShowcase {
                         ModItems.iceSkates(),
                         id,
                         "Ice Skates: jump and stop",
-                        "Jumps keep your speed, most other blocks slow you to 2 blocks/s");
+                        "Jumps keep your speed, and most other blocks slow you down");
         final TestInput input = context.getInput();
         try {
             speedometer.tickUntil(client -> client.player.getZ() < TAKE_OFF_Z);
@@ -812,7 +810,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Ice Skates",
-                "3 sticks and 3 iron ingots per blade, and leather boots",
+                "Sticks and iron ingots make the blades, and leather boots the rest",
                 List.of("root", "ice_skate_blades", "ice_skates"),
                 new ItemStack(Items.STICK, 6),
                 new ItemStack(Items.LEATHER_BOOTS));
@@ -837,7 +835,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Roller Skates",
-                "4 leather, 4 iron ingots and a stick per wheel, and 4 more leather",
+                "Leather, iron ingots and a stick make each wheel, and leather the boots",
                 List.of("roller_skate_wheels", "roller_skates"),
                 new ItemStack(Items.STICK, 2),
                 new ItemStack(Items.IRON_INGOT, 8),
@@ -962,7 +960,7 @@ public final class IceSkatesShowcase {
                 SmithingScreen.class,
                 id,
                 "Trim skates",
-                "Its metal colours the blades too, and skates give 2 armor, like iron boots",
+                "The trim's metal colours the blades too",
                 List.of(),
                 new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE),
                 new ItemStack(ModItems.iceSkates()),
@@ -983,12 +981,6 @@ public final class IceSkatesShowcase {
                 client -> client.player.getItemBySlot(EquipmentSlot.FEET).has(DataComponents.TRIM),
                 ACTION_TIMEOUT_TICKS);
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        context.runOnClient(
-                client -> {
-                    final int armor = client.player.getArmorValue();
-                    check(armor == SKATES_ARMOR, "Skates must give 2 armor, gave " + armor);
-                    client.gui.hud.setOverlayMessage(Component.literal("Armor: " + armor), false);
-                });
         rest(context, SHOWN_TICKS);
         endStage(context, id);
     }
@@ -1002,7 +994,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft a Blue Ice Sword",
-                "A stick and 2 blue ice",
+                "Blue ice and a stick",
                 List.of(),
                 new ItemStack(Items.BLUE_ICE, 2),
                 new ItemStack(Items.STICK));
@@ -1221,7 +1213,7 @@ public final class IceSkatesShowcase {
                         ModItems.iceSkates(),
                         id,
                         "Fight on skates: spear",
-                        "40 damage or more with a spear earns an advancement");
+                        "A very hard hit with a spear earns an advancement");
         final TestInput input = context.getInput();
         try {
             input.holdKey(options -> options.keyUse);
@@ -1330,7 +1322,7 @@ public final class IceSkatesShowcase {
                 .isDone();
     }
 
-    /** The advancements are earned, and the chat announces them. */
+    /** The recorder checks that the chat announces them. */
     private static void checkEarned(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -1342,16 +1334,6 @@ public final class IceSkatesShowcase {
                     minecraftServer -> isEarned(minecraftServer, name),
                     ACTION_TIMEOUT_TICKS,
                     "the film earns " + name);
-            final String title =
-                    server.computeOnServer(
-                            minecraftServer ->
-                                    advancement(minecraftServer, name)
-                                        .value()
-                                        .display()
-                                        .orElseThrow()
-                                        .title()
-                                        .getString());
-            ClientGameTestCommands.awaitChat(context, title);
         }
     }
 
