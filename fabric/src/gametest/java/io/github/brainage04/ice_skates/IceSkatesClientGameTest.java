@@ -4,6 +4,7 @@ import io.github.brainage04.ice_skates.client.ServerSupport;
 import io.github.brainage04.ice_skates.client.SkateRenderStateExtension;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -46,6 +47,9 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                     verifyTrimTexture(context);
                     verifyCreativeOnServerWithIceSkates(context);
                     IceSkatesShowcase.film(context, server);
+                    if (!GameTestRecorderEnvironment.isFilm()) {
+                        IceSkatesShowcase.checkSkatesMatchBoat(context, server);
+                    }
                 });
     }
 
