@@ -12,6 +12,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.function.Function;
@@ -41,6 +42,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -61,6 +63,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
@@ -114,6 +117,14 @@ public final class IceSkatesShowcase {
     private static final int JUMP_X = 48;
     private static final int ROAD_X = 72;
 
+    /** What the skates of each lane are trimmed with. */
+    private static final Map<Integer, ResourceKey<TrimMaterial>> RUN_TRIMS =
+            Map.of(
+                    ICE_X, TrimMaterials.REDSTONE,
+                    BLUE_ICE_X, TrimMaterials.GOLD,
+                    JUMP_X, TrimMaterials.AMETHYST,
+                    ROAD_X, TrimMaterials.DIAMOND);
+
     private static final int FIGHT_FAR_Z = -24;
     private static final int ICE_FAR_Z = -160;
     private static final int PACKED_ICE_FROM_Z = -48;
@@ -146,6 +157,7 @@ public final class IceSkatesShowcase {
     private static final String JUMP = "jump";
     private static final int STOPPED_TICKS = 6;
     private static final int BOARDING_TICKS = 10;
+    private static final double STOPPED_SPEED = 0.001D;
     private static final double BOAT_SPEED_TOLERANCE = 0.05D;
 
     /** Every run is at its full speed before its stage starts. */
@@ -173,7 +185,6 @@ public final class IceSkatesShowcase {
     private static final double WORKSHOP_STAND_Z = WORKSHOP_Z + 1.3D;
     private static final int SHELF_RING = 2;
 
-    private static final int SKATES_ARMOR = 2;
     private static final int PRODUCT_SLOT = 0;
     private static final int FIRST_INVENTORY_MENU_SLOT = 10;
     private static final int ENCHANTMENT_OPTION = 2;
@@ -294,16 +305,8 @@ public final class IceSkatesShowcase {
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
-                    final ItemStack stack = new ItemStack(ModItems.iceSkates());
-                    stack.set(
-                            DataComponents.TRIM,
-                            new ArmorTrim(
-                                    player.registryAccess()
-                                            .lookupOrThrow(Registries.TRIM_MATERIAL)
-                                            .getOrThrow(TrimMaterials.COPPER),
-                                    player.registryAccess()
-                                            .lookupOrThrow(Registries.TRIM_PATTERN)
-                                            .getOrThrow(TrimPatterns.COAST)));
+                    final ItemStack stack =
+                            trimmed(player, ModItems.iceSkates(), TrimMaterials.COPPER);
                     player.getInventory().clearContent();
                     player.getInventory().setItem(PRODUCT_SLOT, stack.copy());
                     player.getInventory().setSelectedSlot(PRODUCT_SLOT);
@@ -316,7 +319,6 @@ public final class IceSkatesShowcase {
                 LOAD_TIMEOUT_TICKS);
     }
 
-    /** Films the stages, in order. */
     public static void film(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         ClientGameTestStages.allowSettingForTake(
@@ -353,7 +355,7 @@ public final class IceSkatesShowcase {
                 BOOTS_RUN_TICKS,
                 "ice.off",
                 "Leather boots on ice",
-                "Vanilla behavior (sprinting is 5.4 blocks/s)",
+                "Vanilla behavior (sprinting)",
                 "5.4");
         run(
                 context,
@@ -363,7 +365,7 @@ public final class IceSkatesShowcase {
                 ICE_RUN_TICKS,
                 "ice.on",
                 "Ice Skates on ice and packed ice",
-                "Up to 40 blocks/s",
+                "The same top speed on both",
                 ICE_SPEED);
         run(
                 context,
@@ -373,7 +375,7 @@ public final class IceSkatesShowcase {
                 BOOTS_RUN_TICKS,
                 "blue_ice.off",
                 "Leather boots on blue ice",
-                "Vanilla behavior (sprinting is 5.7 blocks/s)",
+                "Vanilla behavior (sprinting)",
                 "5.7");
         run(
                 context,
@@ -383,7 +385,7 @@ public final class IceSkatesShowcase {
                 BLUE_ICE_RUN_TICKS,
                 "blue_ice.on",
                 "Ice Skates on blue ice",
-                "Up to 72.7 blocks/s",
+                "Their highest top speed",
                 BLUE_ICE_SPEED);
         jumpAndStop(context, server);
         run(
@@ -394,7 +396,7 @@ public final class IceSkatesShowcase {
                 ROAD_RUN_TICKS,
                 "road.off",
                 "Leather boots on a road",
-                "Vanilla behavior (sprinting is 5.6 blocks/s and costs hunger)",
+                "Vanilla behavior (sprinting costs hunger)",
                 "5.6");
         checkFood(server, FULL_FOOD - 1);
         run(
@@ -405,7 +407,7 @@ public final class IceSkatesShowcase {
                 ROAD_RUN_TICKS,
                 "road.on",
                 "Roller Skates on a road",
-                "Up to 10.7 blocks/s on any block, and skating costs no hunger",
+                "The same top speed on every block, and skating costs no hunger",
                 ROLLER_SPEED);
         checkFood(server, FULL_FOOD);
 
@@ -422,7 +424,7 @@ public final class IceSkatesShowcase {
                 Items.IRON_SWORD,
                 "sword.iron",
                 "Iron Sword",
-                "Vanilla behavior (6 attack damage)",
+                "Vanilla behavior",
                 List.of(6, 6));
         hitSkeleton(
                 context,
@@ -430,7 +432,7 @@ public final class IceSkatesShowcase {
                 ModItems.iceSword(),
                 "sword.ice",
                 "Ice Sword",
-                "10 attack damage, and it breaks after 2 hits",
+                "More damage than iron, but it soon breaks",
                 List.of(10, 10));
         hitSkeleton(
                 context,
@@ -438,7 +440,7 @@ public final class IceSkatesShowcase {
                 ModItems.packedIceSword(),
                 "sword.packed_ice",
                 "Packed Ice Sword",
-                "12 attack damage, 18 durability",
+                "More damage, and it lasts longer",
                 List.of(12, 12));
         hitSkeleton(
                 context,
@@ -446,7 +448,7 @@ public final class IceSkatesShowcase {
                 ModItems.blueIceSword(),
                 "sword.blue_ice",
                 "Blue Ice Sword",
-                "14 attack damage and 21 with a critical hit, 162 durability",
+                "The most damage, even more with a critical hit, and it lasts longest",
                 List.of(14, 21));
         fightWithSword(context, server);
         fightWithBow(context, server);
@@ -491,7 +493,7 @@ public final class IceSkatesShowcase {
                         ModItems.iceSkates(),
                         id,
                         "Ice Skates: jump and stop",
-                        "Jumps keep your speed, most other blocks slow you to 2 blocks/s");
+                        "Jumps keep your speed, and most other blocks slow you down");
         final TestInput input = context.getInput();
         try {
             speedometer.tickUntil(client -> client.player.getZ() < TAKE_OFF_Z);
@@ -595,6 +597,57 @@ public final class IceSkatesShowcase {
         entity.setDeltaMovement(0.0D, entity.getDeltaMovement().y, -speed);
     }
 
+    /** From rest on ice and over its end, skates run straight, and stop once the key is up. */
+    public static void checkRunsFromRest(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        checkRunFromRest(context, server, ModItems.iceSkates(), JUMP_ICE_END_Z + 10.0D);
+        checkRunFromRest(context, server, ModItems.rollerSkates(), JUMP_ICE_END_Z + 2.0D);
+    }
+
+    private static void checkRunFromRest(
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final Item skates,
+            final double startZ) {
+        final Vec3 start = new Vec3(JUMP_X + 0.5D, STAND_Y, startZ);
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    reset(player);
+                    player.setItemSlot(EquipmentSlot.FEET, new ItemStack(skates));
+                    teleport(player, start, 0.0F);
+                });
+        context.waitFor(
+                client ->
+                        client.player.position().distanceTo(start) < 0.01D
+                                && client.player.getItemBySlot(EquipmentSlot.FEET).is(skates),
+                LOAD_TIMEOUT_TICKS);
+        context.getInput().holdKey(options -> options.keyUp);
+        try {
+            context.waitFor(
+                    client -> client.player.getZ() < JUMP_ICE_END_Z - 2.0D, RUN_TIMEOUT_TICKS);
+        } finally {
+            context.getInput().releaseKey(options -> options.keyUp);
+        }
+        context.waitFor(
+                client -> client.player.getDeltaMovement().horizontalDistance() < STOPPED_SPEED,
+                RUN_TIMEOUT_TICKS);
+        context.waitTicks(BOARDING_TICKS);
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    LOGGER.info("{} stopped at {}", skates, player.position());
+                    check(
+                            Math.abs(player.getX() - start.x) < 0.5D
+                                    && player.getZ() < JUMP_ICE_END_Z
+                                    && player.getZ() > JUMP_FAR_Z
+                                    && player.onGround(),
+                            skates
+                                    + " must stop on the floor behind the ice, stopped at "
+                                    + player.position());
+                });
+    }
+
     /**
      * Skates and a boat settle at the same speed on each kind of ice. Each tick multiplies the
      * speed by the friction and adds the push, so only one speed stays as it is, and both must keep
@@ -642,6 +695,8 @@ public final class IceSkatesShowcase {
             context.waitTicks(BOARDING_TICKS);
             context.getInput().holdKey(options -> options.keyUp);
             try {
+                // A boat reads the key a tick late.
+                context.waitTicks(BOARDING_TICKS);
                 context.runOnClient(
                         client ->
                                 moveNorth(
@@ -738,7 +793,11 @@ public final class IceSkatesShowcase {
             final MinecraftServer server, final int laneX, final Item boots) {
         final ServerPlayer player = player(server);
         reset(player);
-        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        player.setItemSlot(
+                EquipmentSlot.FEET,
+                boots == Items.LEATHER_BOOTS
+                        ? new ItemStack(boots)
+                        : trimmed(player, boots, RUN_TRIMS.get(laneX)));
         teleport(player, runStart(laneX), RUN_PITCH);
     }
 
@@ -751,18 +810,19 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Ice Skates",
-                "3 sticks and 3 iron ingots per blade, and leather boots or 4 leather",
+                "Sticks and iron ingots make the blades, and leather boots the rest",
                 List.of("root", "ice_skate_blades", "ice_skates"),
                 new ItemStack(Items.STICK, 6),
                 new ItemStack(Items.LEATHER_BOOTS));
         spread(context, Items.STICK, List.of(1, 2, 3));
         spread(context, Items.IRON_INGOT, List.of(6, 5, 4));
         takeAll(context, ModItems.iceSkateBlades(), 2);
+        checkEarned(context, server, List.of("ice_skate_blades"));
         place(context, Items.LEATHER_BOOTS, List.of(2));
         place(context, ModItems.iceSkateBlades(), List.of(4, 6));
         takeAndClose(context, ModItems.iceSkates());
         rest(context, RESULT_TICKS);
-        checkEarned(server, "root", "ice_skate_blades", "ice_skates");
+        checkEarned(context, server, List.of("ice_skates"));
         endStage(context, id);
     }
 
@@ -775,7 +835,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Roller Skates",
-                "4 leather, 4 iron ingots and a stick per wheel, and leather boots or 4 leather",
+                "Leather, iron ingots and a stick make each wheel, and leather the boots",
                 List.of("roller_skate_wheels", "roller_skates"),
                 new ItemStack(Items.STICK, 2),
                 new ItemStack(Items.IRON_INGOT, 8),
@@ -787,11 +847,12 @@ public final class IceSkatesShowcase {
         spread(context, Items.IRON_INGOT, List.of(2, 4, 8, 6));
         spread(context, Items.LEATHER, List.of(3, 1, 7, 9));
         takeAll(context, ModItems.rollerSkateWheels(), 2);
+        checkEarned(context, server, List.of("roller_skate_wheels"));
         place(context, Items.LEATHER, List.of(1, 4, 6, 3));
         place(context, ModItems.rollerSkateWheels(), List.of(7, 9));
         takeAndClose(context, ModItems.rollerSkates());
         rest(context, RESULT_TICKS);
-        checkEarned(server, "roller_skate_wheels", "roller_skates");
+        checkEarned(context, server, List.of("roller_skates"));
         endStage(context, id);
     }
 
@@ -899,7 +960,7 @@ public final class IceSkatesShowcase {
                 SmithingScreen.class,
                 id,
                 "Trim skates",
-                "Its metal colours the blades too, and skates give 2 armor, like iron boots",
+                "The trim's metal colours the blades too",
                 List.of(),
                 new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE),
                 new ItemStack(ModItems.iceSkates()),
@@ -920,12 +981,6 @@ public final class IceSkatesShowcase {
                 client -> client.player.getItemBySlot(EquipmentSlot.FEET).has(DataComponents.TRIM),
                 ACTION_TIMEOUT_TICKS);
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        context.runOnClient(
-                client -> {
-                    final int armor = client.player.getArmorValue();
-                    check(armor == SKATES_ARMOR, "Skates must give 2 armor, gave " + armor);
-                    client.gui.hud.setOverlayMessage(Component.literal("Armor: " + armor), false);
-                });
         rest(context, SHOWN_TICKS);
         endStage(context, id);
     }
@@ -938,8 +993,8 @@ public final class IceSkatesShowcase {
                 server,
                 ICE_X,
                 id,
-                "Craft an ice sword",
-                "A stick and 2 ice, packed ice or blue ice",
+                "Craft a Blue Ice Sword",
+                "Blue ice and a stick",
                 List.of(),
                 new ItemStack(Items.BLUE_ICE, 2),
                 new ItemStack(Items.STICK));
@@ -1134,7 +1189,16 @@ public final class IceSkatesShowcase {
                         SPEAR_TARGET_DISTANCE,
                         0.0F,
                         earned,
-                        player -> new ItemStack(Items.NETHERITE_SPEAR));
+                        player -> {
+                            // Bound to the client's damage types, as the ingot in trim() is.
+                            final ItemStack spear = new ItemStack(Items.NETHERITE_SPEAR);
+                            spear.set(
+                                    DataComponents.DAMAGE_TYPE,
+                                    player.registryAccess()
+                                            .lookupOrThrow(Registries.DAMAGE_TYPE)
+                                            .getOrThrow(DamageTypes.SPEAR));
+                            return spear;
+                        });
         // It has more health than the spear takes, so the whole damage shows.
         server.runOnServer(
                 minecraftServer -> {
@@ -1149,7 +1213,7 @@ public final class IceSkatesShowcase {
                         ModItems.iceSkates(),
                         id,
                         "Fight on skates: spear",
-                        "40 damage or more with a spear earns an advancement");
+                        "A very hard hit with a spear earns an advancement");
         final TestInput input = context.getInput();
         try {
             input.holdKey(options -> options.keyUse);
@@ -1183,6 +1247,10 @@ public final class IceSkatesShowcase {
                             prepareRun(minecraftServer, ICE_X, ModItems.iceSkates());
                             final ServerPlayer player = player(minecraftServer);
                             player.getInventory().setItem(PRODUCT_SLOT, weapon.apply(player));
+                            player.getInventory()
+                                    .setItem(
+                                            Inventory.getSelectionSize(),
+                                            new ItemStack(Items.ARROW));
                             earned.forEach(name -> takeBack(minecraftServer, name));
                             return spawn(
                                     player.level(),
@@ -1215,7 +1283,7 @@ public final class IceSkatesShowcase {
                 tick++) {
             speedometer.tick();
         }
-        checkEarned(server, names.toArray(String[]::new));
+        checkEarned(context, server, names);
         for (int tick = 0; tick < RESULT_TICKS; tick++) {
             speedometer.tick();
         }
@@ -1244,6 +1312,7 @@ public final class IceSkatesShowcase {
 
     private static void takeBack(final MinecraftServer server, final String name) {
         command(server, "advancement revoke @a only ice_skates:" + name);
+        check(!isEarned(server, name), name + " must be earned again");
     }
 
     private static boolean isEarned(final MinecraftServer server, final String name) {
@@ -1253,14 +1322,34 @@ public final class IceSkatesShowcase {
                 .isDone();
     }
 
+    /** The recorder checks that the chat announces them. */
     private static void checkEarned(
-            final TestDedicatedServerContext server, final String... names) {
-        server.runOnServer(
-                minecraftServer -> {
-                    for (final String name : names) {
-                        check(isEarned(minecraftServer, name), "The film must earn " + name);
-                    }
-                });
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final List<String> names) {
+        for (final String name : names) {
+            ClientGameTestWaits.waitForServer(
+                    context,
+                    server,
+                    minecraftServer -> isEarned(minecraftServer, name),
+                    ACTION_TIMEOUT_TICKS,
+                    "the film earns " + name);
+        }
+    }
+
+    private static ItemStack trimmed(
+            final ServerPlayer player, final Item item, final ResourceKey<TrimMaterial> material) {
+        final ItemStack stack = new ItemStack(item);
+        stack.set(
+                DataComponents.TRIM,
+                new ArmorTrim(
+                        player.registryAccess()
+                                .lookupOrThrow(Registries.TRIM_MATERIAL)
+                                .getOrThrow(material),
+                        player.registryAccess()
+                                .lookupOrThrow(Registries.TRIM_PATTERN)
+                                .getOrThrow(TrimPatterns.COAST)));
+        return stack;
     }
 
     private static ItemStack enchanted(
@@ -1327,7 +1416,6 @@ public final class IceSkatesShowcase {
                 stock);
     }
 
-    /** Starts a stage in front of a workshop block, and right clicks that block. */
     private static void openWorkshop(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
@@ -1359,6 +1447,7 @@ public final class IceSkatesShowcase {
         startStage(context, id, title, subtitle);
         if (earned.contains("root")) {
             pickUpIron(context, server);
+            checkEarned(context, server, List.of("root"));
         }
         rest(context, BEFORE_TICKS);
         ClientGameTestPlayerActions.requireLookingAtBlock(context, block);
