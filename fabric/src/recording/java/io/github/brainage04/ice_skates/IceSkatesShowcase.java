@@ -231,6 +231,7 @@ public final class IceSkatesShowcase {
 
     private static final int WIDE_TURN_TICKS = 26;
     private static final int LOOK_TICKS = 8;
+    private static final int MENU_OPEN_TICKS = 2;
     private static final int SHOWN_TICKS = 10;
     private static final int RESULT_TICKS = 2;
     private static final int HOLD_AFTER_END_TICKS = 6;
@@ -1554,6 +1555,8 @@ public final class IceSkatesShowcase {
         context.waitFor(
                 client -> menuSlotOf(client, stock[stock.length - 1].getItem()) >= 0,
                 ACTION_TIMEOUT_TICKS);
+        // The cursor shows at rest before it glides, so its start is never cut off.
+        rest(context, MENU_OPEN_TICKS);
     }
 
     /** Puts one item of a stack in each of these grid slots, by a right-click drag. */
