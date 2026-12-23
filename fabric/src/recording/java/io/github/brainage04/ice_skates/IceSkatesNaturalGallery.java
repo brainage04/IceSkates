@@ -8,6 +8,7 @@ import io.github.brainage04.minecraftmodconventions.GalleryView;
 import io.github.brainage04.minecraftmodconventions.NaturalGallery;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.CameraType;
@@ -238,11 +239,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 rightNear = hero.at(20.0D, 15.5D, 0.0D);
         final List<Skater> skaters =
                 List.of(
-                        archer(0, hero.at(22.5D, 1.8D, 0.0D), opponent, hero.position()),
-                        archer(1, hero.at(17.0D, -21.0D, 0.0D), leftNear, leftFar),
-                        archer(2, hero.at(34.0D, -4.0D, 0.0D), leftFar, leftNear),
-                        archer(3, hero.at(34.0D, 4.0D, 0.0D), rightFar, rightNear),
-                        archer(4, hero.at(17.0D, 21.0D, 0.0D), rightNear, rightFar));
+                        archer(0, hero.at(22.5D, 1.8D, 0.0D), opponent),
+                        archer(1, hero.at(17.0D, -21.0D, 0.0D), leftNear),
+                        archer(2, hero.at(34.0D, -4.0D, 0.0D), leftFar),
+                        archer(3, hero.at(34.0D, 4.0D, 0.0D), rightFar),
+                        archer(4, hero.at(17.0D, 21.0D, 0.0D), rightNear));
         stage(
                 hero.movedTo(hero.at(-3.4D, 0.0D, 0.0D)),
                 CameraType.FIRST_PERSON,
@@ -314,17 +315,15 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 0,
                                 hero.at(6.0D, -1.2D, 0.0D),
                                 opponent,
-                                hero.position(),
                                 Action.RAISE_SHIELD),
-                        fighter(1, hero.at(9.4D, -10.8D, 0.0D), leftNear, leftFar, Action.SKATE),
+                        fighter(1, hero.at(9.4D, -10.8D, 0.0D), leftNear, Action.SKATE),
                         fighter(
                                 2,
                                 hero.at(14.4D, -2.4D, 0.0D),
                                 leftFar,
-                                leftNear,
                                 Action.RAISE_SHIELD),
-                        fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, rightNear, Action.SKATE),
-                        fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, rightFar, Action.SKATE));
+                        fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, Action.SKATE),
+                        fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, Action.SKATE));
         stage(
                 hero.movedTo(hero.at(-2.8D, 0.0D, 0.0D)),
                 CameraType.FIRST_PERSON,
@@ -494,7 +493,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 GalleryView.yawTowards(start, end),
                 2.0F,
                 ParticleTypes.SNOWFLAKE,
-                action);
+                action,
+                () -> null);
     }
 
     private Skater parkSkater(
@@ -506,34 +506,44 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 GalleryView.yawTowards(start, end),
                 pitch,
                 rollerDust(),
-                Action.SKATE);
+                Action.SKATE,
+                () -> null);
     }
 
-    private Skater archer(final int bot, final Vec3 start, final Vec3 end, final Vec3 target) {
+    private Skater archer(final int bot, final Vec3 start, final Vec3 end) {
         return new Skater(
                 bots.get(bot),
                 start,
                 end,
-                GalleryView.yawTowards(end, target),
+                GalleryView.yawTowards(start, end),
                 0.0F,
                 ParticleTypes.SNOWFLAKE,
-                Action.USE_MAIN_HAND);
+                Action.USE_MAIN_HAND,
+                () -> this.rival(bot));
     }
 
     private Skater fighter(
             final int bot,
             final Vec3 start,
             final Vec3 end,
-            final Vec3 target,
             final Action action) {
         return new Skater(
                 bots.get(bot),
                 start,
                 end,
-                GalleryView.yawTowards(end, target),
+                GalleryView.yawTowards(start, end),
                 2.0F,
                 rollerDust(),
-                action);
+                action,
+                () -> this.rival(bot));
+    }
+
+    /** The first fights the viewer, the others fight in pairs. */
+    private ServerPlayer rival(final int bot) {
+        final int other = bot % 2 == 0 ? bot - 1 : bot + 1;
+        return bot == 0
+                ? gallery.viewer(bots.getFirst().player().level().getServer())
+                : bots.get(other).player();
     }
 
     private static ParticleOptions rollerDust() {
@@ -602,7 +612,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             float yaw,
             float pitch,
             ParticleOptions trail,
-            Action action) {
+            Action action,
+            Supplier<ServerPlayer> rival) {
         private GalleryView at(final Vec3 position) {
             return new GalleryView(position, this.yaw, this.pitch);
         }
@@ -640,10 +651,18 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             final ServerPlayer player = this.bot.player();
             final Vec3 step = to.subtract(player.position());
             player.setPos(to);
-            player.setYRot(this.yaw);
-            player.setYHeadRot(this.yaw);
-            player.setYBodyRot(this.yaw);
-            player.setXRot(this.pitch);
+            final ServerPlayer opponent = this.rival.get();
+            final float turn =
+                    opponent == null
+                            ? this.yaw
+                            : GalleryView.yawTowards(to, opponent.position());
+            player.setYRot(turn);
+            player.setYHeadRot(turn);
+            player.setYBodyRot(turn);
+            player.setXRot(
+                    opponent == null
+                            ? this.pitch
+                            : GalleryView.pitchTowards(to, opponent.position()));
             player.setDeltaMovement(velocity);
             player.setOnGround(true);
             player.doTick();
