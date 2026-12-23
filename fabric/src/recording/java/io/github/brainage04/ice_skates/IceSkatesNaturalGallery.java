@@ -15,11 +15,13 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -33,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
@@ -133,9 +136,12 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         gallery.onServer(
                 viewer -> {
                     gallery.clearScene(viewer.level(), CLOSEUP_SITE.position());
-                    iceKit(viewer.level()).vitals(20.0F, 20, 27, 0.62F, 0.0F).equip(viewer);
+                    iceKit().vitals(20.0F, 20, 27, 0.62F, 0.0F).equip(viewer);
                     view.place(viewer);
-                    iceKit(viewer.level()).equip(friend);
+                    iceKit().equip(friend);
+                    friend.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.rollerSkates()));
+                    trimSkates(viewer, TrimMaterials.GOLD);
+                    trimSkates(friend, TrimMaterials.REDSTONE);
                     friend.setGameMode(GameType.SURVIVAL);
                     friendView.place(friend);
                 });
@@ -189,7 +195,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 skaters,
                 viewer -> {
                     gallery.clearScene(viewer.level(), hero.position());
-                    return iceKit(viewer.level()).selected(1).vitals(18.0F, 18, 14, 0.35F, 0.0F);
+                    return iceKit().selected(1).vitals(18.0F, 18, 14, 0.35F, 0.0F);
                 });
         whileSkating(
                 skaters,
@@ -250,7 +256,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 skaters,
                 viewer -> {
                     gallery.clearScene(viewer.level(), hero.position());
-                    return iceKit(viewer.level()).selected(2).vitals(14.0F, 17, 31, 0.48F, 4.0F);
+                    return iceKit().selected(2).vitals(14.0F, 17, 31, 0.48F, 4.0F);
                 });
         gallery.context().getInput().holdKey(options -> options.keyUse);
         try {
@@ -399,8 +405,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         player.setGameMode(GameType.SURVIVAL);
                         kit.equip(player);
                         skater.at(skater.start()).place(player);
-                        skater.bot().sync();
                     }
+                    trimEveryone(viewer);
+                    skaters.forEach(skater -> skater.bot().sync());
                 });
         gallery.look(start, camera);
         gallery.settle();
@@ -461,7 +468,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             for (AbstractClientPlayer skater : client.level.players()) {
                                 for (EquipmentSlot slot : EquipmentSlot.values()) {
                                     ClientGameTestScenes.require(
-                                            skater.isSpectator()
+                                            slot == EquipmentSlot.FEET
+                                                    || skater.isSpectator()
                                                     || ItemStack.matches(
                                                             client.player.getItemBySlot(slot),
                                                             skater.getItemBySlot(slot)),
@@ -550,22 +558,36 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         return new DustParticleOptions(ROLLER_DUST_COLOR, 1.0F);
     }
 
-    private static GalleryKit iceKit(final ServerLevel level) {
-        final ItemStack skates = new ItemStack(ModItems.iceSkates());
-        skates.set(
-                DataComponents.TRIM,
-                new ArmorTrim(
-                        level.registryAccess()
-                                .lookupOrThrow(Registries.TRIM_MATERIAL)
-                                .getOrThrow(TrimMaterials.DIAMOND),
-                        level.registryAccess()
-                                .lookupOrThrow(Registries.TRIM_PATTERN)
-                                .getOrThrow(TrimPatterns.COAST)));
+    private static void trimSkates(
+            final ServerPlayer player, final ResourceKey<TrimMaterial> material) {
+        final RegistryAccess registries = player.level().registryAccess();
+        player.getItemBySlot(EquipmentSlot.FEET)
+                .set(
+                        DataComponents.TRIM,
+                        new ArmorTrim(
+                                registries
+                                        .lookupOrThrow(Registries.TRIM_MATERIAL)
+                                        .getOrThrow(material),
+                                registries
+                                        .lookupOrThrow(Registries.TRIM_PATTERN)
+                                        .getOrThrow(TrimPatterns.COAST)));
+    }
+
+    /** Everyone but the third skater wears a trim, and neighbours wear different ones. */
+    private void trimEveryone(final ServerPlayer viewer) {
+        trimSkates(viewer, TrimMaterials.GOLD);
+        trimSkates(bots.get(0).player(), TrimMaterials.REDSTONE);
+        trimSkates(bots.get(1).player(), TrimMaterials.EMERALD);
+        trimSkates(bots.get(3).player(), TrimMaterials.AMETHYST);
+        trimSkates(bots.get(4).player(), TrimMaterials.DIAMOND);
+    }
+
+    private static GalleryKit iceKit() {
         return GalleryKit.wearing(
                         new ItemStack(Items.IRON_HELMET),
                         new ItemStack(Items.DIAMOND_CHESTPLATE),
                         new ItemStack(Items.IRON_LEGGINGS),
-                        skates)
+                        new ItemStack(ModItems.iceSkates()))
                 .hotbar(
                         new ItemStack(ModItems.blueIceSword()),
                         new ItemStack(Items.DIAMOND_SPEAR),
