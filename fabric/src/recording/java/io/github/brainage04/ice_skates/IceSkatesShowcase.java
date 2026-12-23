@@ -42,6 +42,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -644,6 +645,8 @@ public final class IceSkatesShowcase {
             context.waitTicks(BOARDING_TICKS);
             context.getInput().holdKey(options -> options.keyUp);
             try {
+                // A boat reads the key a tick late.
+                context.waitTicks(BOARDING_TICKS);
                 context.runOnClient(
                         client ->
                                 moveNorth(
@@ -1140,7 +1143,16 @@ public final class IceSkatesShowcase {
                         SPEAR_TARGET_DISTANCE,
                         0.0F,
                         earned,
-                        player -> new ItemStack(Items.NETHERITE_SPEAR));
+                        player -> {
+                            // Bound to the client's damage types, as the ingot in trim() is.
+                            final ItemStack spear = new ItemStack(Items.NETHERITE_SPEAR);
+                            spear.set(
+                                    DataComponents.DAMAGE_TYPE,
+                                    player.registryAccess()
+                                            .lookupOrThrow(Registries.DAMAGE_TYPE)
+                                            .getOrThrow(DamageTypes.SPEAR));
+                            return spear;
+                        });
         // It has more health than the spear takes, so the whole damage shows.
         server.runOnServer(
                 minecraftServer -> {
