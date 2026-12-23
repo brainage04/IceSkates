@@ -450,7 +450,6 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                     coast
                                             ? from.add(line.scale(1.0D / COAST_STEP_DIVISOR))
                                             : skater.start().add(line.scale(progress));
-                            // An archer who has shot looks along the shot.
                             final boolean turns =
                                     !coast || skater.action() != EnumAction.USE_MAIN_HAND;
                             skater.moveTo(to, to.subtract(from), trail, turns);

@@ -567,12 +567,10 @@ public final class IceSkatesShowcase {
             for (int tick = 0;
                     tick < RUN_TIMEOUT_TICKS && !speedometer.tick().equals(OFF_ICE_SPEED);
                     tick++) {}
-            for (int tick = 0; tick < STOPPED_TICKS; tick++) {
-                check(
-                        speedometer.tick().equals(OFF_ICE_SPEED),
-                        "Quartz must slow the skater to 2 blocks/s, not " + speedometer.speed);
-            }
+            speedometer.forgetReadings();
+            speedometer.run(STOPPED_TICKS);
             endStage(context, id);
+            speedometer.checkEveryReading(OFF_ICE_SPEED);
         } finally {
             speedometer.close();
             releaseSprint(input);
@@ -854,7 +852,7 @@ public final class IceSkatesShowcase {
                     _ ->
                             check(
                                     this.readings.equals(Set.of(expected)),
-                                    "The whole scene must run at "
+                                    "Every tick must run at "
                                             + expected
                                             + " blocks/s, ran at "
                                             + this.readings));
