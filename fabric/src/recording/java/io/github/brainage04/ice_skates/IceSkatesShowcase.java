@@ -819,11 +819,12 @@ public final class IceSkatesShowcase {
         spread(context, Items.STICK, List.of(1, 2, 3));
         spread(context, Items.IRON_INGOT, List.of(6, 5, 4));
         takeAll(context, ModItems.iceSkateBlades(), 2);
+        checkEarned(context, server, List.of("ice_skate_blades"));
         place(context, Items.LEATHER_BOOTS, List.of(2));
         place(context, ModItems.iceSkateBlades(), List.of(4, 6));
         takeAndClose(context, ModItems.iceSkates());
         rest(context, RESULT_TICKS);
-        checkEarned(context, server, List.of("root", "ice_skate_blades", "ice_skates"));
+        checkEarned(context, server, List.of("ice_skates"));
         endStage(context, id);
     }
 
@@ -848,11 +849,12 @@ public final class IceSkatesShowcase {
         spread(context, Items.IRON_INGOT, List.of(2, 4, 8, 6));
         spread(context, Items.LEATHER, List.of(3, 1, 7, 9));
         takeAll(context, ModItems.rollerSkateWheels(), 2);
+        checkEarned(context, server, List.of("roller_skate_wheels"));
         place(context, Items.LEATHER, List.of(1, 4, 6, 3));
         place(context, ModItems.rollerSkateWheels(), List.of(7, 9));
         takeAndClose(context, ModItems.rollerSkates());
         rest(context, RESULT_TICKS);
-        checkEarned(context, server, List.of("roller_skate_wheels", "roller_skates"));
+        checkEarned(context, server, List.of("roller_skates"));
         endStage(context, id);
     }
 
@@ -1334,19 +1336,21 @@ public final class IceSkatesShowcase {
             final TestDedicatedServerContext server,
             final List<String> names) {
         for (final String name : names) {
+            ClientGameTestWaits.waitForServer(
+                    context,
+                    server,
+                    minecraftServer -> isEarned(minecraftServer, name),
+                    ACTION_TIMEOUT_TICKS,
+                    "the film earns " + name);
             final String title =
                     server.computeOnServer(
-                            minecraftServer -> {
-                                check(
-                                        isEarned(minecraftServer, name),
-                                        "The film must earn " + name);
-                                return advancement(minecraftServer, name)
+                            minecraftServer ->
+                                    advancement(minecraftServer, name)
                                         .value()
                                         .display()
                                         .orElseThrow()
                                         .title()
-                                        .getString();
-                            });
+                                        .getString());
             ClientGameTestCommands.awaitChat(context, title);
         }
     }
@@ -1461,6 +1465,7 @@ public final class IceSkatesShowcase {
         startStage(context, id, title, subtitle);
         if (earned.contains("root")) {
             pickUpIron(context, server);
+            checkEarned(context, server, List.of("root"));
         }
         rest(context, BEFORE_TICKS);
         ClientGameTestPlayerActions.requireLookingAtBlock(context, block);
