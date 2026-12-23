@@ -1028,12 +1028,18 @@ public final class IceSkatesShowcase {
         context.waitFor(
                 client -> client.player.getItemBySlot(EquipmentSlot.FEET).has(DataComponents.TRIM),
                 ACTION_TIMEOUT_TICKS);
+        rest(context, RESULT_TICKS);
+        endStage(context, id);
+
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        rest(context, SHOWN_TICKS);
+        context.waitTicks(LOOK_TICKS);
+        final String worn = "trim.worn";
+        startStage(context, worn, "Trim skates", "The trim's metal colours the blades too");
+        rest(context, RESULT_TICKS);
         ClientGameTestPlayerActions.turnTowards(
                 context, stand.add(4.0D, 2.7D, -4.0D), WIDE_TURN_TICKS);
         rest(context, RESULT_TICKS);
-        endStage(context, id);
+        endStage(context, worn);
     }
 
     private static void craftSword(
@@ -1640,6 +1646,7 @@ public final class IceSkatesShowcase {
                     client.player.setYBodyRot(NORTH);
                     client.player.yBodyRotO = NORTH;
                     client.gui.hud.getChat().clearMessages(false);
+                    client.gui.hud.setOverlayMessage(Component.empty(), false);
                     client.player.getInventory().setSelectedSlot(PRODUCT_SLOT);
                 });
         ClientGameTestPlayerActions.lookAt(
