@@ -228,7 +228,6 @@ public final class IceSkatesShowcase {
     private static final int POWER_LEVEL = 5;
     private static final int SHARPNESS_LEVEL = 5;
     private static final int FIGHT_TIMEOUT_TICKS = 200;
-    private static final int SMOKE_TICKS = 40;
 
     private static final int WIDE_TURN_TICKS = 26;
     private static final int LOOK_TICKS = 8;
@@ -1358,8 +1357,6 @@ public final class IceSkatesShowcase {
                                     runStart(ICE_X).add(0.0D, 0.0D, -distance));
                         });
         arrive(context, runStart(ICE_X), CameraType.FIRST_PERSON, pitch);
-        // The smoke of the last target clears before the cut.
-        context.waitTicks(SMOKE_TICKS);
         context.waitFor(
                 client ->
                         client.level.getEntity(targetId) != null
@@ -1368,6 +1365,8 @@ public final class IceSkatesShowcase {
                                         .is(ModItems.iceSkates())
                                 && isCharged(client),
                 LOAD_TIMEOUT_TICKS);
+        // The last target's smoke can outlive the cut.
+        context.runOnClient(client -> client.particleEngine.clearParticles());
         return targetId;
     }
 
