@@ -326,7 +326,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 leftFar = hero.at(12.8D, -4.8D, 0.0D);
         final Vec3 rightFar = hero.at(12.5D, 4.8D, 0.0D);
         final Vec3 rightNear = hero.at(11.2D, 8.4D, 0.0D);
-        final List<Skater> skaters =
+        final List<Skater> fighters =
                 List.of(
                         this.fighter(
                                 0, hero.at(6.0D, -1.2D, 0.0D), opponent, EnumAction.RAISE_SHIELD),
@@ -335,6 +335,13 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 2, hero.at(14.4D, -2.4D, 0.0D), leftFar, EnumAction.RAISE_SHIELD),
                         this.fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, EnumAction.SKATE),
                         this.fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, EnumAction.SKATE));
+        final List<Skater> skaters =
+                List.of(
+                        fighters.get(0),
+                        fighters.get(1).facing(fighters.get(2), SWING_TICKS),
+                        fighters.get(2).facing(fighters.get(1), SWING_TICKS),
+                        fighters.get(3).facing(fighters.get(4), SWING_TICKS),
+                        fighters.get(4).facing(fighters.get(3), SWING_TICKS));
         this.stage(
                 hero.movedTo(hero.at(-2.8D, 0.0D, 0.0D)),
                 CameraType.FIRST_PERSON,
@@ -443,7 +450,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                     coast
                                             ? from.add(line.scale(1.0D / COAST_STEP_DIVISOR))
                                             : skater.start().add(line.scale(progress));
-                            skater.moveTo(to, to.subtract(from), trail);
+                            // An archer who has shot looks along the shot.
+                            final boolean turns =
+                                    !coast || skater.action() != EnumAction.USE_MAIN_HAND;
+                            skater.moveTo(to, to.subtract(from), trail, turns);
                         }
                     });
             this.gallery.context().waitTick();
@@ -457,7 +467,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             this.gallery.onServer(
                     _ -> {
                         for (Skater skater : skaters) {
-                            skater.moveTo(skater.onGround(progress), Vec3.ZERO, trail);
+                            skater.moveTo(skater.onGround(progress), Vec3.ZERO, trail, true);
                         }
                     });
             this.gallery.context().waitTick();
@@ -672,20 +682,49 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             return new Vec3(point.x, above + fall.y, point.z);
         }
 
-        private void moveTo(final Vec3 to, final Vec3 velocity, final boolean leaveTrail) {
-            final ServerPlayer player = this.bot.player();
-            final Vec3 step = to.subtract(player.position());
-            player.setPos(to);
+        private void turn(final ServerPlayer player, final Vec3 from) {
             final ServerPlayer opponent = this.rival.get();
             final float turn =
-                    opponent == null ? this.yaw : GalleryView.yawTowards(to, opponent.position());
+                    opponent == null ? this.yaw : GalleryView.yawTowards(from, opponent.position());
             player.setYRot(turn);
             player.setYHeadRot(turn);
             player.setYBodyRot(turn);
             player.setXRot(
                     opponent == null
                             ? this.pitch
-                            : GalleryView.pitchTowards(to, opponent.position()));
+                            : GalleryView.pitchTowards(from, opponent.position()));
+        }
+
+        /** Where the skater is after coasting on past the end for this many ticks. */
+        private Vec3 coasted(final int ticks) {
+            return this.end.add(this.end.subtract(this.start).scale(ticks / COAST_STEP_DIVISOR));
+        }
+
+        /**
+         * Looks at the place where the other one ends up, since a head follows a moving one late.
+         */
+        private Skater facing(final Skater other, final int coastTicks) {
+            final Vec3 from = this.coasted(coastTicks);
+            final Vec3 to = other.coasted(coastTicks);
+            return new Skater(
+                    this.bot,
+                    this.start,
+                    this.end,
+                    GalleryView.yawTowards(from, to),
+                    GalleryView.pitchTowards(from, to),
+                    this.trail,
+                    this.action,
+                    () -> null);
+        }
+
+        private void moveTo(
+                final Vec3 to, final Vec3 velocity, final boolean leaveTrail, final boolean turns) {
+            final ServerPlayer player = this.bot.player();
+            final Vec3 step = to.subtract(player.position());
+            player.setPos(to);
+            if (turns) {
+                this.turn(player, to);
+            }
             player.setDeltaMovement(velocity);
             player.setOnGround(true);
             player.doTick();
