@@ -12,6 +12,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.function.Function;
@@ -61,6 +62,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimMaterials;
 import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.GameType;
@@ -113,6 +115,14 @@ public final class IceSkatesShowcase {
     private static final int BLUE_ICE_X = 24;
     private static final int JUMP_X = 48;
     private static final int ROAD_X = 72;
+
+    /** What the skates of each lane are trimmed with. */
+    private static final Map<Integer, ResourceKey<TrimMaterial>> RUN_TRIMS =
+            Map.of(
+                    ICE_X, TrimMaterials.REDSTONE,
+                    BLUE_ICE_X, TrimMaterials.GOLD,
+                    JUMP_X, TrimMaterials.AMETHYST,
+                    ROAD_X, TrimMaterials.DIAMOND);
 
     private static final int FIGHT_FAR_Z = -24;
     private static final int ICE_FAR_Z = -160;
@@ -294,16 +304,8 @@ public final class IceSkatesShowcase {
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
-                    final ItemStack stack = new ItemStack(ModItems.iceSkates());
-                    stack.set(
-                            DataComponents.TRIM,
-                            new ArmorTrim(
-                                    player.registryAccess()
-                                            .lookupOrThrow(Registries.TRIM_MATERIAL)
-                                            .getOrThrow(TrimMaterials.COPPER),
-                                    player.registryAccess()
-                                            .lookupOrThrow(Registries.TRIM_PATTERN)
-                                            .getOrThrow(TrimPatterns.COAST)));
+                    final ItemStack stack =
+                            trimmed(player, ModItems.iceSkates(), TrimMaterials.COPPER);
                     player.getInventory().clearContent();
                     player.getInventory().setItem(PRODUCT_SLOT, stack.copy());
                     player.getInventory().setSelectedSlot(PRODUCT_SLOT);
@@ -738,7 +740,11 @@ public final class IceSkatesShowcase {
             final MinecraftServer server, final int laneX, final Item boots) {
         final ServerPlayer player = player(server);
         reset(player);
-        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots));
+        player.setItemSlot(
+                EquipmentSlot.FEET,
+                boots == Items.LEATHER_BOOTS
+                        ? new ItemStack(boots)
+                        : trimmed(player, boots, RUN_TRIMS.get(laneX)));
         teleport(player, runStart(laneX), RUN_PITCH);
     }
 
@@ -1183,6 +1189,10 @@ public final class IceSkatesShowcase {
                             prepareRun(minecraftServer, ICE_X, ModItems.iceSkates());
                             final ServerPlayer player = player(minecraftServer);
                             player.getInventory().setItem(PRODUCT_SLOT, weapon.apply(player));
+                            player.getInventory()
+                                    .setItem(
+                                            Inventory.getSelectionSize(),
+                                            new ItemStack(Items.ARROW));
                             earned.forEach(name -> takeBack(minecraftServer, name));
                             return spawn(
                                     player.level(),
@@ -1261,6 +1271,21 @@ public final class IceSkatesShowcase {
                         check(isEarned(minecraftServer, name), "The film must earn " + name);
                     }
                 });
+    }
+
+    private static ItemStack trimmed(
+            final ServerPlayer player, final Item item, final ResourceKey<TrimMaterial> material) {
+        final ItemStack stack = new ItemStack(item);
+        stack.set(
+                DataComponents.TRIM,
+                new ArmorTrim(
+                        player.registryAccess()
+                                .lookupOrThrow(Registries.TRIM_MATERIAL)
+                                .getOrThrow(material),
+                        player.registryAccess()
+                                .lookupOrThrow(Registries.TRIM_PATTERN)
+                                .getOrThrow(TrimPatterns.COAST)));
+        return stack;
     }
 
     private static ItemStack enchanted(
