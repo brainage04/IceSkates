@@ -109,22 +109,22 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     }
 
     private void takePictures(final NaturalGallery session) {
-        gallery = session;
-        bots = gallery.join(SKATERS.stream().map(gallery.roster()::friend).toList());
-        if (gallery.wants(CLOSEUP)) {
-            closeup();
+        this.gallery = session;
+        this.bots = this.gallery.join(SKATERS.stream().map(this.gallery.roster()::friend).toList());
+        if (this.gallery.wants(CLOSEUP)) {
+            this.closeup();
         }
-        if (gallery.wants(FROZEN_OCEAN)) {
-            frozenOcean();
+        if (this.gallery.wants(FROZEN_OCEAN)) {
+            this.frozenOcean();
         }
-        if (gallery.wants(SKATE_PARK)) {
-            skatePark();
+        if (this.gallery.wants(SKATE_PARK)) {
+            this.skatePark();
         }
-        if (gallery.wants(ICE_RANGED)) {
-            iceRanged();
+        if (this.gallery.wants(ICE_RANGED)) {
+            this.iceRanged();
         }
-        if (gallery.wants(ROLLER_MELEE)) {
-            rollerMelee();
+        if (this.gallery.wants(ROLLER_MELEE)) {
+            this.rollerMelee();
         }
     }
 
@@ -132,10 +132,10 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final GalleryView view =
                 new GalleryView(CLOSEUP_SITE.position(), 0.0F, CLOSEUP_SITE.pitch());
         final GalleryView friendView = view.movedTo(view.at(-0.08D, 1.52D, 0.0D));
-        final ServerPlayer friend = bots.getFirst().player();
-        gallery.onServer(
+        final ServerPlayer friend = this.bots.getFirst().player();
+        this.gallery.onServer(
                 viewer -> {
-                    gallery.clearScene(viewer.level(), CLOSEUP_SITE.position());
+                    this.gallery.clearScene(viewer.level(), CLOSEUP_SITE.position());
                     iceKit().vitals(20.0F, 20, 27, 0.62F, 0.0F).equip(viewer);
                     view.place(viewer);
                     iceKit().equip(friend);
@@ -145,22 +145,22 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                     friend.setGameMode(GameType.SURVIVAL);
                     friendView.place(friend);
                 });
-        gallery.cameraDistance(4.15D);
-        gallery.look(view, CameraType.THIRD_PERSON_FRONT);
-        gallery.settle();
-        final ClientGameTestContext context = gallery.context();
+        this.gallery.cameraDistance(4.15D);
+        this.gallery.look(view, CameraType.THIRD_PERSON_FRONT);
+        this.gallery.settle();
+        final ClientGameTestContext context = this.gallery.context();
         context.getInput().holdKey(options -> options.keyShift);
         try {
             for (int tick = 0; tick < CLOSEUP_POSE_TICKS; tick++) {
                 final Vec3 camera =
                         context.computeOnClient(
                                 client -> client.gameRenderer.mainCamera().position());
-                gallery.onServer(_ -> crouchFacing(bots.getFirst(), camera));
-                gallery.turnClient(view);
+                this.gallery.onServer(_ -> crouchFacing(this.bots.getFirst(), camera));
+                this.gallery.turnClient(view);
                 context.waitTick();
             }
             context.runOnClient(client -> client.particleEngine.clearParticles());
-            capture(CLOSEUP);
+            this.capture(CLOSEUP);
         } finally {
             context.getInput().releaseKey(options -> options.keyShift);
         }
@@ -183,25 +183,27 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final GalleryView hero = oceanHero();
         final List<Skater> skaters =
                 List.of(
-                        iceSkater(0, hero, 15.0D, -3.5D, 11.5D, -10.5D, EnumAction.USE_MAIN_HAND),
-                        iceSkater(1, hero, 11.5D, 4.5D, 14.5D, 12.5D, EnumAction.USE_MAIN_HAND),
-                        iceSkater(2, hero, 29.0D, -2.0D, 19.0D, -6.0D, EnumAction.SKATE),
-                        iceSkater(3, hero, 30.0D, 4.0D, 22.0D, 9.5D, EnumAction.USE_MAIN_HAND),
-                        iceSkater(4, hero, 21.0D, -19.0D, 30.0D, -12.5D, EnumAction.SKATE));
-        gallery.cameraDistance(4.6D);
-        stage(
+                        this.iceSkater(
+                                0, hero, 15.0D, -3.5D, 11.5D, -10.5D, EnumAction.USE_MAIN_HAND),
+                        this.iceSkater(
+                                1, hero, 11.5D, 4.5D, 14.5D, 12.5D, EnumAction.USE_MAIN_HAND),
+                        this.iceSkater(2, hero, 29.0D, -2.0D, 19.0D, -6.0D, EnumAction.SKATE),
+                        this.iceSkater(3, hero, 30.0D, 4.0D, 22.0D, 9.5D, EnumAction.USE_MAIN_HAND),
+                        this.iceSkater(4, hero, 21.0D, -19.0D, 30.0D, -12.5D, EnumAction.SKATE));
+        this.gallery.cameraDistance(4.6D);
+        this.stage(
                 hero.movedTo(hero.at(-4.8D, 0.0D, 0.0D)),
                 CameraType.THIRD_PERSON_BACK,
                 skaters,
                 viewer -> {
-                    gallery.clearScene(viewer.level(), hero.position());
+                    this.gallery.clearScene(viewer.level(), hero.position());
                     return iceKit().selected(1).vitals(18.0F, 18, 14, 0.35F, 0.0F);
                 });
-        whileSkating(
+        this.whileSkating(
                 skaters,
                 () -> {
-                    skate(skaters, OCEAN_TICKS, false);
-                    capture(FROZEN_OCEAN);
+                    this.skate(skaters, OCEAN_TICKS, false);
+                    this.capture(FROZEN_OCEAN);
                 });
     }
 
@@ -209,39 +211,39 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final GalleryView park = PARK_SITE;
         final List<Skater> skaters =
                 List.of(
-                        parkSkater(
+                        this.parkSkater(
                                 0,
                                 park.at(18.5D, -13.5D, -3.0D),
                                 park.at(24.0D, -12.0D, -1.0D),
                                 -6.0F),
-                        parkSkater(
+                        this.parkSkater(
                                 1, park.at(11.5D, 13.5D, 0.0D), park.at(15.0D, 12.0D, 1.0D), -6.0F),
-                        parkSkater(
+                        this.parkSkater(
                                 2, park.at(16.0D, -2.5D, 1.0D), park.at(21.0D, -1.5D, 1.0D), 2.0F),
-                        parkSkater(
+                        this.parkSkater(
                                 3,
                                 park.at(32.5D, 13.5D, 0.0D),
                                 park.at(38.0D, 12.0D, 2.0D),
                                 -10.0F),
-                        parkSkater(
+                        this.parkSkater(
                                 4,
                                 park.at(39.5D, -11.5D, 0.0D),
                                 park.at(42.5D, -3.5D, 0.0D),
                                 2.0F));
-        gallery.cameraDistance(6.0D);
-        stage(
+        this.gallery.cameraDistance(6.0D);
+        this.stage(
                 park.movedTo(park.at(-1.1D, 0.0D, 0.0D)),
                 CameraType.THIRD_PERSON_BACK,
                 skaters,
                 viewer -> {
-                    gallery.clearScene(viewer.level(), park.position());
+                    this.gallery.clearScene(viewer.level(), park.position());
                     return rollerKit().vitals(20.0F, 19, 8, 0.78F, 0.0F);
                 });
-        whileSkating(
+        this.whileSkating(
                 skaters,
                 () -> {
-                    skateOnGround(skaters);
-                    capture(SKATE_PARK);
+                    this.skateOnGround(skaters);
+                    this.capture(SKATE_PARK);
                 });
     }
 
@@ -254,38 +256,38 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 rightNear = hero.at(20.0D, 15.5D, 0.0D);
         final List<Skater> skaters =
                 List.of(
-                        archer(0, hero.at(22.5D, 1.8D, 0.0D), opponent),
-                        archer(1, hero.at(17.0D, -21.0D, 0.0D), leftNear),
-                        archer(2, hero.at(34.0D, -4.0D, 0.0D), leftFar),
-                        archer(3, hero.at(34.0D, 4.0D, 0.0D), rightFar),
-                        archer(4, hero.at(17.0D, 21.0D, 0.0D), rightNear));
-        stage(
+                        this.archer(0, hero.at(22.5D, 1.8D, 0.0D), opponent),
+                        this.archer(1, hero.at(17.0D, -21.0D, 0.0D), leftNear),
+                        this.archer(2, hero.at(34.0D, -4.0D, 0.0D), leftFar),
+                        this.archer(3, hero.at(34.0D, 4.0D, 0.0D), rightFar),
+                        this.archer(4, hero.at(17.0D, 21.0D, 0.0D), rightNear));
+        this.stage(
                 hero.movedTo(hero.at(-3.4D, 0.0D, 0.0D)),
                 CameraType.FIRST_PERSON,
                 skaters,
                 viewer -> {
-                    gallery.clearScene(viewer.level(), hero.position());
+                    this.gallery.clearScene(viewer.level(), hero.position());
                     return iceKit().selected(2).vitals(14.0F, 17, 31, 0.48F, 4.0F);
                 });
-        gallery.context().getInput().holdKey(options -> options.keyUse);
+        this.gallery.context().getInput().holdKey(options -> options.keyUse);
         try {
-            whileSkating(
+            this.whileSkating(
                     skaters,
                     () -> {
-                        skate(skaters, RANGED_TICKS, false);
-                        gallery.onServer(viewer -> shootArrows(viewer, hero));
-                        skate(skaters, ARROW_FLIGHT_TICKS, true);
-                        gallery.clearHud();
-                        gallery.aimAt(bots.getFirst().player(), TORSO_HEIGHT);
-                        capture(ICE_RANGED);
+                        this.skate(skaters, RANGED_TICKS, false);
+                        this.gallery.onServer(viewer -> this.shootArrows(viewer, hero));
+                        this.skate(skaters, ARROW_FLIGHT_TICKS, true);
+                        this.gallery.clearHud();
+                        this.gallery.aimAt(this.bots.getFirst().player(), TORSO_HEIGHT);
+                        this.capture(ICE_RANGED);
                     });
         } finally {
-            gallery.context().getInput().releaseKey(options -> options.keyUse);
+            this.gallery.context().getInput().releaseKey(options -> options.keyUse);
         }
     }
 
     private void shootArrows(final ServerPlayer viewer, final GalleryView hero) {
-        final ServerPlayer opponent = bots.getFirst().player();
+        final ServerPlayer opponent = this.bots.getFirst().player();
         final GalleryView from = hero.movedTo(viewer.position());
         shoot(
                 viewer,
@@ -298,8 +300,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         .at(0.0D, -0.65D, Avatar.DEFAULT_EYE_HEIGHT + 0.05D),
                 from.at(5.5D, -1.4D, Avatar.DEFAULT_EYE_HEIGHT + 0.25D),
                 true);
-        shootAt(bots.get(1).player(), bots.get(2).player(), false);
-        shootAt(bots.get(3).player(), bots.get(4).player(), true);
+        shootAt(this.bots.get(1).player(), this.bots.get(2).player(), false);
+        shootAt(this.bots.get(3).player(), this.bots.get(4).player(), true);
     }
 
     private static void shootAt(
@@ -326,39 +328,41 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 rightNear = hero.at(11.2D, 8.4D, 0.0D);
         final List<Skater> skaters =
                 List.of(
-                        fighter(0, hero.at(6.0D, -1.2D, 0.0D), opponent, EnumAction.RAISE_SHIELD),
-                        fighter(1, hero.at(9.4D, -10.8D, 0.0D), leftNear, EnumAction.SKATE),
-                        fighter(2, hero.at(14.4D, -2.4D, 0.0D), leftFar, EnumAction.RAISE_SHIELD),
-                        fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, EnumAction.SKATE),
-                        fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, EnumAction.SKATE));
-        stage(
+                        this.fighter(
+                                0, hero.at(6.0D, -1.2D, 0.0D), opponent, EnumAction.RAISE_SHIELD),
+                        this.fighter(1, hero.at(9.4D, -10.8D, 0.0D), leftNear, EnumAction.SKATE),
+                        this.fighter(
+                                2, hero.at(14.4D, -2.4D, 0.0D), leftFar, EnumAction.RAISE_SHIELD),
+                        this.fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, EnumAction.SKATE),
+                        this.fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, EnumAction.SKATE));
+        this.stage(
                 hero.movedTo(hero.at(-2.8D, 0.0D, 0.0D)),
                 CameraType.FIRST_PERSON,
                 skaters,
                 viewer -> {
-                    gallery.clearScene(viewer.level(), MELEE_SITE.position());
+                    this.gallery.clearScene(viewer.level(), MELEE_SITE.position());
                     return rollerKit().vitals(15.0F, 16, 19, 0.85F, 2.0F);
                 });
-        whileSkating(
+        this.whileSkating(
                 skaters,
                 () -> {
-                    skate(skaters, MELEE_TICKS, false);
-                    gallery.onServer(this::clash);
-                    gallery.context().runOnClient(client -> swing(client.player));
-                    skate(skaters, SWING_TICKS, true);
-                    gallery.clearHud();
-                    gallery.aimAt(bots.getFirst().player(), TORSO_HEIGHT);
-                    capture(ROLLER_MELEE);
+                    this.skate(skaters, MELEE_TICKS, false);
+                    this.gallery.onServer(this::clash);
+                    this.gallery.context().runOnClient(client -> swing(client.player));
+                    this.skate(skaters, SWING_TICKS, true);
+                    this.gallery.clearHud();
+                    this.gallery.aimAt(this.bots.getFirst().player(), TORSO_HEIGHT);
+                    this.capture(ROLLER_MELEE);
                 });
     }
 
     private void clash(final ServerPlayer viewer) {
         swing(viewer);
-        swing(bots.get(3).player());
-        swing(bots.get(4).player());
-        spark(viewer, bots.get(0).player(), 0.65D);
-        spark(bots.get(1).player(), bots.get(2).player(), 0.52D);
-        spark(bots.get(3).player(), bots.get(4).player(), 0.50D);
+        swing(this.bots.get(3).player());
+        swing(this.bots.get(4).player());
+        spark(viewer, this.bots.get(0).player(), 0.65D);
+        spark(this.bots.get(1).player(), this.bots.get(2).player(), 0.52D);
+        spark(this.bots.get(3).player(), this.bots.get(4).player(), 0.50D);
     }
 
     private static void swing(final Player player) {
@@ -394,7 +398,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             final CameraType camera,
             final List<Skater> skaters,
             final Function<ServerPlayer, GalleryKit> prepare) {
-        gallery.onServer(
+        this.gallery.onServer(
                 viewer -> {
                     viewer.setGameMode(GameType.SURVIVAL);
                     final GalleryKit kit = prepare.apply(viewer);
@@ -406,19 +410,19 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                         kit.equip(player);
                         skater.at(skater.start()).place(player);
                     }
-                    trimEveryone(viewer);
+                    this.trimEveryone(viewer);
                     skaters.forEach(skater -> skater.bot().sync());
                 });
-        gallery.look(start, camera);
-        gallery.settle();
-        gallery.onServer(_ -> skaters.forEach(skater -> skater.bot().sync()));
+        this.gallery.look(start, camera);
+        this.gallery.settle();
+        this.gallery.onServer(_ -> skaters.forEach(skater -> skater.bot().sync()));
     }
 
     private void whileSkating(final List<Skater> skaters, final Runnable action) {
-        final ClientGameTestContext context = gallery.context();
+        final ClientGameTestContext context = this.gallery.context();
         context.getInput().holdKey(options -> options.keyUp);
         try {
-            gallery.onServer(_ -> skaters.forEach(Skater::act));
+            this.gallery.onServer(_ -> skaters.forEach(Skater::act));
             action.run();
         } finally {
             context.getInput().releaseKey(options -> options.keyUp);
@@ -430,7 +434,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         for (int step = 1; step <= ticks; step++) {
             final double progress = (double) step / ticks;
             final boolean trail = step % 2 == 0;
-            gallery.onServer(
+            this.gallery.onServer(
                     _ -> {
                         for (Skater skater : skaters) {
                             final Vec3 from = skater.bot().player().position();
@@ -442,7 +446,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                             skater.moveTo(to, to.subtract(from), trail);
                         }
                     });
-            gallery.context().waitTick();
+            this.gallery.context().waitTick();
         }
     }
 
@@ -450,19 +454,20 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         for (int step = 1; step <= PARK_TICKS; step++) {
             final double progress = (double) step / PARK_TICKS;
             final boolean trail = step % 2 == 0;
-            gallery.onServer(
+            this.gallery.onServer(
                     _ -> {
                         for (Skater skater : skaters) {
                             skater.moveTo(skater.onGround(progress), Vec3.ZERO, trail);
                         }
                     });
-            gallery.context().waitTick();
+            this.gallery.context().waitTick();
         }
     }
 
     private void capture(final String name) {
-        gallery.clearHud();
-        gallery.context()
+        this.gallery.clearHud();
+        this.gallery
+                .context()
                 .runOnClient(
                         client -> {
                             for (AbstractClientPlayer skater : client.level.players()) {
@@ -481,7 +486,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                                 }
                             }
                         });
-        gallery.capture(name);
+        this.gallery.capture(name);
     }
 
     private Skater iceSkater(
@@ -495,7 +500,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 start = hero.at(startAhead, startRight, 0.0D);
         final Vec3 end = hero.at(endAhead, endRight, 0.0D);
         return new Skater(
-                bots.get(bot),
+                this.bots.get(bot),
                 start,
                 end,
                 GalleryView.yawTowards(start, end),
@@ -507,7 +512,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     private Skater parkSkater(final int bot, final Vec3 start, final Vec3 end, final float pitch) {
         return new Skater(
-                bots.get(bot),
+                this.bots.get(bot),
                 start,
                 end,
                 GalleryView.yawTowards(start, end),
@@ -519,7 +524,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
 
     private Skater archer(final int bot, final Vec3 start, final Vec3 end) {
         return new Skater(
-                bots.get(bot),
+                this.bots.get(bot),
                 start,
                 end,
                 GalleryView.yawTowards(start, end),
@@ -532,7 +537,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private Skater fighter(
             final int bot, final Vec3 start, final Vec3 end, final EnumAction action) {
         return new Skater(
-                bots.get(bot),
+                this.bots.get(bot),
                 start,
                 end,
                 GalleryView.yawTowards(start, end),
@@ -546,8 +551,8 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     private ServerPlayer rival(final int bot) {
         final int other = bot % 2 == 0 ? bot - 1 : bot + 1;
         return bot == 0
-                ? gallery.viewer(bots.getFirst().player().level().getServer())
-                : bots.get(other).player();
+                ? this.gallery.viewer(this.bots.getFirst().player().level().getServer())
+                : this.bots.get(other).player();
     }
 
     private static ParticleOptions rollerDust() {
@@ -572,12 +577,12 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
     /** Everyone but the third skater wears a trim, and neighbours wear different ones. */
     private void trimEveryone(final ServerPlayer viewer) {
         trimSkates(viewer, TrimMaterials.GOLD);
-        trimSkates(bots.get(0).player(), TrimMaterials.REDSTONE);
-        trimSkates(bots.get(1).player(), TrimMaterials.EMERALD);
-        trimSkates(bots.get(3).player(), TrimMaterials.AMETHYST);
+        trimSkates(this.bots.get(0).player(), TrimMaterials.REDSTONE);
+        trimSkates(this.bots.get(1).player(), TrimMaterials.EMERALD);
+        trimSkates(this.bots.get(3).player(), TrimMaterials.AMETHYST);
         // Diamond is lost on blue ice, and resin beside the orange laces of roller skates.
         final boolean onIce = viewer.getItemBySlot(EquipmentSlot.FEET).is(ModItems.iceSkates());
-        trimSkates(bots.get(4).player(), onIce ? TrimMaterials.RESIN : TrimMaterials.DIAMOND);
+        trimSkates(this.bots.get(4).player(), onIce ? TrimMaterials.RESIN : TrimMaterials.DIAMOND);
     }
 
     private static GalleryKit iceKit() {
