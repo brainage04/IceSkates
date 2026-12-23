@@ -48,6 +48,7 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                     verifyCreativeOnServerWithIceSkates(context);
                     IceSkatesShowcase.film(context, server);
                     if (!GameTestRecorderEnvironment.isFilm()) {
+                        IceSkatesShowcase.checkRunsFromRest(context, server);
                         IceSkatesShowcase.checkSkatesMatchBoat(context, server);
                     }
                 });

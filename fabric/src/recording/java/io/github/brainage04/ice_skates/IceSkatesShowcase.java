@@ -3,6 +3,7 @@ package io.github.brainage04.ice_skates;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestCommands;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
@@ -157,6 +158,7 @@ public final class IceSkatesShowcase {
     private static final String JUMP = "jump";
     private static final int STOPPED_TICKS = 6;
     private static final int BOARDING_TICKS = 10;
+    private static final double STOPPED_SPEED = 0.001D;
     private static final double BOAT_SPEED_TOLERANCE = 0.05D;
 
     /** Every run is at its full speed before its stage starts. */
@@ -319,7 +321,6 @@ public final class IceSkatesShowcase {
                 LOAD_TIMEOUT_TICKS);
     }
 
-    /** Films the stages, in order. */
     public static void film(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         ClientGameTestStages.allowSettingForTake(
@@ -598,6 +599,55 @@ public final class IceSkatesShowcase {
         entity.setDeltaMovement(0.0D, entity.getDeltaMovement().y, -speed);
     }
 
+    /** From rest on ice and over its end, skates run straight, and stop once the key is up. */
+    public static void checkRunsFromRest(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        checkRunFromRest(context, server, ModItems.iceSkates(), JUMP_ICE_END_Z + 10.0D);
+        checkRunFromRest(context, server, ModItems.rollerSkates(), JUMP_ICE_END_Z + 2.0D);
+    }
+
+    private static void checkRunFromRest(
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final Item skates,
+            final double startZ) {
+        final Vec3 start = new Vec3(JUMP_X + 0.5D, STAND_Y, startZ);
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    reset(player);
+                    player.setItemSlot(EquipmentSlot.FEET, new ItemStack(skates));
+                    teleport(player, start, 0.0F);
+                });
+        context.waitFor(
+                client ->
+                        client.player.position().distanceTo(start) < 0.01D
+                                && client.player.getItemBySlot(EquipmentSlot.FEET).is(skates),
+                LOAD_TIMEOUT_TICKS);
+        context.getInput().holdKey(options -> options.keyUp);
+        try {
+            context.waitFor(
+                    client -> client.player.getZ() < JUMP_ICE_END_Z - 2.0D, RUN_TIMEOUT_TICKS);
+        } finally {
+            context.getInput().releaseKey(options -> options.keyUp);
+        }
+        context.waitFor(
+                client -> client.player.getDeltaMovement().horizontalDistance() < STOPPED_SPEED,
+                RUN_TIMEOUT_TICKS);
+        context.waitTicks(BOARDING_TICKS);
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    LOGGER.info("{} stopped at {}", skates, player.position());
+                    check(
+                            Math.abs(player.getX() - start.x) < 0.5D
+                                    && player.getZ() < JUMP_ICE_END_Z
+                                    && player.getZ() > JUMP_FAR_Z
+                                    && player.onGround(),
+                            skates + " must stop on the floor behind the ice, stopped at " + player.position());
+                });
+    }
+
     /**
      * Skates and a boat settle at the same speed on each kind of ice. Each tick multiplies the
      * speed by the friction and adds the push, so only one speed stays as it is, and both must keep
@@ -760,7 +810,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Ice Skates",
-                "3 sticks and 3 iron ingots per blade, and leather boots or 4 leather",
+                "3 sticks and 3 iron ingots per blade, and leather boots",
                 List.of("root", "ice_skate_blades", "ice_skates"),
                 new ItemStack(Items.STICK, 6),
                 new ItemStack(Items.LEATHER_BOOTS));
@@ -771,7 +821,7 @@ public final class IceSkatesShowcase {
         place(context, ModItems.iceSkateBlades(), List.of(4, 6));
         takeAndClose(context, ModItems.iceSkates());
         rest(context, RESULT_TICKS);
-        checkEarned(server, "root", "ice_skate_blades", "ice_skates");
+        checkEarned(context, server, List.of("root", "ice_skate_blades", "ice_skates"));
         endStage(context, id);
     }
 
@@ -784,7 +834,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Roller Skates",
-                "4 leather, 4 iron ingots and a stick per wheel, and leather boots or 4 leather",
+                "4 leather, 4 iron ingots and a stick per wheel, and 4 more leather",
                 List.of("roller_skate_wheels", "roller_skates"),
                 new ItemStack(Items.STICK, 2),
                 new ItemStack(Items.IRON_INGOT, 8),
@@ -800,7 +850,7 @@ public final class IceSkatesShowcase {
         place(context, ModItems.rollerSkateWheels(), List.of(7, 9));
         takeAndClose(context, ModItems.rollerSkates());
         rest(context, RESULT_TICKS);
-        checkEarned(server, "roller_skate_wheels", "roller_skates");
+        checkEarned(context, server, List.of("roller_skate_wheels", "roller_skates"));
         endStage(context, id);
     }
 
@@ -947,8 +997,8 @@ public final class IceSkatesShowcase {
                 server,
                 ICE_X,
                 id,
-                "Craft an ice sword",
-                "A stick and 2 ice, packed ice or blue ice",
+                "Craft a Blue Ice Sword",
+                "A stick and 2 blue ice",
                 List.of(),
                 new ItemStack(Items.BLUE_ICE, 2),
                 new ItemStack(Items.STICK));
@@ -1237,7 +1287,7 @@ public final class IceSkatesShowcase {
                 tick++) {
             speedometer.tick();
         }
-        checkEarned(server, names.toArray(String[]::new));
+        checkEarned(context, server, names);
         for (int tick = 0; tick < RESULT_TICKS; tick++) {
             speedometer.tick();
         }
@@ -1266,6 +1316,7 @@ public final class IceSkatesShowcase {
 
     private static void takeBack(final MinecraftServer server, final String name) {
         command(server, "advancement revoke @a only ice_skates:" + name);
+        check(!isEarned(server, name), name + " must be earned again");
     }
 
     private static boolean isEarned(final MinecraftServer server, final String name) {
@@ -1275,14 +1326,27 @@ public final class IceSkatesShowcase {
                 .isDone();
     }
 
+    /** The advancements are earned, and the chat announces them. */
     private static void checkEarned(
-            final TestDedicatedServerContext server, final String... names) {
-        server.runOnServer(
-                minecraftServer -> {
-                    for (final String name : names) {
-                        check(isEarned(minecraftServer, name), "The film must earn " + name);
-                    }
-                });
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final List<String> names) {
+        for (final String name : names) {
+            final String title =
+                    server.computeOnServer(
+                            minecraftServer -> {
+                                check(
+                                        isEarned(minecraftServer, name),
+                                        "The film must earn " + name);
+                                return advancement(minecraftServer, name)
+                                        .value()
+                                        .display()
+                                        .orElseThrow()
+                                        .title()
+                                        .getString();
+                            });
+            ClientGameTestCommands.awaitChat(context, title);
+        }
     }
 
     private static ItemStack trimmed(
@@ -1364,7 +1428,6 @@ public final class IceSkatesShowcase {
                 stock);
     }
 
-    /** Starts a stage in front of a workshop block, and right clicks that block. */
     private static void openWorkshop(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
