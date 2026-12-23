@@ -10,6 +10,7 @@ import io.github.brainage04.minecraftmodconventions.ClientGameTestRecorder;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestStages;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestWaits;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,6 +18,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
@@ -100,7 +102,6 @@ public final class IceSkatesShowcase {
     private static final int FLOOR_Y = 100;
     private static final int STAND_Y = FLOOR_Y + 1;
 
-    /** How far the server sends chunks. */
     private static final int LOADED_DISTANCE = 32;
 
     /**
@@ -223,6 +224,7 @@ public final class IceSkatesShowcase {
     private static final float SPEAR_TARGET_HEALTH = 100.0F;
     private static final int SPEAR_DAMAGE = 40;
     private static final int BOW_DRAW_TICKS = 21;
+    private static final double BOW_SHOT_DISTANCE = 30.0D;
     private static final int POWER_LEVEL = 5;
     private static final int SHARPNESS_LEVEL = 5;
     private static final int FIGHT_TIMEOUT_TICKS = 200;
@@ -332,6 +334,7 @@ public final class IceSkatesShowcase {
 
     public static void film(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        ClientTickEvents.END_CLIENT_TICK.register(Speedometer::onClientTick);
         ClientGameTestStages.allowSettingForTake(
                 context, "renderDistance", "Keep the whole view of every scene loaded from the first one on");
         ClientGameTestStages.allowSettingForTake(
@@ -516,14 +519,11 @@ public final class IceSkatesShowcase {
         final Speedometer speedometer =
                 startRun(context, server, laneX, boots, id, title, subtitle);
         try {
-            for (int tick = 0; tick < ticks; tick++) {
-                final String speed = speedometer.tick();
-                check(
-                        speed.equals(expectedSpeed),
-                        id + " must run at " + expectedSpeed + " blocks/s, ran at " + speed);
-            }
+            speedometer.run(ticks);
             endStage(context, id);
+            speedometer.checkEveryReading(expectedSpeed);
         } finally {
+            speedometer.close();
             releaseSprint(context.getInput());
         }
     }
@@ -571,6 +571,7 @@ public final class IceSkatesShowcase {
             }
             endStage(context, id);
         } finally {
+            speedometer.close();
             releaseSprint(input);
         }
     }
@@ -616,8 +617,8 @@ public final class IceSkatesShowcase {
         for (int tick = 0; tick < runUp; tick++) {
             speedometer.tick();
         }
+        speedometer.forgetReadings();
         startStage(context, id, title, subtitle);
-        speedometer.restart();
         return speedometer;
     }
 
@@ -779,55 +780,60 @@ public final class IceSkatesShowcase {
         }
     }
 
-    /** Writes the player's speed over the last tick, and the block it is on, over the hotbar. */
-    private static final class Speedometer {
+    /**
+     * Writes the player's speed over the last tick, and the block it is on, over the hotbar. It
+     * measures every client tick, because the recorder holds a scene's first and last second.
+     */
+    private static final class Speedometer implements AutoCloseable {
+        /** The one whose run the client shows. Only the client thread uses it. */
+        private static Speedometer running;
+
         private final ClientGameTestContext context;
-        private String speed = "";
+        private final Set<String> readings = new HashSet<>();
+        private volatile String speed = "";
+        private volatile String result = "";
         private double lastZ;
-        private String surface = "";
-        private String result = "";
 
         private Speedometer(final ClientGameTestContext context) {
             this.context = context;
-            this.lastZ = context.computeOnClient(client -> client.player.getZ());
+            context.runOnClient(
+                    client -> {
+                        this.lastZ = client.player.getZ();
+                        running = this;
+                    });
         }
 
-        /** The caption held the scene for its first second, without a reading. */
-        private void restart() {
-            this.lastZ = this.context.computeOnClient(client -> client.player.getZ());
+        private static void onClientTick(final Minecraft client) {
+            if (running != null && client.player != null) {
+                running.measure(client);
+            }
+        }
+
+        private void measure(final Minecraft client) {
+            final Player player = client.player;
+            this.speed =
+                    String.format(
+                            Locale.ROOT,
+                            "%.1f",
+                            (this.lastZ - player.getZ()) * SharedConstants.TICKS_PER_SECOND);
+            this.lastZ = player.getZ();
+            this.readings.add(this.speed);
+            final String surface =
+                    player.onGround()
+                            ? player.level()
+                                    .getBlockState(player.getBlockPosBelowThatAffectsMyMovement())
+                                    .getBlock()
+                                    .getName()
+                                    .getString()
+                            : "In the air";
+            client.gui.hud.setOverlayMessage(
+                    Component.literal(
+                            surface + ": " + this.speed + " blocks/s" + this.result),
+                    false);
         }
 
         private String tick() {
             this.context.waitTick();
-            this.context.runOnClient(
-                    client -> {
-                        final Player player = client.player;
-                        this.speed =
-                                String.format(
-                                        Locale.ROOT,
-                                        "%.1f",
-                                        (this.lastZ - player.getZ())
-                                                * SharedConstants.TICKS_PER_SECOND);
-                        this.lastZ = player.getZ();
-                        this.surface =
-                                player.onGround()
-                                        ? player.level()
-                                                .getBlockState(
-                                                        player
-                                                                .getBlockPosBelowThatAffectsMyMovement())
-                                                .getBlock()
-                                                .getName()
-                                                .getString()
-                                        : "In the air";
-                        client.gui.hud.setOverlayMessage(
-                                Component.literal(
-                                        this.surface
-                                                + ": "
-                                                + this.speed
-                                                + " blocks/s"
-                                                + this.result),
-                                false);
-                    });
             return this.speed;
         }
 
@@ -835,6 +841,21 @@ public final class IceSkatesShowcase {
             for (int tick = 0; tick < ticks; tick++) {
                 this.tick();
             }
+        }
+
+        private void forgetReadings() {
+            this.context.runOnClient(_ -> this.readings.clear());
+        }
+
+        private void checkEveryReading(final String expected) {
+            this.context.runOnClient(
+                    _ ->
+                            check(
+                                    this.readings.equals(Set.of(expected)),
+                                    "The whole scene must run at "
+                                            + expected
+                                            + " blocks/s, ran at "
+                                            + this.readings));
         }
 
         private void tickUntil(final Predicate<Minecraft> condition) {
@@ -845,6 +866,11 @@ public final class IceSkatesShowcase {
                 this.tick();
             }
             throw new AssertionError("The run did not get there");
+        }
+
+        @Override
+        public void close() {
+            this.context.runOnClient(_ -> running = null);
         }
     }
 
@@ -1207,6 +1233,7 @@ public final class IceSkatesShowcase {
             awaitEarned(context, server, speedometer, earned);
             endStage(context, id);
         } finally {
+            speedometer.close();
             releaseSprint(context.getInput());
         }
     }
@@ -1233,13 +1260,15 @@ public final class IceSkatesShowcase {
         final TestInput input = context.getInput();
         try {
             input.holdKey(options -> options.keyUse);
-            for (int tick = 0; tick < BOW_DRAW_TICKS; tick++) {
-                speedometer.tick();
-            }
+            speedometer.run(BOW_DRAW_TICKS);
+            speedometer.tickUntil(
+                    client ->
+                            client.player.getZ() < RUN_Z - BOW_TARGET_DISTANCE + BOW_SHOT_DISTANCE);
             input.releaseKey(options -> options.keyUse);
             awaitEarned(context, server, speedometer, earned);
             endStage(context, id);
         } finally {
+            speedometer.close();
             input.releaseKey(options -> options.keyUse);
             releaseSprint(input);
         }
@@ -1296,6 +1325,7 @@ public final class IceSkatesShowcase {
             awaitEarned(context, server, speedometer, earned);
             endStage(context, id);
         } finally {
+            speedometer.close();
             input.releaseKey(options -> options.keyUse);
             releaseSprint(input);
         }
