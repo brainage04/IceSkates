@@ -107,7 +107,7 @@ public final class IceSkatesShowcase {
      * How far the client draws them. The next scene's view is then already loaded when the player
      * gets there: a run ends up to eleven chunks from the next start.
      */
-    private static final int RENDER_DISTANCE = 20;
+    private static final int RENDER_DISTANCE = 19;
 
     private static final float NORTH = 180.0F;
     private static final float RUN_PITCH = 18.0F;
@@ -159,12 +159,12 @@ public final class IceSkatesShowcase {
     private static final int ROAD_PIECE_LENGTH = 6;
 
     private static final double RUN_Z = 0.5D;
-    private static final int ICE_RUN_TICKS = 60;
-    private static final int BLUE_ICE_RUN_TICKS = 36;
-    private static final int BOOTS_RUN_TICKS = 40;
-    private static final int ROAD_RUN_TICKS = 45;
+    private static final int ICE_RUN_TICKS = 25;
+    private static final int BLUE_ICE_RUN_TICKS = 2;
+    private static final int BOOTS_RUN_TICKS = 10;
+    private static final int ROAD_RUN_TICKS = 20;
     private static final String JUMP = "jump";
-    private static final int STOPPED_TICKS = 6;
+    private static final int STOPPED_TICKS = 4;
     private static final int BOARDING_TICKS = 10;
     private static final double STOPPED_SPEED = 0.001D;
     private static final double BOAT_SPEED_TOLERANCE = 0.05D;
@@ -174,7 +174,7 @@ public final class IceSkatesShowcase {
 
     private static final int BOOTS_ON_ICE_RUN_UP_TICKS = 60;
 
-    private static final int SKATE_RUN_UP_TICKS = 4;
+    private static final int SKATE_RUN_UP_TICKS = 2;
     private static final int RUN_TIMEOUT_TICKS = 200;
 
     private static final String ICE_SPEED = "40.0";
@@ -218,8 +218,8 @@ public final class IceSkatesShowcase {
     private static final float SKELETON_HEALTH = 60.0F;
 
     private static final double SWORD_TARGET_DISTANCE = 11.0D;
-    private static final double BOW_TARGET_DISTANCE = 76.0D;
-    private static final double SPEAR_TARGET_DISTANCE = 56.0D;
+    private static final double BOW_TARGET_DISTANCE = 118.0D;
+    private static final double SPEAR_TARGET_DISTANCE = 98.0D;
     private static final float SPEAR_TARGET_HEALTH = 100.0F;
     private static final int SPEAR_DAMAGE = 40;
     private static final int BOW_DRAW_TICKS = 21;
@@ -228,10 +228,9 @@ public final class IceSkatesShowcase {
     private static final int FIGHT_TIMEOUT_TICKS = 200;
 
     private static final int WIDE_TURN_TICKS = 26;
-    private static final int BEFORE_TICKS = 6;
     private static final int LOOK_TICKS = 8;
     private static final int SHOWN_TICKS = 10;
-    private static final int RESULT_TICKS = 4;
+    private static final int RESULT_TICKS = 2;
     private static final int HOLD_AFTER_END_TICKS = 6;
     private static final int LOADED_IDLE_TICKS = 15;
     private static final float LOOK_AROUND_PITCH = 10.0F;
@@ -523,10 +522,10 @@ public final class IceSkatesShowcase {
                         speed.equals(expectedSpeed),
                         id + " must run at " + expectedSpeed + " blocks/s, ran at " + speed);
             }
+            endStage(context, id);
         } finally {
             releaseSprint(context.getInput());
         }
-        endStage(context, id);
     }
 
     /** One run on ice skates: over a gap at full speed, and onto the floor, which stops them. */
@@ -570,10 +569,10 @@ public final class IceSkatesShowcase {
                         speedometer.tick().equals(OFF_ICE_SPEED),
                         "Quartz must slow the skater to 2 blocks/s, not " + speedometer.speed);
             }
+            endStage(context, id);
         } finally {
             releaseSprint(input);
         }
-        endStage(context, id);
     }
 
     private static Speedometer startRun(
@@ -618,6 +617,7 @@ public final class IceSkatesShowcase {
             speedometer.tick();
         }
         startStage(context, id, title, subtitle);
+        speedometer.restart();
         return speedometer;
     }
 
@@ -792,6 +792,11 @@ public final class IceSkatesShowcase {
             this.lastZ = context.computeOnClient(client -> client.player.getZ());
         }
 
+        /** The caption held the scene for its first second, without a reading. */
+        private void restart() {
+            this.lastZ = this.context.computeOnClient(client -> client.player.getZ());
+        }
+
         private String tick() {
             this.context.waitTick();
             this.context.runOnClient(
@@ -824,6 +829,12 @@ public final class IceSkatesShowcase {
                                 false);
                     });
             return this.speed;
+        }
+
+        private void run(final int ticks) {
+            for (int tick = 0; tick < ticks; tick++) {
+                this.tick();
+            }
         }
 
         private void tickUntil(final Predicate<Minecraft> condition) {
@@ -980,6 +991,7 @@ public final class IceSkatesShowcase {
         ClientGameTestMouse.click(
                 context, slotCentre(context, PRODUCT_SLOT), InputConstants.MOUSE_BUTTON_LEFT);
         close(context, ModItems.iceSkates());
+        rest(context, RESULT_TICKS);
         endStage(context, id);
     }
 
@@ -1035,7 +1047,6 @@ public final class IceSkatesShowcase {
         context.waitTicks(LOOK_TICKS);
         final String worn = "trim.worn";
         startStage(context, worn, "Trim skates", "The trim's metal colours the blades too");
-        rest(context, RESULT_TICKS);
         ClientGameTestPlayerActions.turnTowards(
                 context, stand.add(4.0D, 2.7D, -4.0D), WIDE_TURN_TICKS);
         rest(context, RESULT_TICKS);
@@ -1058,6 +1069,7 @@ public final class IceSkatesShowcase {
         place(context, Items.BLUE_ICE, List.of(2, 5));
         place(context, Items.STICK, List.of(8));
         takeAndClose(context, ModItems.blueIceSword());
+        rest(context, RESULT_TICKS);
         endStage(context, id);
     }
 
@@ -1097,7 +1109,6 @@ public final class IceSkatesShowcase {
                                 && isCharged(client),
                 LOAD_TIMEOUT_TICKS);
         startStage(context, id, title, subtitle);
-        rest(context, BEFORE_TICKS);
         for (int hit = 1; hit <= SWORD_HITS; hit++) {
             final int expected = expectedDamage.get(hit - 1);
             context.waitFor(
@@ -1194,10 +1205,10 @@ public final class IceSkatesShowcase {
             speedometer.tickUntil(client -> isInReach(client, spiderId));
             ClientGameTestPlayerActions.attackEntity(context, spiderId);
             awaitEarned(context, server, speedometer, earned);
+            endStage(context, id);
         } finally {
             releaseSprint(context.getInput());
         }
-        endStage(context, id);
     }
 
     private static void fightWithBow(
@@ -1227,11 +1238,11 @@ public final class IceSkatesShowcase {
             }
             input.releaseKey(options -> options.keyUse);
             awaitEarned(context, server, speedometer, earned);
+            endStage(context, id);
         } finally {
             input.releaseKey(options -> options.keyUse);
             releaseSprint(input);
         }
-        endStage(context, id);
     }
 
     private static void fightWithSpear(
@@ -1283,11 +1294,11 @@ public final class IceSkatesShowcase {
             check(damage >= SPEAR_DAMAGE, "The spear must take 40 health, took " + damage);
             speedometer.result = ", " + damage + " damage";
             awaitEarned(context, server, speedometer, earned);
+            endStage(context, id);
         } finally {
             input.releaseKey(options -> options.keyUse);
             releaseSprint(input);
         }
-        endStage(context, id);
     }
 
     private static int prepareFight(
@@ -1341,9 +1352,7 @@ public final class IceSkatesShowcase {
             speedometer.tick();
         }
         checkEarned(context, server, names);
-        for (int tick = 0; tick < RESULT_TICKS; tick++) {
-            speedometer.tick();
-        }
+        speedometer.run(RESULT_TICKS);
     }
 
     /** The player walks over iron, which earns the first advancement. */
@@ -1506,7 +1515,6 @@ public final class IceSkatesShowcase {
             pickUpIron(context, server);
             checkEarned(context, server, List.of("root"));
         }
-        rest(context, BEFORE_TICKS);
         ClientGameTestPlayerActions.requireLookingAtBlock(context, block);
         ClientGameTestPlayerActions.click(context, options -> options.keyUse);
         context.waitForScreen(screen);
