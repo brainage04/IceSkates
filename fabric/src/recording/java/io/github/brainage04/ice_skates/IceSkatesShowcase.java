@@ -74,9 +74,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec2;
@@ -336,7 +336,9 @@ public final class IceSkatesShowcase {
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         ClientTickEvents.END_CLIENT_TICK.register(Speedometer::onClientTick);
         ClientGameTestStages.allowSettingForTake(
-                context, "renderDistance", "Keep the whole view of every scene loaded from the first one on");
+                context,
+                "renderDistance",
+                "Keep the whole view of every scene loaded from the first one on");
         ClientGameTestStages.allowSettingForTake(
                 context, "cameraType", "Show the skates on the player's feet");
         context.runOnClient(
@@ -827,8 +829,7 @@ public final class IceSkatesShowcase {
                                     .getString()
                             : "In the air";
             client.gui.hud.setOverlayMessage(
-                    Component.literal(
-                            surface + ": " + this.speed + " blocks/s" + this.result),
+                    Component.literal(surface + ": " + this.speed + " blocks/s" + this.result),
                     false);
         }
 
