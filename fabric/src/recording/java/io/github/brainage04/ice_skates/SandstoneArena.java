@@ -47,8 +47,7 @@ record SandstoneArena(ServerLevel level, BlockPos floor, Direction forward, Dire
     }
 
     private static Block paving(final int f, final int r) {
-        final boolean border =
-                f == -BACK_EXTENT || f == FRONT_EXTENT || Math.abs(r) == HALF_WIDTH;
+        final boolean border = f == -BACK_EXTENT || f == FRONT_EXTENT || Math.abs(r) == HALF_WIDTH;
         final int fromCentre = Math.abs(f - CENTRE) + Math.abs(r);
         if (!border && (fromCentre == 12 || fromCentre == 13)) {
             return Blocks.TERRACOTTA;

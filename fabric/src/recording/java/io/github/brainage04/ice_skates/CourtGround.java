@@ -20,8 +20,8 @@ final class CourtGround {
             final int x,
             final int floorY,
             final int z) {
-        final int surface = ClientGameTestScenes.topY(
-                        level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        final int surface =
+                ClientGameTestScenes.topY(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         if (surface > floorY + 2) {
             for (int y = surface + 6; y >= floorY + 2; y--) {
                 level.setBlock(cursor.set(x, y, z), Blocks.AIR.defaultBlockState(), FLAGS);

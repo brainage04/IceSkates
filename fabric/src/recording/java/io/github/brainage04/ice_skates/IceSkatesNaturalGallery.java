@@ -183,11 +183,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final GalleryView hero = oceanHero();
         final List<Skater> skaters =
                 List.of(
-                        iceSkater(0, hero, 15.0D, -3.5D, 11.5D, -10.5D, Action.USE_MAIN_HAND),
-                        iceSkater(1, hero, 11.5D, 4.5D, 14.5D, 12.5D, Action.USE_MAIN_HAND),
-                        iceSkater(2, hero, 29.0D, -2.0D, 19.0D, -6.0D, Action.SKATE),
-                        iceSkater(3, hero, 30.0D, 4.0D, 22.0D, 9.5D, Action.USE_MAIN_HAND),
-                        iceSkater(4, hero, 21.0D, -19.0D, 30.0D, -12.5D, Action.SKATE));
+                        iceSkater(0, hero, 15.0D, -3.5D, 11.5D, -10.5D, EnumAction.USE_MAIN_HAND),
+                        iceSkater(1, hero, 11.5D, 4.5D, 14.5D, 12.5D, EnumAction.USE_MAIN_HAND),
+                        iceSkater(2, hero, 29.0D, -2.0D, 19.0D, -6.0D, EnumAction.SKATE),
+                        iceSkater(3, hero, 30.0D, 4.0D, 22.0D, 9.5D, EnumAction.USE_MAIN_HAND),
+                        iceSkater(4, hero, 21.0D, -19.0D, 30.0D, -12.5D, EnumAction.SKATE));
         gallery.cameraDistance(4.6D);
         stage(
                 hero.movedTo(hero.at(-4.8D, 0.0D, 0.0D)),
@@ -210,15 +210,24 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final List<Skater> skaters =
                 List.of(
                         parkSkater(
-                                0, park.at(18.5D, -13.5D, -3.0D), park.at(24.0D, -12.0D, -1.0D), -6.0F),
+                                0,
+                                park.at(18.5D, -13.5D, -3.0D),
+                                park.at(24.0D, -12.0D, -1.0D),
+                                -6.0F),
                         parkSkater(
                                 1, park.at(11.5D, 13.5D, 0.0D), park.at(15.0D, 12.0D, 1.0D), -6.0F),
                         parkSkater(
                                 2, park.at(16.0D, -2.5D, 1.0D), park.at(21.0D, -1.5D, 1.0D), 2.0F),
                         parkSkater(
-                                3, park.at(32.5D, 13.5D, 0.0D), park.at(38.0D, 12.0D, 2.0D), -10.0F),
+                                3,
+                                park.at(32.5D, 13.5D, 0.0D),
+                                park.at(38.0D, 12.0D, 2.0D),
+                                -10.0F),
                         parkSkater(
-                                4, park.at(39.5D, -11.5D, 0.0D), park.at(42.5D, -3.5D, 0.0D), 2.0F));
+                                4,
+                                park.at(39.5D, -11.5D, 0.0D),
+                                park.at(42.5D, -3.5D, 0.0D),
+                                2.0F));
         gallery.cameraDistance(6.0D);
         stage(
                 park.movedTo(park.at(-1.1D, 0.0D, 0.0D)),
@@ -317,19 +326,11 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         final Vec3 rightNear = hero.at(11.2D, 8.4D, 0.0D);
         final List<Skater> skaters =
                 List.of(
-                        fighter(
-                                0,
-                                hero.at(6.0D, -1.2D, 0.0D),
-                                opponent,
-                                Action.RAISE_SHIELD),
-                        fighter(1, hero.at(9.4D, -10.8D, 0.0D), leftNear, Action.SKATE),
-                        fighter(
-                                2,
-                                hero.at(14.4D, -2.4D, 0.0D),
-                                leftFar,
-                                Action.RAISE_SHIELD),
-                        fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, Action.SKATE),
-                        fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, Action.SKATE));
+                        fighter(0, hero.at(6.0D, -1.2D, 0.0D), opponent, EnumAction.RAISE_SHIELD),
+                        fighter(1, hero.at(9.4D, -10.8D, 0.0D), leftNear, EnumAction.SKATE),
+                        fighter(2, hero.at(14.4D, -2.4D, 0.0D), leftFar, EnumAction.RAISE_SHIELD),
+                        fighter(3, hero.at(10.9D, 2.4D, 0.0D), rightFar, EnumAction.SKATE),
+                        fighter(4, hero.at(12.6D, 10.8D, 0.0D), rightNear, EnumAction.SKATE));
         stage(
                 hero.movedTo(hero.at(-2.8D, 0.0D, 0.0D)),
                 CameraType.FIRST_PERSON,
@@ -372,8 +373,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 .sendParticles(
                         ParticleTypes.SWEEP_ATTACK, at.x, at.y, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         attacker.level()
-                .sendParticles(
-                        ParticleTypes.CRIT, at.x, at.y, at.z, 9, 0.35D, 0.25D, 0.35D, 0.12D);
+                .sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 9, 0.35D, 0.25D, 0.35D, 0.12D);
     }
 
     private static GalleryView oceanHero() {
@@ -491,7 +491,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             final double startRight,
             final double endAhead,
             final double endRight,
-            final Action action) {
+            final EnumAction action) {
         final Vec3 start = hero.at(startAhead, startRight, 0.0D);
         final Vec3 end = hero.at(endAhead, endRight, 0.0D);
         return new Skater(
@@ -505,8 +505,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 () -> null);
     }
 
-    private Skater parkSkater(
-            final int bot, final Vec3 start, final Vec3 end, final float pitch) {
+    private Skater parkSkater(final int bot, final Vec3 start, final Vec3 end, final float pitch) {
         return new Skater(
                 bots.get(bot),
                 start,
@@ -514,7 +513,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 GalleryView.yawTowards(start, end),
                 pitch,
                 rollerDust(),
-                Action.SKATE,
+                EnumAction.SKATE,
                 () -> null);
     }
 
@@ -526,15 +525,12 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 GalleryView.yawTowards(start, end),
                 0.0F,
                 ParticleTypes.SNOWFLAKE,
-                Action.USE_MAIN_HAND,
+                EnumAction.USE_MAIN_HAND,
                 () -> this.rival(bot));
     }
 
     private Skater fighter(
-            final int bot,
-            final Vec3 start,
-            final Vec3 end,
-            final Action action) {
+            final int bot, final Vec3 start, final Vec3 end, final EnumAction action) {
         return new Skater(
                 bots.get(bot),
                 start,
@@ -623,7 +619,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
                 .backpack(new ItemStack(Items.ARROW, 64));
     }
 
-    private enum Action {
+    private enum EnumAction {
         SKATE,
         USE_MAIN_HAND,
         RAISE_SHIELD
@@ -636,18 +632,18 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             float yaw,
             float pitch,
             ParticleOptions trail,
-            Action action,
+            EnumAction action,
             Supplier<ServerPlayer> rival) {
         private GalleryView at(final Vec3 position) {
             return new GalleryView(position, this.yaw, this.pitch);
         }
 
         private void act() {
-            if (this.action != Action.SKATE) {
+            if (this.action != EnumAction.SKATE) {
                 this.bot
                         .player()
                         .startUsingItem(
-                                this.action == Action.RAISE_SHIELD
+                                this.action == EnumAction.RAISE_SHIELD
                                         ? InteractionHand.OFF_HAND
                                         : InteractionHand.MAIN_HAND);
             }
@@ -677,9 +673,7 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
             player.setPos(to);
             final ServerPlayer opponent = this.rival.get();
             final float turn =
-                    opponent == null
-                            ? this.yaw
-                            : GalleryView.yawTowards(to, opponent.position());
+                    opponent == null ? this.yaw : GalleryView.yawTowards(to, opponent.position());
             player.setYRot(turn);
             player.setYHeadRot(turn);
             player.setYBodyRot(turn);

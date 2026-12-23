@@ -21,8 +21,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.TreeFeature;
 
 /** The skate park of the roller skating picture, built on the terrain it stands on. */
-record SkatePark(
-        ServerLevel level, BlockPos floor, Direction forward, Direction right) {
+record SkatePark(ServerLevel level, BlockPos floor, Direction forward, Direction right) {
     private static final int HALF_WIDTH = 27;
     private static final int BACK_EXTENT = 8;
     private static final int FRONT_EXTENT = 54;
@@ -66,7 +65,8 @@ record SkatePark(
                         .map(Holder::value)
                         .filter(TreeFeature.class::isInstance)
                         .toList();
-        ClientGameTestScenes.require(!trees.isEmpty(), "No native tree features for skate park at " + this.floor);
+        ClientGameTestScenes.require(
+                !trees.isEmpty(), "No native tree features for skate park at " + this.floor);
         this.plant(trees, 5, -23);
         this.plant(trees, 16, 24);
         this.plant(trees, 31, -24);
@@ -96,18 +96,12 @@ record SkatePark(
     private void deck() {
         final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         final int width = HALF_WIDTH + BLEND_MARGIN;
-        for (int f = -BACK_EXTENT - BLEND_MARGIN;
-                f <= FRONT_EXTENT + BLEND_MARGIN;
-                f++) {
+        for (int f = -BACK_EXTENT - BLEND_MARGIN; f <= FRONT_EXTENT + BLEND_MARGIN; f++) {
             for (int r = -width; r <= width; r++) {
                 final int x =
-                        this.floor.getX()
-                                + this.forward.getStepX() * f
-                                + this.right.getStepX() * r;
+                        this.floor.getX() + this.forward.getStepX() * f + this.right.getStepX() * r;
                 final int z =
-                        this.floor.getZ()
-                                + this.forward.getStepZ() * f
-                                + this.right.getStepZ() * r;
+                        this.floor.getZ() + this.forward.getStepZ() * f + this.right.getStepZ() * r;
                 final int end = Math.min(f + BACK_EXTENT, FRONT_EXTENT - f);
                 final int side = HALF_WIDTH - Math.abs(r);
                 final int edge = Math.min(Math.min(end, side), end + side - 5);
@@ -204,14 +198,11 @@ record SkatePark(
     }
 
     private void transition(final int f, final int r, final Direction uphill, final int rise) {
-        final int df =
-                uphill == this.forward ? 1 : uphill == this.forward.getOpposite() ? -1 : 0;
+        final int df = uphill == this.forward ? 1 : uphill == this.forward.getOpposite() ? -1 : 0;
         final int dr = uphill == this.right ? 1 : uphill == this.right.getOpposite() ? -1 : 0;
         this.put(f, r, 1, Blocks.SMOOTH_STONE_SLAB);
         final BlockState step =
-                Blocks.SMOOTH_QUARTZ_STAIRS
-                        .defaultBlockState()
-                        .setValue(StairBlock.FACING, uphill);
+                Blocks.SMOOTH_QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, uphill);
         for (int h = 1; h <= rise; h++) {
             this.post(f + df * h, r + dr * h, 1, h - 1, TRIM);
             this.put(f + df * h, r + dr * h, h, step);
@@ -296,9 +287,7 @@ record SkatePark(
                         f,
                         -22,
                         6,
-                        Blocks.LANTERN
-                                .defaultBlockState()
-                                .setValue(LanternBlock.HANGING, true));
+                        Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
             }
         }
         for (int f = 11; f <= 25; f++) {
@@ -335,8 +324,7 @@ record SkatePark(
                 }
             }
         }
-        final BlockPos pos =
-                this.floor.relative(this.forward, f).relative(this.right, r).above();
+        final BlockPos pos = this.floor.relative(this.forward, f).relative(this.right, r).above();
         final RandomSource random = RandomSource.create(this.level.getSeed() ^ pos.asLong());
         final Feature tree = trees.get(random.nextInt(trees.size()));
         ClientGameTestScenes.require(
