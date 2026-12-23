@@ -644,7 +644,9 @@ public final class IceSkatesShowcase {
                                     && player.getZ() < JUMP_ICE_END_Z
                                     && player.getZ() > JUMP_FAR_Z
                                     && player.onGround(),
-                            skates + " must stop on the floor behind the ice, stopped at " + player.position());
+                            skates
+                                    + " must stop on the floor behind the ice, stopped at "
+                                    + player.position());
                 });
     }
 

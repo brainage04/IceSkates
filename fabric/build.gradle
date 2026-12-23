@@ -149,3 +149,8 @@ tasks.register('captureGallery', NaturalGalleryProductionRunTask) {
 		['--username', resolveGalleryUsername()]
 	})
 }
+
+clientGameTestRecorder {
+	// The film shows the mod's advancements as they are earned.
+	disableAdvancementChatMessages = false
+}
