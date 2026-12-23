@@ -30,6 +30,7 @@ import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -72,6 +73,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec2;
@@ -97,8 +100,14 @@ public final class IceSkatesShowcase {
     private static final int FLOOR_Y = 100;
     private static final int STAND_Y = FLOOR_Y + 1;
 
-    /** From any place in the film the whole platform stays loaded, so no scene loads it again. */
-    private static final int RENDER_DISTANCE = 32;
+    /** How far the server sends chunks. */
+    private static final int LOADED_DISTANCE = 32;
+
+    /**
+     * How far the client draws them. The next scene's view is then already loaded when the player
+     * gets there: a run ends up to eleven chunks from the next start.
+     */
+    private static final int RENDER_DISTANCE = 20;
 
     private static final float NORTH = 180.0F;
     private static final float RUN_PITCH = 18.0F;
@@ -128,7 +137,7 @@ public final class IceSkatesShowcase {
     private static final int FIGHT_FAR_Z = -24;
     private static final int ICE_FAR_Z = -160;
     private static final int PACKED_ICE_FROM_Z = -48;
-    private static final int BLUE_ICE_FAR_Z = -320;
+    private static final int BLUE_ICE_FAR_Z = -256;
     private static final int JUMP_FAR_Z = -120;
     private static final int ROAD_FAR_Z = -72;
 
@@ -151,7 +160,7 @@ public final class IceSkatesShowcase {
 
     private static final double RUN_Z = 0.5D;
     private static final int ICE_RUN_TICKS = 60;
-    private static final int BLUE_ICE_RUN_TICKS = 50;
+    private static final int BLUE_ICE_RUN_TICKS = 36;
     private static final int BOOTS_RUN_TICKS = 40;
     private static final int ROAD_RUN_TICKS = 45;
     private static final String JUMP = "jump";
@@ -225,6 +234,8 @@ public final class IceSkatesShowcase {
     private static final int RESULT_TICKS = 4;
     private static final int HOLD_AFTER_END_TICKS = 6;
     private static final int LOADED_IDLE_TICKS = 15;
+    private static final float LOOK_AROUND_PITCH = 10.0F;
+    private static final int SPAWN_AREA_RADIUS = 128;
     private static final int MOVED_IDLE_TICKS = 2;
     private static final int LOAD_TIMEOUT_TICKS = 2400;
     private static final int ACTION_TIMEOUT_TICKS = 100;
@@ -242,7 +253,7 @@ public final class IceSkatesShowcase {
 
     public static Properties serverProperties() {
         final Properties serverProperties = ClientGameTestServers.flatServerProperties();
-        serverProperties.setProperty("view-distance", Integer.toString(RENDER_DISTANCE));
+        serverProperties.setProperty("view-distance", Integer.toString(LOADED_DISTANCE));
         // Without a graphics card one frame of this view can take longer than the watchdog waits.
         serverProperties.setProperty("max-tick-time", "-1");
         return serverProperties;
@@ -251,6 +262,7 @@ public final class IceSkatesShowcase {
     /** Builds everything the film shows, before the client joins. */
     public static void buildStage(final MinecraftServer server) {
         final ServerLevel level = server.overworld();
+        removeGround(level);
         strip(level, FIGHT_X, FIGHT_FAR_Z);
         strip(level, ICE_X, ICE_FAR_Z);
         strip(level, BLUE_ICE_X, BLUE_ICE_FAR_Z);
@@ -322,12 +334,12 @@ public final class IceSkatesShowcase {
     public static void film(
             final ClientGameTestContext context, final TestDedicatedServerContext server) {
         ClientGameTestStages.allowSettingForTake(
-                context, "renderDistance", "Keep every strip loaded from the first scene on");
+                context, "renderDistance", "Keep the whole view of every scene loaded from the first one on");
         ClientGameTestStages.allowSettingForTake(
                 context, "cameraType", "Show the skates on the player's feet");
         context.runOnClient(
                 client -> {
-                    client.options.renderDistance().set(RENDER_DISTANCE);
+                    client.options.renderDistance().set(LOADED_DISTANCE);
                     // The server only sends chunks out to the render distance the client last told
                     // it.
                     client.options.broadcastOptions();
@@ -346,6 +358,9 @@ public final class IceSkatesShowcase {
                 SectionPos.blockToSectionCoord(STRIP_NEAR_Z),
                 LOAD_TIMEOUT_TICKS);
         ClientGameTestWaits.waitForWholeView(context, LOADED_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
+        // Not broadcast, so the server keeps sending the larger area.
+        context.runOnClient(client -> client.options.renderDistance().set(RENDER_DISTANCE));
+        buildWholeView(context);
 
         run(
                 context,
@@ -454,6 +469,39 @@ public final class IceSkatesShowcase {
         fightWithBow(context, server);
         fightWithSpear(context, server);
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    /** Leaves only air around the platform, so that no part of the view loads during a scene. */
+    private static void removeGround(final ServerLevel level) {
+        final FlatLevelGeneratorSettings settings =
+                ((FlatLevelSource) level.getChunkSource().getGenerator()).settings();
+        final int height = settings.getLayers().size();
+        settings.getLayers().clear();
+        // The chunks around the spawn point exist already.
+        for (final BlockPos pos :
+                BlockPos.betweenClosed(
+                        -SPAWN_AREA_RADIUS,
+                        level.getMinY(),
+                        -SPAWN_AREA_RADIUS,
+                        SPAWN_AREA_RADIUS,
+                        level.getMinY() + height - 1,
+                        SPAWN_AREA_RADIUS)) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Only what the camera sees is built, so it looks all around before the first scene. */
+    private static void buildWholeView(final ClientGameTestContext context) {
+        for (final Direction side : Direction.Plane.HORIZONTAL) {
+            context.runOnClient(
+                    client -> {
+                        client.player.setYRot(side.toYRot());
+                        client.player.setXRot(LOOK_AROUND_PITCH);
+                    });
+            context.waitTick();
+            ClientGameTestWaits.waitForRenderSettled(
+                    context, LOADED_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
+        }
     }
 
     private static void run(
@@ -982,6 +1030,9 @@ public final class IceSkatesShowcase {
                 ACTION_TIMEOUT_TICKS);
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         rest(context, SHOWN_TICKS);
+        ClientGameTestPlayerActions.turnTowards(
+                context, stand.add(4.0D, 2.7D, -4.0D), WIDE_TURN_TICKS);
+        rest(context, RESULT_TICKS);
         endStage(context, id);
     }
 
@@ -1089,7 +1140,7 @@ public final class IceSkatesShowcase {
                                 title + " must take " + expected + " health, took " + damage);
                     });
         }
-        rest(context, SHOWN_TICKS);
+        rest(context, RESULT_TICKS);
         server.runOnServer(
                 minecraftServer ->
                         check(
