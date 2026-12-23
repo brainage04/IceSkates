@@ -1203,7 +1203,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -1212,7 +1213,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -1221,7 +1223,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -1230,7 +1233,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -1239,7 +1243,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -1248,7 +1253,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -1365,7 +1371,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -1374,7 +1381,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -1383,7 +1391,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -1392,7 +1401,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -1401,7 +1411,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -1410,7 +1421,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -1779,7 +1791,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -1788,7 +1801,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -1797,7 +1811,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -1806,7 +1821,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -1815,7 +1831,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -1824,7 +1841,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -2109,7 +2127,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -2118,7 +2137,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -2127,7 +2147,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -2136,7 +2157,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -2145,7 +2167,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -2154,7 +2177,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -2439,7 +2463,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -2448,7 +2473,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -2457,7 +2483,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -2466,7 +2493,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -2475,7 +2503,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -2484,7 +2513,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -2517,7 +2547,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -2526,7 +2557,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -2535,7 +2567,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -2544,7 +2577,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -2553,7 +2587,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -2562,7 +2597,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -2847,7 +2883,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -2856,7 +2893,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -2865,7 +2903,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -2874,7 +2913,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -2883,7 +2923,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -2892,7 +2933,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -3177,7 +3219,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -3186,7 +3229,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -3195,7 +3239,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -3204,7 +3249,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -3213,7 +3259,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -3222,7 +3269,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -4515,7 +4563,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -4524,7 +4573,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -4533,7 +4583,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -4542,7 +4593,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -4551,7 +4603,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -4560,7 +4613,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -4677,7 +4731,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -4686,7 +4741,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -4695,7 +4751,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -4704,7 +4761,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -4713,7 +4771,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -4722,7 +4781,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -5091,7 +5151,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -5100,7 +5161,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -5109,7 +5171,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -5118,7 +5181,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -5127,7 +5191,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -5136,7 +5201,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -5421,7 +5487,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -5430,7 +5497,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -5439,7 +5507,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -5448,7 +5517,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -5457,7 +5527,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -5466,7 +5537,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -5751,7 +5823,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -5760,7 +5833,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -5769,7 +5843,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -5778,7 +5853,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -5787,7 +5863,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -5796,7 +5873,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -5829,7 +5907,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -5838,7 +5917,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -5847,7 +5927,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -5856,7 +5937,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -5865,7 +5947,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -5874,7 +5957,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -6159,7 +6243,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -6168,7 +6253,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -6177,7 +6263,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -6186,7 +6273,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -6195,7 +6283,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -6204,7 +6293,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {
@@ -6489,7 +6579,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "south": {
           "uv": [
@@ -6498,7 +6589,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "east": {
           "uv": [
@@ -6507,7 +6599,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "west": {
           "uv": [
@@ -6516,7 +6609,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "up": {
           "uv": [
@@ -6525,7 +6619,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         },
         "down": {
           "uv": [
@@ -6534,7 +6629,8 @@
             8.9,
             7.9
           ],
-          "texture": "#roller_skate_wheels"
+          "texture": "#roller_skate_wheels",
+          "tintindex": 4
         }
       },
       "rotation": {

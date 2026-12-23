@@ -4,6 +4,7 @@ import io.github.brainage04.ice_skates.client.ServerSupport;
 import io.github.brainage04.ice_skates.client.SkateRenderStateExtension;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
+import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -25,13 +26,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
-import net.minecraft.world.phys.Vec3;
 
 /**
  * Checks the skates' item models, the worn trim's texture and the creative tabs and saved hotbar on
- * a server with Ice Skates, then films the showcase ({@link IceSkatesShowcase}) and checks that
- * each runway run, skated with the forward key, carries the skater straight onto the stone and
- * stops there.
+ * a server with Ice Skates, then films the showcase ({@link IceSkatesShowcase}), which checks what
+ * each scene shows.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesClientGameTest implements FabricClientGameTest {
@@ -41,32 +40,17 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                 context,
                 IceSkatesShowcase.serverProperties(),
                 "IceSkates item rendering GameTest",
-                IceSkatesShowcase::buildStage,
+                server -> server.runOnServer(IceSkatesShowcase::buildStage),
                 server -> {
-                    IceSkatesShowcase.setUp(context, server);
+                    IceSkatesShowcase.wearTrimmedSkates(context, server);
                     verifyItemModels(context);
                     verifyTrimTexture(context);
                     verifyCreativeOnServerWithIceSkates(context);
-                    for (IceSkatesShowcase.RunwayEnd run :
-                            IceSkatesShowcase.film(context, server)) {
-                        verifyRunway(run);
+                    IceSkatesShowcase.film(context, server);
+                    if (!GameTestRecorderEnvironment.isFilm()) {
+                        IceSkatesShowcase.checkSkatesMatchBoat(context, server);
                     }
                 });
-    }
-
-    private static void verifyRunway(final IceSkatesShowcase.RunwayEnd run) {
-        final Vec3 end = run.position();
-        System.out.println(
-                "[ICE] " + run.title() + " ended at " + end + ", on stone: " + run.onStone());
-        // Straight, onto the stone and to rest on it: without leaving the runway or turning off its
-        // centre line.
-        if (!run.onStone()
-                || end.z > IceSkatesShowcase.RUNWAY_ICE_END_Z
-                || end.z < IceSkatesShowcase.RUNWAY_END_Z + 0.3D
-                || Math.abs(end.x - IceSkatesShowcase.RUN_START.x) > 0.5D) {
-            throw new AssertionError(
-                    run.title() + " must skate straight onto the stone and stop on it: " + end);
-        }
     }
 
     private static void verifyCreativeOnServerWithIceSkates(final ClientGameTestContext context) {
