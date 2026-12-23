@@ -579,7 +579,9 @@ public final class IceSkatesNaturalGallery implements FabricClientGameTest {
         trimSkates(bots.get(0).player(), TrimMaterials.REDSTONE);
         trimSkates(bots.get(1).player(), TrimMaterials.EMERALD);
         trimSkates(bots.get(3).player(), TrimMaterials.AMETHYST);
-        trimSkates(bots.get(4).player(), TrimMaterials.DIAMOND);
+        // Diamond is lost on blue ice, and resin beside the orange laces of roller skates.
+        final boolean onIce = viewer.getItemBySlot(EquipmentSlot.FEET).is(ModItems.iceSkates());
+        trimSkates(bots.get(4).player(), onIce ? TrimMaterials.RESIN : TrimMaterials.DIAMOND);
     }
 
     private static GalleryKit iceKit() {
