@@ -228,6 +228,7 @@ public final class IceSkatesShowcase {
     private static final int POWER_LEVEL = 5;
     private static final int SHARPNESS_LEVEL = 5;
     private static final int FIGHT_TIMEOUT_TICKS = 200;
+    private static final int SMOKE_TICKS = 40;
 
     private static final int WIDE_TURN_TICKS = 26;
     private static final int LOOK_TICKS = 8;
@@ -1047,7 +1048,7 @@ public final class IceSkatesShowcase {
                 SmithingScreen.class,
                 id,
                 "Trim skates",
-                "The trim's metal colours the blades too",
+                "The trim's metal colors the blades too",
                 List.of(),
                 new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE),
                 new ItemStack(ModItems.iceSkates()),
@@ -1073,7 +1074,7 @@ public final class IceSkatesShowcase {
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         context.waitTicks(LOOK_TICKS);
         final String worn = "trim.worn";
-        startStage(context, worn, "Trim skates", "The trim's metal colours the blades too");
+        startStage(context, worn, "Trim skates", "The trim's metal colors the blades too");
         ClientGameTestPlayerActions.turnTowards(
                 context, stand.add(4.0D, 2.7D, -4.0D), WIDE_TURN_TICKS);
         rest(context, RESULT_TICKS);
@@ -1357,6 +1358,8 @@ public final class IceSkatesShowcase {
                                     runStart(ICE_X).add(0.0D, 0.0D, -distance));
                         });
         arrive(context, runStart(ICE_X), CameraType.FIRST_PERSON, pitch);
+        // The smoke of the last target clears before the cut.
+        context.waitTicks(SMOKE_TICKS);
         context.waitFor(
                 client ->
                         client.level.getEntity(targetId) != null
