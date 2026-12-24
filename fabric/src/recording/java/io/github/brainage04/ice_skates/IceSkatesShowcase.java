@@ -833,7 +833,10 @@ public final class IceSkatesShowcase {
                                     .getString()
                             : "In the air";
             client.gui.hud.setOverlayMessage(
-                    Component.literal(surface + ": " + this.speed + " blocks/s" + this.result),
+                    Component.literal(
+                            this.result.isEmpty()
+                                    ? surface + ": " + this.speed + " blocks/s"
+                                    : this.speed + " blocks/s, " + this.result),
                     false);
         }
 
@@ -1173,7 +1176,7 @@ public final class IceSkatesShowcase {
                         final int durability = new ItemStack(sword).getMaxDamage();
                         player.sendOverlayMessage(
                                 Component.literal(
-                                        "Hit %d: %d damage, durability %d of %d"
+                                        "Hit %d: %d damage, durability %d/%d"
                                                 .formatted(
                                                         number,
                                                         damage,
@@ -1325,7 +1328,7 @@ public final class IceSkatesShowcase {
             }
             final int damage = Math.round(SPEAR_TARGET_HEALTH - health(server, huskId));
             check(damage >= SPEAR_DAMAGE, "The spear must take 40 health, took " + damage);
-            speedometer.result = ", " + damage + " damage";
+            speedometer.result = damage + " damage";
             awaitEarned(context, server, speedometer, earned);
             endStage(context, id);
         } finally {
