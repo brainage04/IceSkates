@@ -633,6 +633,7 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
+    /** A part that a player gets without crafting it. */
     private static void verifyReceivingEarns(
             final GameTestHelper context, final String path, final Item part) {
         final ServerLevel level = context.getLevel();
