@@ -2,6 +2,7 @@ package io.github.brainage04.ice_skates;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.brainage04.ice_skates.item.ModItems;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,7 +14,6 @@ import java.util.function.BiConsumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
@@ -75,7 +75,14 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
 
     private static final int FIRST_ROW_V = 26;
     private static final int COLUMNS = 4;
-    private static final int[] SAMPLES = {30, 40, 50, 60, 70};
+    private static final int[] SAMPLES = {20, 35, 50, 65, 80};
+
+    /**
+     * Farther from the edges on the sides of the instep and the toe: vanilla turns the legs a
+     * little apart (HumanoidModel.java:225-228), which moves the toe by up to three pixels here.
+     */
+    private static final int[] FOOT_SAMPLES = {30, 40, 50, 60, 70};
+
     private static final int PERCENT = 100;
     private static final int LIGHT_GRAY = 0xD6E0F0;
 
@@ -133,36 +140,41 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
                     client.options.glintStrength().set(1.0D);
                 });
         this.toggleHud();
-        try (TestSingleplayerContext world = test.worldBuilder().create()) {
-            this.server = world.getServer();
-            this.server.runCommand("gamerule send_command_feedback false");
-            // film-setting: not filmed, and the pictures are compared with each other
-            this.server.runCommand("gamerule advance_time false");
-            this.server.runCommand("gamerule spawn_mobs false");
-            // film-setting: not filmed, and the pictures are compared with each other
-            this.server.runCommand("time set noon");
-            this.server.runCommand("fill -8 100 -8 8 100 8 gray_concrete");
-            this.server.runCommand("gamemode spectator @a");
-            this.server.runCommand(
-                    "summon mannequin %s %d %s {immovable:1b,hide_description:1b,Rotation:[0f,0f]}"
-                            .formatted(STAND_X, FLOOR + 1, STAND_Z));
-            this.look(0.0D);
-            this.checkServerSkates();
-            for (double view : FRONT_VIEWS) {
-                this.look(view);
-                this.checkPatterns(true);
-            }
-            for (double view : BACK_VIEWS) {
-                this.look(view);
-                this.checkPatterns(false);
-            }
-            this.look(0.0D);
-            this.checkDecal();
-            this.checkIron();
-            this.checkGlint();
+        try {
+            ClientGameTestServers.withDedicatedServer(
+                    test, "IceSkates trim GameTest", this::checkOnServer);
         } finally {
             this.toggleHud();
         }
+    }
+
+    private void checkOnServer(final TestServerContext dedicatedServer) {
+        this.server = dedicatedServer;
+        this.server.runCommand("gamerule send_command_feedback false");
+        // film-setting: not filmed, and the pictures are compared with each other
+        this.server.runCommand("gamerule advance_time false");
+        this.server.runCommand("gamerule spawn_mobs false");
+        // film-setting: not filmed, and the pictures are compared with each other
+        this.server.runCommand("time set noon");
+        this.server.runCommand("fill -8 100 -8 8 100 8 gray_concrete");
+        this.server.runCommand("gamemode spectator @a");
+        this.server.runCommand(
+                "summon mannequin %s %d %s {immovable:1b,hide_description:1b,Rotation:[0f,0f]}"
+                        .formatted(STAND_X, FLOOR + 1, STAND_Z));
+        this.look(0.0D);
+        this.checkServerSkates();
+        for (double view : FRONT_VIEWS) {
+            this.look(view);
+            this.checkPatterns(true);
+        }
+        for (double view : BACK_VIEWS) {
+            this.look(view);
+            this.checkPatterns(false);
+        }
+        this.look(0.0D);
+        this.checkDecal();
+        this.checkIron();
+        this.checkGlint();
     }
 
     private void toggleHud() {
@@ -359,7 +371,17 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
             // The camera turns towards the left boot in front and the right boot behind.
             final int side = front ? 1 : -1;
             for (int row = 0; row < ROWS.length; row++) {
-                this.along(sole, side, row, ROWS[row], TRIM_SIDE, TRIM_SIDE, -TRIM_SIDE, 0, check);
+                this.along(
+                        sole,
+                        side,
+                        row,
+                        ROWS[row],
+                        TRIM_SIDE,
+                        TRIM_SIDE,
+                        -TRIM_SIDE,
+                        0,
+                        SAMPLES,
+                        check);
             }
             for (int row = FRONT_ROWS; row < ROWS.length; row++) {
                 this.along(
@@ -371,6 +393,7 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
                         -TRIM_SIDE,
                         INSTEP_FRONT,
                         0,
+                        FOOT_SAMPLES,
                         check);
                 this.along(
                         sole,
@@ -381,9 +404,11 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
                         INSTEP_FRONT,
                         TOE_FRONT,
                         COLUMNS - TOE_SIDE_COLUMNS,
+                        FOOT_SAMPLES,
                         check);
             }
-            this.along(sole, side, -1, BAND[0], BAND_SIDE, TRIM_SIDE, -TRIM_SIDE, 0, check);
+            this.along(
+                    sole, side, -1, BAND[0], BAND_SIDE, TRIM_SIDE, -TRIM_SIDE, 0, SAMPLES, check);
         }
     }
 
@@ -433,10 +458,11 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
             final double back,
             final double front,
             final int firstColumn,
+            final int[] samples,
             final BiConsumer<Point, String> check) {
         final double width = (back - front) / (COLUMNS - firstColumn);
         for (int column = firstColumn; column < COLUMNS; column++) {
-            for (int sample : SAMPLES) {
+            for (int sample : samples) {
                 // The outer side's pixels run from the back to the front.
                 final double z = back - (column - firstColumn + sample / (double) PERCENT) * width;
                 this.point(sole, side * (LEG_X + x), height, z, row, column, side, check);
