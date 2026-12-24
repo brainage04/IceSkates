@@ -75,7 +75,7 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
 
     private static final int FIRST_ROW_V = 26;
     private static final int COLUMNS = 4;
-    private static final int[] SAMPLES = {20, 35, 50, 65, 80};
+    private static final int[] SAMPLES = {30, 40, 50, 60, 70};
     private static final int PERCENT = 100;
     private static final int LIGHT_GRAY = 0xD6E0F0;
 
@@ -98,7 +98,10 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
     private static final double TRIM_SIDE = 2.6D;
     private static final double TRIM_MIDDLE = 2.05D;
     private static final double BAND_SIDE = 2.7D;
+    private static final double INSTEP_TOP = 8.9D;
+    private static final double INSTEP_FRONT = -6.6D;
     private static final double TOE_FRONT = -8.6D;
+    private static final int TOE_SIDE_COLUMNS = 2;
 
     private static final int FRONT_U = 4;
     private static final int BACK_U = 12;
@@ -143,6 +146,8 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
             this.server.runCommand(
                     "summon mannequin %s %d %s {immovable:1b,hide_description:1b,Rotation:[0f,0f]}"
                             .formatted(STAND_X, FLOOR + 1, STAND_Z));
+            this.look(0.0D);
+            this.checkServerSkates();
             for (double view : FRONT_VIEWS) {
                 this.look(view);
                 this.checkPatterns(true);
@@ -218,6 +223,39 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
         }
     }
 
+    /** The trim shows on skates that the server put on, not only on the ones of this test. */
+    private void checkServerSkates() {
+        final Item skates = ModItems.iceSkates();
+        final Holder<TrimPattern> coast = this.pattern(TrimPatterns.COAST);
+        final int[] plain = this.photograph(new ItemStack(skates), "plain");
+        this.server.runOnServer(
+                minecraftServer -> {
+                    final ItemStack stack = new ItemStack(skates);
+                    stack.set(
+                            DataComponents.TRIM,
+                            new ArmorTrim(
+                                    minecraftServer
+                                            .registryAccess()
+                                            .lookupOrThrow(Registries.TRIM_MATERIAL)
+                                            .getOrThrow(TrimMaterials.REDSTONE),
+                                    minecraftServer
+                                            .registryAccess()
+                                            .lookupOrThrow(Registries.TRIM_PATTERN)
+                                            .getOrThrow(TrimPatterns.COAST)));
+                    for (Entity entity : minecraftServer.overworld().getAllEntities()) {
+                        if (entity.getType() == EntityTypes.MANNEQUIN) {
+                            ((LivingEntity) entity).setItemSlot(EquipmentSlot.FEET, stack);
+                        }
+                    }
+                });
+        this.context.waitFor(
+                client ->
+                        mannequin(client)
+                                .getItemBySlot(EquipmentSlot.FEET)
+                                .has(DataComponents.TRIM));
+        this.checkPicture(skates, coast, plain, this.photograph("ice", "server"), true);
+    }
+
     /** A pattern that a data pack marks as a decal shows like any other. */
     private void checkDecal() {
         final Holder<TrimPattern> coast = this.pattern(TrimPatterns.COAST);
@@ -258,8 +296,10 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
             final ItemStack trimmed = this.trimmed(skates, flow, TrimMaterials.REDSTONE);
             final ItemStack enchanted = trimmed.copy();
             enchanted.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-            final int bare =
-                    this.trimBrightness(skates, flow, this.photograph(trimmed, "no-glint"));
+            final int[] noGlint = this.photograph(trimmed, "no-glint");
+            this.checkPicture(
+                    skates, flow, this.photograph(new ItemStack(skates), "plain"), noGlint, true);
+            final int bare = this.trimBrightness(skates, flow, noGlint);
             int brighter = 0;
             for (int i = 0; i < GLINT_PICTURES && brighter < GLINT; i++) {
                 this.context.waitTicks(GLINT_TICKS);
@@ -319,9 +359,31 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
             // The camera turns towards the left boot in front and the right boot behind.
             final int side = front ? 1 : -1;
             for (int row = 0; row < ROWS.length; row++) {
-                this.along(sole, side, row, ROWS[row], TRIM_SIDE, check);
+                this.along(sole, side, row, ROWS[row], TRIM_SIDE, TRIM_SIDE, -TRIM_SIDE, 0, check);
             }
-            this.along(sole, side, -1, BAND[0], BAND_SIDE, check);
+            for (int row = FRONT_ROWS; row < ROWS.length; row++) {
+                this.along(
+                        sole,
+                        side,
+                        row,
+                        new double[] {Math.max(ROWS[row][0], INSTEP_TOP), ROWS[row][1]},
+                        TRIM_SIDE,
+                        -TRIM_SIDE,
+                        INSTEP_FRONT,
+                        0,
+                        check);
+                this.along(
+                        sole,
+                        side,
+                        row,
+                        new double[] {Math.max(ROWS[row][0], TOE_TOP), ROWS[row][1]},
+                        TRIM_SIDE,
+                        INSTEP_FRONT,
+                        TOE_FRONT,
+                        COLUMNS - TOE_SIDE_COLUMNS,
+                        check);
+            }
+            this.along(sole, side, -1, BAND[0], BAND_SIDE, TRIM_SIDE, -TRIM_SIDE, 0, check);
         }
     }
 
@@ -368,12 +430,15 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
             final int row,
             final double[] height,
             final double x,
+            final double back,
+            final double front,
+            final int firstColumn,
             final BiConsumer<Point, String> check) {
-        final double width = TRIM_SIDE * 2 / COLUMNS;
-        for (int column = 0; column < COLUMNS; column++) {
+        final double width = (back - front) / (COLUMNS - firstColumn);
+        for (int column = firstColumn; column < COLUMNS; column++) {
             for (int sample : SAMPLES) {
                 // The outer side's pixels run from the back to the front.
-                final double z = TRIM_SIDE - (column + sample / (double) PERCENT) * width;
+                final double z = back - (column - firstColumn + sample / (double) PERCENT) * width;
                 this.point(sole, side * (LEG_X + x), height, z, row, column, side, check);
             }
         }
@@ -436,8 +501,11 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
     private int[] photograph(final ItemStack skates, final String name) {
         this.context.runOnClient(
                 client -> mannequin(client).setItemSlot(EquipmentSlot.FEET, skates));
+        return this.photograph(skates.is(ModItems.iceSkates()) ? "ice" : "roller", name);
+    }
+
+    private int[] photograph(final String kind, final String name) {
         this.context.waitTick();
-        final String kind = skates.is(ModItems.iceSkates()) ? "ice" : "roller";
         try (InputStream stream =
                         Files.newInputStream(
                                 this.context.takeScreenshot(

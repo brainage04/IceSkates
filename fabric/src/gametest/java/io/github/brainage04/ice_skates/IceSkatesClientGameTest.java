@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -22,8 +23,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 
 /**
- * Checks the skates' item models, the creative tabs and saved hotbar on a server with Ice Skates,
- * then films the showcase ({@link IceSkatesShowcase}), which checks what each scene shows.
+ * Checks the skates' item models, the worn trim, the creative tabs and saved hotbar on a server
+ * with Ice Skates, then films the showcase ({@link IceSkatesShowcase}), which checks what each
+ * scene shows.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesClientGameTest implements FabricClientGameTest {
@@ -37,6 +39,7 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                 server -> {
                     IceSkatesShowcase.wearTrimmedSkates(context, server);
                     verifyItemModels(context);
+                    verifyTrimReachesClient(context);
                     verifyCreativeOnServerWithIceSkates(context);
                     IceSkatesShowcase.film(context, server);
                     if (!GameTestRecorderEnvironment.isFilm()) {
@@ -142,6 +145,16 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                                 }
                             }
                         }
+                    }
+                });
+    }
+
+    private static void verifyTrimReachesClient(final ClientGameTestContext context) {
+        context.runOnClient(
+                client -> {
+                    if (!client.player.getItemBySlot(EquipmentSlot.FEET).has(DataComponents.TRIM)) {
+                        throw new AssertionError(
+                                "The worn skates must reach the client with their trim");
                     }
                 });
     }

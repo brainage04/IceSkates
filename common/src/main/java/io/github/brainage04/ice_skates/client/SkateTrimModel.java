@@ -21,10 +21,7 @@ public enum SkateTrimModel {
     private static final int TEXTURE_WIDTH = 64;
     private static final int TEXTURE_HEIGHT = 32;
     private static final int FIRST_ROW_V = 26;
-
-    /** The pixels across each side of a boot. */
     private static final int COLUMNS = 4;
-
     private static final int TOE_SIDE_COLUMNS = 2;
 
     /** Between the boot's side at 2.5 and the ankle band and straps at 2.7, so those stay whole. */
@@ -175,6 +172,5 @@ public enum SkateTrimModel {
                 faces);
     }
 
-    /** Rows of the trim's pixels and the part of the boot they cover. */
     private record Rows(int first, int count, float top, float bottom) {}
 }
