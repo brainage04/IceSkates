@@ -1167,7 +1167,6 @@ public final class IceSkatesShowcase {
                     minecraftServer -> health(minecraftServer, skeletonId) < before,
                     ACTION_TIMEOUT_TICKS,
                     title + " lands hit " + hit);
-            final int number = hit;
             server.runOnServer(
                     minecraftServer -> {
                         final int damage = Math.round(before - health(minecraftServer, skeletonId));
@@ -1176,9 +1175,8 @@ public final class IceSkatesShowcase {
                         final int durability = new ItemStack(sword).getMaxDamage();
                         player.sendOverlayMessage(
                                 Component.literal(
-                                        "Hit %d: %d damage, durability %d/%d"
+                                        "%d damage, durability %d/%d"
                                                 .formatted(
-                                                        number,
                                                         damage,
                                                         held.isEmpty()
                                                                 ? 0
