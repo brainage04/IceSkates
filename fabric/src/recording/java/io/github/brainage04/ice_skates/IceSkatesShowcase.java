@@ -201,7 +201,6 @@ public final class IceSkatesShowcase {
     private static final double IRON_WALK_REACH = 0.3D;
 
     private static final int PRODUCT_SLOT = 0;
-    private static final int FIRST_INVENTORY_MENU_SLOT = 10;
     private static final int ENCHANTMENT_OPTION = 2;
     private static final int ENCHANTMENT_OPTION_X = 114;
     private static final int ENCHANTMENT_OPTION_Y = 23;
@@ -212,6 +211,7 @@ public final class IceSkatesShowcase {
     private static final int SCREEN_WIDTH = 176;
     private static final int SCREEN_HEIGHT = 166;
     private static final int SLOT_CENTRE = 8;
+    private static final int SLOT_SPACING = 18;
 
     /** This look down keeps the crosshair on a skeleton from its first step into reach. */
     private static final float FIGHT_PITCH = 20.0F;
@@ -902,14 +902,14 @@ public final class IceSkatesShowcase {
                 "Craft Ice Skates",
                 "Sticks and iron ingots make the blades, and leather boots the rest",
                 List.of("root", "ice_skate_blades", "ice_skates"),
-                new ItemStack(Items.STICK, 6),
-                new ItemStack(Items.LEATHER_BOOTS));
-        spread(context, Items.STICK, List.of(1, 2, 3));
-        spread(context, Items.IRON_INGOT, List.of(6, 5, 4));
+                List.of(new ItemStack(Items.LEATHER_BOOTS)),
+                new ItemStack(Items.STICK, 6));
+        spread(context, Items.STICK, List.of(3, 2, 1));
+        spread(context, Items.IRON_INGOT, List.of(4, 5, 6));
         takeAll(context, ModItems.iceSkateBlades(), 2);
         checkEarned(context, server, List.of("ice_skate_blades"));
-        place(context, Items.LEATHER_BOOTS, List.of(2));
-        place(context, ModItems.iceSkateBlades(), List.of(4, 6));
+        putCarried(context, List.of(6, 4));
+        putByKey(context, Items.LEATHER_BOOTS, 2);
         takeAndClose(context, ModItems.iceSkates());
         rest(context, RESULT_TICKS);
         checkEarned(context, server, List.of("ice_skates"));
@@ -927,19 +927,17 @@ public final class IceSkatesShowcase {
                 "Craft Roller Skates",
                 "Leather, iron ingots and a stick make each wheel, and leather the boots",
                 List.of("roller_skate_wheels", "roller_skates"),
-                new ItemStack(Items.STICK, 2),
-                new ItemStack(Items.IRON_INGOT, 8),
+                List.of(new ItemStack(Items.STICK, 2)),
                 new ItemStack(Items.LEATHER, 8),
-                new ItemStack(Items.LEATHER, 4));
-        ClientGameTestCrafting.clickSlot(
-                context, menuSlotOf(context, Items.STICK), InputConstants.MOUSE_BUTTON_LEFT);
-        ClientGameTestCrafting.clickSlot(context, 5, InputConstants.MOUSE_BUTTON_LEFT);
-        spread(context, Items.IRON_INGOT, List.of(2, 4, 8, 6));
-        spread(context, Items.LEATHER, List.of(3, 1, 7, 9));
+                new ItemStack(Items.LEATHER, 4),
+                new ItemStack(Items.IRON_INGOT, 8));
+        putByKey(context, Items.STICK, 5);
+        spread(context, Items.IRON_INGOT, List.of(8, 4, 2, 6));
+        spread(context, Items.LEATHER, List.of(7, 1, 3, 9));
         takeAll(context, ModItems.rollerSkateWheels(), 2);
         checkEarned(context, server, List.of("roller_skate_wheels"));
-        place(context, Items.LEATHER, List.of(1, 4, 6, 3));
-        place(context, ModItems.rollerSkateWheels(), List.of(7, 9));
+        putCarried(context, List.of(9, 7));
+        spreadUpAndOver(context, Items.LEATHER);
         takeAndClose(context, ModItems.rollerSkates());
         rest(context, RESULT_TICKS);
         checkEarned(context, server, List.of("roller_skates"));
@@ -960,10 +958,9 @@ public final class IceSkatesShowcase {
                 "Dye skates, or wash them",
                 "Dye in a crafting table, water in a cauldron",
                 List.of(),
-                new ItemStack(ModItems.iceSkates()),
-                new ItemStack(Items.DYE.red()));
-        place(context, ModItems.iceSkates(), List.of(4));
-        place(context, Items.DYE.red(), List.of(5));
+                List.of(new ItemStack(ModItems.iceSkates()), new ItemStack(Items.DYE.red())));
+        putByKey(context, ModItems.iceSkates(), 5);
+        putByKey(context, Items.DYE.red(), 6);
         takeAndClose(context, ModItems.iceSkates());
         context.runOnClient(
                 client ->
@@ -996,10 +993,11 @@ public final class IceSkatesShowcase {
                 "Enchant skates",
                 "In an enchanting table, like any boots",
                 List.of(),
-                new ItemStack(ModItems.iceSkates()),
-                new ItemStack(Items.LAPIS_LAZULI, ENCHANTING_LAPIS));
-        move(context, ModItems.iceSkates(), 0);
-        move(context, Items.LAPIS_LAZULI, 1);
+                List.of(
+                        new ItemStack(ModItems.iceSkates()),
+                        new ItemStack(Items.LAPIS_LAZULI, ENCHANTING_LAPIS)));
+        putByKey(context, ModItems.iceSkates(), 0);
+        putByKey(context, Items.LAPIS_LAZULI, 1);
         context.waitFor(
                 client ->
                         ((EnchantmentMenu) client.player.containerMenu).costs[ENCHANTMENT_OPTION]
@@ -1019,8 +1017,7 @@ public final class IceSkatesShowcase {
                 ACTION_TIMEOUT_TICKS);
         ClientGameTestMouse.glideTo(context, slotCentre(context, PRODUCT_SLOT));
         rest(context, SHOWN_TICKS);
-        ClientGameTestMouse.click(
-                context, slotCentre(context, PRODUCT_SLOT), InputConstants.MOUSE_BUTTON_LEFT);
+        // The table gives the skates back when it closes.
         close(context, ModItems.iceSkates());
         rest(context, RESULT_TICKS);
         endStage(context, id);
@@ -1053,17 +1050,18 @@ public final class IceSkatesShowcase {
                 "Trim skates",
                 "The trim's metal colors the blades too",
                 List.of(),
-                new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE),
-                new ItemStack(ModItems.iceSkates()),
-                copper);
-        move(context, Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, 0);
-        move(context, ModItems.iceSkates(), 1);
-        move(context, Items.COPPER_INGOT, 2);
+                List.of(
+                        new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE),
+                        new ItemStack(ModItems.iceSkates()),
+                        copper));
+        putByKey(context, Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, 0);
+        putByKey(context, ModItems.iceSkates(), 1);
+        putByKey(context, Items.COPPER_INGOT, 2);
         waitForSlot(context, SMITHING_RESULT_SLOT, ModItems.iceSkates());
         rest(context, LOOK_TICKS);
         ClientGameTestCrafting.clickSlot(
                 context, SMITHING_RESULT_SLOT, InputConstants.MOUSE_BUTTON_LEFT);
-        close(context, ModItems.iceSkates());
+        closeCarrying(context, ModItems.iceSkates());
         final Vec3 stand = workshopStand(ROAD_X);
         ClientGameTestPlayerActions.turnTowards(
                 context, stand.add(0.0D, 2.7D, -5.0D), WIDE_TURN_TICKS);
@@ -1095,10 +1093,10 @@ public final class IceSkatesShowcase {
                 "Craft a Blue Ice Sword",
                 "Blue ice and a stick",
                 List.of(),
-                new ItemStack(Items.BLUE_ICE, 2),
-                new ItemStack(Items.STICK));
-        place(context, Items.BLUE_ICE, List.of(2, 5));
-        place(context, Items.STICK, List.of(8));
+                List.of(new ItemStack(Items.STICK)),
+                new ItemStack(Items.BLUE_ICE, 2));
+        putByKey(context, Items.STICK, 8);
+        spread(context, Items.BLUE_ICE, List.of(5, 2));
         takeAndClose(context, ModItems.blueIceSword());
         rest(context, RESULT_TICKS);
         endStage(context, id);
@@ -1512,6 +1510,7 @@ public final class IceSkatesShowcase {
             final String title,
             final String subtitle,
             final List<String> earned,
+            final List<ItemStack> hotbar,
             final ItemStack... stock) {
         openWorkshop(
                 context,
@@ -1523,6 +1522,7 @@ public final class IceSkatesShowcase {
                 title,
                 subtitle,
                 earned,
+                hotbar,
                 stock);
     }
 
@@ -1536,6 +1536,7 @@ public final class IceSkatesShowcase {
             final String title,
             final String subtitle,
             final List<String> earned,
+            final List<ItemStack> hotbar,
             final ItemStack... stock) {
         final Vec3 workplace = workshopStand(stripX);
         final boolean walksOverIron = earned.contains("root");
@@ -1550,6 +1551,9 @@ public final class IceSkatesShowcase {
                     }
                     if (screen == EnchantmentScreen.class) {
                         player.setExperienceLevels(ENCHANTING_LEVELS);
+                    }
+                    for (int key = 0; key < hotbar.size(); key++) {
+                        player.getInventory().setItem(key, hotbar.get(key));
                     }
                     int slot = Inventory.getSelectionSize();
                     for (final ItemStack stack : stock) {
@@ -1569,29 +1573,76 @@ public final class IceSkatesShowcase {
         ClientGameTestPlayerActions.click(context, options -> options.keyUse);
         context.waitForScreen(screen);
         context.waitFor(
-                client -> menuSlotOf(client, stock[stock.length - 1].getItem()) >= 0,
+                client -> menuSlotOf(client, hotbar.getLast().getItem()) >= 0,
                 ACTION_TIMEOUT_TICKS);
         // The cursor shows at rest before it glides, so its start is never cut off.
         rest(context, MENU_OPEN_TICKS);
     }
 
-    /** Puts one item of a stack in each of these grid slots, by a right-click drag. */
-    private static void place(
-            final ClientGameTestContext context, final Item item, final List<Integer> cells) {
-        ClientGameTestCrafting.fillGrid(context, List.of(cells), menuSlotOf(context, item));
+    /** Puts a whole stack from the hotbar into a menu's slot: the cursor on the slot, then its key. */
+    private static void putByKey(
+            final ClientGameTestContext context, final Item item, final int slot) {
+        final int key =
+                context.computeOnClient(
+                        client -> {
+                            final Inventory inventory = client.player.getInventory();
+                            for (int index = 0; index < Inventory.getSelectionSize(); index++) {
+                                if (inventory.getItem(index).is(item)) {
+                                    return index;
+                                }
+                            }
+                            throw new AssertionError("The hotbar holds no " + item);
+                        });
+        ClientGameTestMouse.glideTo(context, slotCentre(context, slot));
+        // The screen finds the slot under the cursor as it draws a frame.
+        context.waitTick();
+        ClientGameTestPlayerActions.click(context, options -> options.keyHotbarSlots[key]);
+        waitForSlot(context, slot, item);
+    }
+
+    /** Puts one of the items on the cursor in each of these grid slots. */
+    private static void putCarried(
+            final ClientGameTestContext context, final List<Integer> cells) {
+        for (final int cell : cells) {
+            ClientGameTestCrafting.clickSlot(context, cell, InputConstants.MOUSE_BUTTON_RIGHT);
+        }
+    }
+
+    /**
+     * Splits a stack over both outer columns above the wheels in one drag. It passes over the grid,
+     * because the middle column has to stay empty.
+     */
+    private static void spreadUpAndOver(final ClientGameTestContext context, final Item item) {
+        final Vec2 left = slotCentre(context, 1);
+        final Vec2 right = slotCentre(context, 3);
+        spreadAlong(
+                context,
+                item,
+                List.of(
+                        slotCentre(context, 4),
+                        left,
+                        new Vec2(left.x, left.y - SLOT_SPACING),
+                        new Vec2(right.x, right.y - SLOT_SPACING),
+                        right,
+                        slotCentre(context, 6)));
     }
 
     /** Splits a whole stack evenly over these grid slots, by a left-click drag along them. */
     private static void spread(
             final ClientGameTestContext context, final Item item, final List<Integer> cells) {
+        spreadAlong(
+                context, item, cells.stream().map(cell -> slotCentre(context, cell)).toList());
+    }
+
+    private static void spreadAlong(
+            final ClientGameTestContext context, final Item item, final List<Vec2> path) {
         ClientGameTestCrafting.clickSlot(
                 context, menuSlotOf(context, item), InputConstants.MOUSE_BUTTON_LEFT);
-        final List<Vec2> path = cells.stream().map(cell -> slotCentre(context, cell)).toList();
         ClientGameTestMouse.glideTo(context, path.getFirst());
         ClientGameTestMouse.drag(context, path, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
-    /** Clicks the crafted item until the grid is empty, and puts the stack in the inventory. */
+    /** Clicks the crafted item until the grid is empty, and keeps the stack on the cursor. */
     private static void takeAll(
             final ClientGameTestContext context, final Item item, final int count) {
         for (int taken = 1; taken <= count; taken++) {
@@ -1602,27 +1653,29 @@ public final class IceSkatesShowcase {
                     client -> client.player.containerMenu.getCarried().getCount() == carried,
                     ACTION_TIMEOUT_TICKS);
         }
-        ClientGameTestCrafting.clickSlot(
-                context, FIRST_INVENTORY_MENU_SLOT, InputConstants.MOUSE_BUTTON_LEFT);
-        waitForSlot(context, FIRST_INVENTORY_MENU_SLOT, item);
     }
 
     private static void takeAndClose(final ClientGameTestContext context, final Item item) {
         waitForSlot(context, 0, item);
         rest(context, LOOK_TICKS);
         ClientGameTestCrafting.takeResult(context);
-        close(context, item);
+        closeCarrying(context, item);
     }
 
     /** Closes the screen, which puts the item on the cursor into the first free slot. */
-    private static void close(final ClientGameTestContext context, final Item carried) {
+    private static void closeCarrying(final ClientGameTestContext context, final Item carried) {
         context.waitFor(
                 client -> client.player.containerMenu.getCarried().is(carried),
                 ACTION_TIMEOUT_TICKS);
+        close(context, carried);
+    }
+
+    /** Closes the screen, after which the player holds the item. */
+    private static void close(final ClientGameTestContext context, final Item held) {
         context.getInput().pressKey(options -> options.keyInventory);
         context.waitFor(
                 client ->
-                        client.gui.screen() == null && client.player.getMainHandItem().is(carried),
+                        client.gui.screen() == null && client.player.getMainHandItem().is(held),
                 ACTION_TIMEOUT_TICKS);
     }
 
@@ -1631,13 +1684,6 @@ public final class IceSkatesShowcase {
         context.waitFor(
                 client -> client.player.containerMenu.getSlot(slot).getItem().is(item),
                 ACTION_TIMEOUT_TICKS);
-    }
-
-    /** Moves a whole stack from the inventory to a slot of the open menu, with two clicks. */
-    private static void move(final ClientGameTestContext context, final Item item, final int slot) {
-        ClientGameTestCrafting.clickSlot(
-                context, menuSlotOf(context, item), InputConstants.MOUSE_BUTTON_LEFT);
-        ClientGameTestCrafting.clickSlot(context, slot, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
     private static int menuSlotOf(final ClientGameTestContext context, final Item item) {
