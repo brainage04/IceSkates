@@ -957,7 +957,7 @@ public final class IceSkatesShowcase {
                 id,
                 "Dye skates, or wash them",
                 "Dye in a crafting table, water in a cauldron",
-                List.of(),
+                List.of("skate_in_style"),
                 List.of(new ItemStack(ModItems.iceSkates()), new ItemStack(Items.DYE.red())));
         putByKey(context, ModItems.iceSkates(), 5);
         putByKey(context, Items.DYE.red(), 6);
@@ -967,6 +967,7 @@ public final class IceSkatesShowcase {
                         check(
                                 client.player.getMainHandItem().has(DataComponents.DYED_COLOR),
                                 "The skates must be dyed"));
+        checkEarned(context, server, List.of("skate_in_style"));
         rest(context, SHOWN_TICKS);
         ClientGameTestPlayerActions.turnTowards(context, top(cauldron()), WIDE_TURN_TICKS);
         ClientGameTestPlayerActions.requireLookingAtBlock(context, cauldron());

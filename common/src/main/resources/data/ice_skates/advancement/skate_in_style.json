@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "id": "ice_skates:ice_skates",
+      "components": {
+        "minecraft:dyed_color": 11546150
+      },
+      "count": 1
+    },
+    "title": "Skate in Style",
+    "description": "Dye a pair of skates",
+    "frame": "task"
+  },
+  "parent": "ice_skates:root",
+  "criteria": {
+    "dyed_skates": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": [
+          "ice_skates:ice_skates_dyed",
+          "ice_skates:roller_skates_dyed"
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "dyed_skates"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
