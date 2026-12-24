@@ -1415,8 +1415,7 @@ public final class IceSkatesShowcase {
             final Vec3 iron,
             final Vec3 next) {
         final Vec3 aim = next.subtract(iron.add(0.0D, eyeHeight(context), 0.0D));
-        final float pitch =
-                (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
+        final float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
         context.getInput().holdKey(options -> options.keyUp);
         try {
             // One turn from the iron to the block, which lasts until the player stands still.
