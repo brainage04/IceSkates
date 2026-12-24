@@ -8,6 +8,7 @@
 	"entrypoints": {
 		"fabric-client-gametest": [
 			"io.github.brainage04.ice_skates.IceSkatesClientGameTest",
+			"io.github.brainage04.ice_skates.IceSkatesTrimClientGameTest",
 			"io.github.brainage04.ice_skates.IceSkatesVanillaServerClientGameTest"
 		],
 		"fabric-gametest": [
