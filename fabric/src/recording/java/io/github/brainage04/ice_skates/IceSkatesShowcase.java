@@ -58,6 +58,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -216,7 +217,6 @@ public final class IceSkatesShowcase {
     private static final int SCREEN_WIDTH = 176;
     private static final int SCREEN_HEIGHT = 166;
     private static final int SLOT_CENTRE = 8;
-    private static final int SLOT_SPACING = 18;
 
     /** This look down keeps the crosshair on a skeleton from its first step into reach. */
     private static final float FIGHT_PITCH = 20.0F;
@@ -1664,8 +1664,8 @@ public final class IceSkatesShowcase {
                 List.of(
                         slotCentre(context, 4),
                         left,
-                        new Vec2(left.x, left.y - SLOT_SPACING),
-                        new Vec2(right.x, right.y - SLOT_SPACING),
+                        new Vec2(left.x, left.y - AbstractContainerMenu.SLOT_SIZE),
+                        new Vec2(right.x, right.y - AbstractContainerMenu.SLOT_SIZE),
                         right,
                         slotCentre(context, 6)));
     }
