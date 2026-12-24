@@ -1540,8 +1540,7 @@ public final class IceSkatesShowcase {
             final ItemStack... stock) {
         final Vec3 workplace = workshopStand(stripX);
         final boolean walksOverIron = earned.contains("root");
-        final Vec3 stand =
-                walksOverIron ? workplace.add(0.0D, 0.0D, IRON_DISTANCE) : workplace;
+        final Vec3 stand = walksOverIron ? workplace.add(0.0D, 0.0D, IRON_DISTANCE) : workplace;
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -1579,7 +1578,9 @@ public final class IceSkatesShowcase {
         rest(context, MENU_OPEN_TICKS);
     }
 
-    /** Puts a whole stack from the hotbar into a menu's slot: the cursor on the slot, then its key. */
+    /**
+     * Puts a whole stack from the hotbar into a menu's slot: the cursor on the slot, then its key.
+     */
     private static void putByKey(
             final ClientGameTestContext context, final Item item, final int slot) {
         final int key =
@@ -1601,8 +1602,7 @@ public final class IceSkatesShowcase {
     }
 
     /** Puts one of the items on the cursor in each of these grid slots. */
-    private static void putCarried(
-            final ClientGameTestContext context, final List<Integer> cells) {
+    private static void putCarried(final ClientGameTestContext context, final List<Integer> cells) {
         for (final int cell : cells) {
             ClientGameTestCrafting.clickSlot(context, cell, InputConstants.MOUSE_BUTTON_RIGHT);
         }
@@ -1630,8 +1630,7 @@ public final class IceSkatesShowcase {
     /** Splits a whole stack evenly over these grid slots, by a left-click drag along them. */
     private static void spread(
             final ClientGameTestContext context, final Item item, final List<Integer> cells) {
-        spreadAlong(
-                context, item, cells.stream().map(cell -> slotCentre(context, cell)).toList());
+        spreadAlong(context, item, cells.stream().map(cell -> slotCentre(context, cell)).toList());
     }
 
     private static void spreadAlong(
@@ -1674,8 +1673,7 @@ public final class IceSkatesShowcase {
     private static void close(final ClientGameTestContext context, final Item held) {
         context.getInput().pressKey(options -> options.keyInventory);
         context.waitFor(
-                client ->
-                        client.gui.screen() == null && client.player.getMainHandItem().is(held),
+                client -> client.gui.screen() == null && client.player.getMainHandItem().is(held),
                 ACTION_TIMEOUT_TICKS);
     }
 

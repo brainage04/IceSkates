@@ -50,6 +50,11 @@ public class IceSkatesGameTest {
     }
 
     @GameTest
+    public void dyeingEitherSkatesEarnsSkateInStyle(final GameTestHelper context) {
+        IceSkatesGameTests.dyeingEitherSkatesEarnsSkateInStyle(context);
+    }
+
+    @GameTest
     public void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {
         IceSkatesGameTests.combatAdvancementsSeparateMeleeAndArrows(context);
     }

@@ -56,6 +56,10 @@ public final class IceSkatesNeoForgeGameTest {
                 () -> IceSkatesGameTests::skatesCanBeDyedAndWashed);
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
+                IceSkatesCommon.id("dyeing_either_skates_earns_skate_in_style"),
+                () -> IceSkatesGameTests::dyeingEitherSkatesEarnsSkateInStyle);
+        event.register(
+                BuiltInRegistries.TEST_FUNCTION.key(),
                 IceSkatesCommon.id("combat_advancements_separate_melee_and_arrows"),
                 () -> IceSkatesGameTests::combatAdvancementsSeparateMeleeAndArrows);
     }

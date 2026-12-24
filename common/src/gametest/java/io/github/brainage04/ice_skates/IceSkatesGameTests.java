@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -31,6 +32,9 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -590,6 +594,45 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
+    public static void dyeingEitherSkatesEarnsSkateInStyle(final GameTestHelper context) {
+        final ServerLevel level = context.getLevel();
+        final AdvancementHolder advancement =
+                level.getServer().getAdvancements().get(IceSkatesCommon.id("skate_in_style"));
+        if (advancement == null) {
+            throw new AssertionError("Missing advancement skate_in_style");
+        }
+        for (final Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
+            final ServerPlayer player = newPlayer(context, Items.IRON_BOOTS);
+            join(level, player);
+            try {
+                for (final String criterion : advancement.value().criteria().keySet()) {
+                    player.getAdvancements().revoke(advancement, criterion);
+                }
+                final CraftingMenu menu =
+                        new CraftingMenu(
+                                1,
+                                player.getInventory(),
+                                ContainerLevelAccess.create(level, player.blockPosition()));
+                menu.getSlot(1).set(new ItemStack(skates));
+                menu.getSlot(2).set(new ItemStack(Items.DYE.red()));
+                context.assertFalse(
+                        player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                        "Only taking the dyed skates may earn skate_in_style");
+                menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+                context.assertTrue(
+                        menu.getCarried().is(skates)
+                                && menu.getCarried().has(DataComponents.DYED_COLOR),
+                        "The table must give dyed " + skates);
+                context.assertTrue(
+                        player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                        "Dyeing " + skates + " must earn skate_in_style");
+            } finally {
+                level.getServer().getPlayerList().remove(player);
+            }
+        }
+        context.succeed();
+    }
+
     public static void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {
         final var target = context.spawn(EntityTypes.PIG, new BlockPos(1, 2, 1));
         final var arrow = context.spawn(EntityTypes.ARROW, new BlockPos(1, 3, 1));
@@ -647,6 +690,18 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
+    /** Gives a mock player a connection, which the caller has to remove from the player list. */
+    private static void join(final ServerLevel level, final ServerPlayer player) {
+        final Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer()
+                .getPlayerList()
+                .placeNewPlayer(
+                        connection,
+                        player,
+                        CommonListenerCookie.createInitial(player.getGameProfile(), false));
+    }
+
     private static ServerPlayer newPlayer(final GameTestHelper context, final Item boots) {
         final ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.SURVIVAL);
         context.runBeforeTestEnd(player::discard);
@@ -691,14 +746,7 @@ public final class IceSkatesGameTests {
         final ServerLevel level = context.getLevel();
         final ServerPlayer player = newPlayer(context, boots);
         // Damage needs a player with a connection whose client has loaded.
-        final Connection connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer()
-                .getPlayerList()
-                .placeNewPlayer(
-                        connection,
-                        player,
-                        CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        join(level, player);
         try {
             player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
             resetPlayer(context, player, Blocks.BLUE_ICE);
