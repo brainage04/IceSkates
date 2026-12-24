@@ -200,6 +200,11 @@ public final class IceSkatesShowcase {
 
     private static final double IRON_WALK_REACH = 0.3D;
 
+    /** Longer than the walk and the few ticks the player takes to stop. */
+    private static final int IRON_LOOK_TICKS = 24;
+
+    private static final float AIMED_DEGREES = 0.01F;
+
     private static final int PRODUCT_SLOT = 0;
     private static final int ENCHANTMENT_OPTION = 2;
     private static final int ENCHANTMENT_OPTION_X = 114;
@@ -432,7 +437,7 @@ public final class IceSkatesShowcase {
                 ROAD_RUN_TICKS,
                 "road.on",
                 "Roller Skates on a road",
-                "The same top speed on every block, and skating costs no hunger",
+                "The same speed on every block, and no hunger",
                 ROLLER_SPEED);
         checkFood(server, FULL_FOOD);
 
@@ -473,7 +478,7 @@ public final class IceSkatesShowcase {
                 ModItems.blueIceSword(),
                 "sword.blue_ice",
                 "Blue Ice Sword",
-                "The most damage, even more with a critical hit, and it lasts longest",
+                "The most damage, and it lasts longest",
                 List.of(14, 21));
         fightWithSword(context, server);
         fightWithBow(context, server);
@@ -548,7 +553,7 @@ public final class IceSkatesShowcase {
                         ModItems.iceSkates(),
                         id,
                         "Ice Skates: jump and stop",
-                        "Jumps keep your speed, and most other blocks slow you down");
+                        "Jumps keep your speed, most blocks slow you");
         final TestInput input = context.getInput();
         try {
             speedometer.tickUntil(client -> client.player.getZ() < TAKE_OFF_Z);
@@ -903,7 +908,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Ice Skates",
-                "Sticks and iron ingots make the blades, and leather boots the rest",
+                "Sticks, iron ingots and leather boots",
                 List.of("root", "ice_skate_blades", "ice_skates"),
                 List.of(new ItemStack(Items.LEATHER_BOOTS)),
                 new ItemStack(Items.STICK, 6));
@@ -928,7 +933,7 @@ public final class IceSkatesShowcase {
                 ICE_X,
                 id,
                 "Craft Roller Skates",
-                "Leather, iron ingots and a stick make each wheel, and leather the boots",
+                "Leather, iron ingots and sticks",
                 List.of("roller_skate_wheels", "roller_skates"),
                 List.of(new ItemStack(Items.STICK, 2)),
                 new ItemStack(Items.LEATHER, 8),
@@ -1229,7 +1234,7 @@ public final class IceSkatesShowcase {
                 context,
                 id,
                 "Fight on skates: sword",
-                "The first hit and the first kill on skates earn advancements");
+                "The first hit and first kill earn advancements");
         final Speedometer speedometer = new Speedometer(context);
         holdSprint(context.getInput());
         try {
@@ -1261,7 +1266,7 @@ public final class IceSkatesShowcase {
                         ModItems.iceSkates(),
                         id,
                         "Fight on skates: bow",
-                        "The first arrow that hits and the first that kills earn advancements");
+                        "The first hit and first kill earn advancements");
         final TestInput input = context.getInput();
         try {
             input.holdKey(options -> options.keyUse);
@@ -1413,7 +1418,22 @@ public final class IceSkatesShowcase {
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
             final Vec3 iron) {
-        ClientGameTestPlayerActions.walkTo(context, iron, IRON_WALK_REACH);
+        ClientGameTestPlayerActions.lookLevel(context, iron);
+        context.getInput().holdKey(options -> options.keyUp);
+        try {
+            // The view keeps sinking while the player slows down, so the picture never stands still.
+            ClientGameTestPlayerActions.startPitchTurn(context, RUN_PITCH, IRON_LOOK_TICKS);
+            context.waitFor(
+                    client ->
+                            client.player.position().subtract(iron).horizontalDistance()
+                                    <= IRON_WALK_REACH,
+                    ACTION_TIMEOUT_TICKS);
+        } finally {
+            context.getInput().releaseKey(options -> options.keyUp);
+        }
+        context.waitFor(
+                client -> Math.abs(client.player.getXRot() - RUN_PITCH) < AIMED_DEGREES,
+                ACTION_TIMEOUT_TICKS);
         context.waitFor(
                 client -> client.player.getInventory().contains(new ItemStack(Items.IRON_INGOT)),
                 ACTION_TIMEOUT_TICKS);
