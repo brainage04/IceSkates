@@ -55,6 +55,11 @@ public class IceSkatesGameTest {
     }
 
     @GameTest
+    public void craftedPartsEarnTheirAdvancementOnTheCursor(final GameTestHelper context) {
+        IceSkatesGameTests.craftedPartsEarnTheirAdvancementOnTheCursor(context);
+    }
+
+    @GameTest
     public void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {
         IceSkatesGameTests.combatAdvancementsSeparateMeleeAndArrows(context);
     }

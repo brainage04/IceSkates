@@ -595,42 +595,77 @@ public final class IceSkatesGameTests {
     }
 
     public static void dyeingEitherSkatesEarnsSkateInStyle(final GameTestHelper context) {
-        final ServerLevel level = context.getLevel();
-        final AdvancementHolder advancement =
-                level.getServer().getAdvancements().get(IceSkatesCommon.id("skate_in_style"));
-        if (advancement == null) {
-            throw new AssertionError("Missing advancement skate_in_style");
-        }
         for (final Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
-            final ServerPlayer player = newPlayer(context, Items.IRON_BOOTS);
-            join(level, player);
-            try {
-                for (final String criterion : advancement.value().criteria().keySet()) {
-                    player.getAdvancements().revoke(advancement, criterion);
-                }
-                final CraftingMenu menu =
-                        new CraftingMenu(
-                                1,
-                                player.getInventory(),
-                                ContainerLevelAccess.create(level, player.blockPosition()));
-                menu.getSlot(1).set(new ItemStack(skates));
-                menu.getSlot(2).set(new ItemStack(Items.DYE.red()));
-                context.assertFalse(
-                        player.getAdvancements().getOrStartProgress(advancement).isDone(),
-                        "Only taking the dyed skates may earn skate_in_style");
-                menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
-                context.assertTrue(
-                        menu.getCarried().is(skates)
-                                && menu.getCarried().has(DataComponents.DYED_COLOR),
-                        "The table must give dyed " + skates);
-                context.assertTrue(
-                        player.getAdvancements().getOrStartProgress(advancement).isDone(),
-                        "Dyeing " + skates + " must earn skate_in_style");
-            } finally {
-                level.getServer().getPlayerList().remove(player);
-            }
+            final ItemStack dyed =
+                    verifyCraftingEarns(
+                            context,
+                            "skate_in_style",
+                            List.of(new ItemStack(skates), new ItemStack(Items.DYE.red())));
+            context.assertTrue(
+                    dyed.is(skates) && dyed.has(DataComponents.DYED_COLOR),
+                    "The table must give dyed " + skates);
         }
         context.succeed();
+    }
+
+    /** The short way: the parts go from the result straight into the next recipe. */
+    public static void craftedPartsEarnTheirAdvancementOnTheCursor(final GameTestHelper context) {
+        final ItemStack stick = new ItemStack(Items.STICK);
+        final ItemStack iron = new ItemStack(Items.IRON_INGOT);
+        final ItemStack leather = new ItemStack(Items.LEATHER);
+        context.assertTrue(
+                verifyCraftingEarns(
+                                context,
+                                "ice_skate_blades",
+                                List.of(stick, stick, stick, iron, iron, iron))
+                        .is(ModItems.iceSkateBlades()),
+                "The table must give blades");
+        context.assertTrue(
+                verifyCraftingEarns(
+                                context,
+                                "roller_skate_wheels",
+                                List.of(
+                                        leather, iron, leather, iron, stick, iron, leather, iron,
+                                        leather))
+                        .is(ModItems.rollerSkateWheels()),
+                "The table must give wheels");
+        context.succeed();
+    }
+
+    /** Takes the result of this grid onto the cursor, which must earn the advancement. */
+    private static ItemStack verifyCraftingEarns(
+            final GameTestHelper context, final String path, final List<ItemStack> grid) {
+        final ServerLevel level = context.getLevel();
+        final AdvancementHolder advancement =
+                level.getServer().getAdvancements().get(IceSkatesCommon.id(path));
+        if (advancement == null) {
+            throw new AssertionError("Missing advancement " + path);
+        }
+        final ServerPlayer player = newPlayer(context, Items.IRON_BOOTS);
+        join(level, player);
+        try {
+            for (final String criterion : advancement.value().criteria().keySet()) {
+                player.getAdvancements().revoke(advancement, criterion);
+            }
+            final CraftingMenu menu =
+                    new CraftingMenu(
+                            1,
+                            player.getInventory(),
+                            ContainerLevelAccess.create(level, player.blockPosition()));
+            for (int cell = 0; cell < grid.size(); cell++) {
+                menu.getSlot(cell + 1).set(grid.get(cell).copy());
+            }
+            context.assertFalse(
+                    player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                    "Only taking the result may earn " + path);
+            menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+            context.assertTrue(
+                    player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                    "Taking the result must earn " + path);
+            return menu.getCarried();
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
     }
 
     public static void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {

@@ -60,6 +60,10 @@ public final class IceSkatesNeoForgeGameTest {
                 () -> IceSkatesGameTests::dyeingEitherSkatesEarnsSkateInStyle);
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
+                IceSkatesCommon.id("crafted_parts_earn_their_advancement_on_the_cursor"),
+                () -> IceSkatesGameTests::craftedPartsEarnTheirAdvancementOnTheCursor);
+        event.register(
+                BuiltInRegistries.TEST_FUNCTION.key(),
                 IceSkatesCommon.id("combat_advancements_separate_melee_and_arrows"),
                 () -> IceSkatesGameTests::combatAdvancementsSeparateMeleeAndArrows);
     }
