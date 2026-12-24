@@ -478,7 +478,7 @@ public final class IceSkatesShowcase {
                 ModItems.blueIceSword(),
                 "sword.blue_ice",
                 "Blue Ice Sword",
-                "The most damage, and it lasts longest",
+                "The most damage, and the most lasting ice sword",
                 List.of(14, 21));
         fightWithSword(context, server);
         fightWithBow(context, server);
@@ -552,7 +552,7 @@ public final class IceSkatesShowcase {
                         JUMP_X,
                         ModItems.iceSkates(),
                         id,
-                        "Ice Skates: jump and stop",
+                        "Ice Skates: jump and slow down",
                         "Jumps keep your speed, most blocks slow you");
         final TestInput input = context.getInput();
         try {
@@ -1083,19 +1083,21 @@ public final class IceSkatesShowcase {
         ClientGameTestCrafting.clickSlot(
                 context, SMITHING_RESULT_SLOT, InputConstants.MOUSE_BUTTON_LEFT);
         closeCarrying(context, ModItems.iceSkates());
-        final Vec3 stand = workshopStand(ROAD_X);
+        rest(context, RESULT_TICKS);
+        endStage(context, id);
+
+        context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         ClientGameTestPlayerActions.turnTowards(
-                context, stand.add(0.0D, 2.7D, -5.0D), WIDE_TURN_TICKS);
+                context, workshopStand(ROAD_X).add(0.0D, 2.7D, -5.0D), WIDE_TURN_TICKS);
+        ClientGameTestWaits.waitForRenderSettled(context, MOVED_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
+        final String worn = "trim.worn";
+        startStage(context, worn, "Wear trimmed skates", "The trim shows on the boots and blades");
         ClientGameTestPlayerActions.click(context, options -> options.keyUse);
         context.waitFor(
                 client -> client.player.getItemBySlot(EquipmentSlot.FEET).has(DataComponents.TRIM),
                 ACTION_TIMEOUT_TICKS);
-        // From behind and then from the front, as the key goes round.
-        for (int view = 0; view < 2; view++) {
-            ClientGameTestPlayerActions.click(context, options -> options.keyTogglePerspective);
-        }
         rest(context, RESULT_TICKS);
-        endStage(context, id);
+        endStage(context, worn);
     }
 
     private static void craftSword(
