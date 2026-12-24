@@ -608,7 +608,6 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
-    /** The short way: the parts go from the result straight into the next recipe. */
     public static void craftedPartsEarnTheirAdvancementOnTheCursor(final GameTestHelper context) {
         final ItemStack stick = new ItemStack(Items.STICK);
         final ItemStack iron = new ItemStack(Items.IRON_INGOT);
@@ -629,7 +628,31 @@ public final class IceSkatesGameTests {
                                         leather))
                         .is(ModItems.rollerSkateWheels()),
                 "The table must give wheels");
+        verifyReceivingEarns(context, "ice_skate_blades", ModItems.iceSkateBlades());
+        verifyReceivingEarns(context, "roller_skate_wheels", ModItems.rollerSkateWheels());
         context.succeed();
+    }
+
+    /** A part that a player gets without crafting it. */
+    private static void verifyReceivingEarns(
+            final GameTestHelper context, final String path, final Item part) {
+        final ServerLevel level = context.getLevel();
+        final AdvancementHolder advancement =
+                level.getServer().getAdvancements().get(IceSkatesCommon.id(path));
+        final ServerPlayer player = newPlayer(context, Items.IRON_BOOTS);
+        join(level, player);
+        try {
+            for (final String criterion : advancement.value().criteria().keySet()) {
+                player.getAdvancements().revoke(advancement, criterion);
+            }
+            player.getInventory().add(new ItemStack(part));
+            player.inventoryMenu.broadcastChanges();
+            context.assertTrue(
+                    player.getAdvancements().getOrStartProgress(advancement).isDone(),
+                    "Having the part must earn " + path);
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
     }
 
     /** Takes the result of this grid onto the cursor, which must earn the advancement. */
