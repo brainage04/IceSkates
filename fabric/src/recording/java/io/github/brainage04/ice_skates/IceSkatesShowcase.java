@@ -804,6 +804,7 @@ public final class IceSkatesShowcase {
         private volatile String speed = "";
         private volatile String result = "";
         private double lastZ;
+        private boolean hidden;
 
         private Speedometer(final ClientGameTestContext context) {
             this.context = context;
@@ -829,6 +830,9 @@ public final class IceSkatesShowcase {
                             (this.lastZ - player.getZ()) * SharedConstants.TICKS_PER_SECOND);
             this.lastZ = player.getZ();
             this.readings.add(this.speed);
+            if (this.hidden) {
+                return;
+            }
             final String surface =
                     player.onGround()
                             ? player.level()
@@ -843,6 +847,14 @@ public final class IceSkatesShowcase {
                                     ? surface + ": " + this.speed + " blocks/s"
                                     : this.speed + " blocks/s, " + this.result),
                     false);
+        }
+
+        private void hide() {
+            this.context.runOnClient(
+                    client -> {
+                        this.hidden = true;
+                        client.gui.hud.setOverlayMessage(Component.empty(), false);
+                    });
         }
 
         private String tick() {
@@ -1270,6 +1282,8 @@ public final class IceSkatesShowcase {
                     client ->
                             client.player.getZ() < RUN_Z - BOW_TARGET_DISTANCE + BOW_SHOT_DISTANCE);
             input.releaseKey(options -> options.keyUse);
+            // The two advancements take three lines of chat, up to where the speed stands.
+            speedometer.hide();
             awaitEarned(context, server, speedometer, earned);
             endStage(context, id);
         } finally {
