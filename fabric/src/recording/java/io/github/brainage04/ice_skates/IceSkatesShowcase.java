@@ -195,6 +195,11 @@ public final class IceSkatesShowcase {
     private static final double WORKSHOP_STAND_Z = WORKSHOP_Z + 1.3D;
     private static final int SHELF_RING = 2;
 
+    /** Out of the reach in which a player picks up items. */
+    private static final double IRON_DISTANCE = 2.5D;
+
+    private static final double IRON_WALK_REACH = 0.3D;
+
     private static final int PRODUCT_SLOT = 0;
     private static final int FIRST_INVENTORY_MENU_SLOT = 10;
     private static final int ENCHANTMENT_OPTION = 2;
@@ -1387,25 +1392,32 @@ public final class IceSkatesShowcase {
         speedometer.run(RESULT_TICKS);
     }
 
-    /** The player walks over iron, which earns the first advancement. */
+    /** Iron on the ground a few steps in front of a player who stands back from the workshop. */
+    private static void dropIron(final ServerLevel level, final Vec3 at) {
+        final ItemEntity iron =
+                new ItemEntity(
+                        level,
+                        at.x,
+                        at.y,
+                        at.z,
+                        new ItemStack(Items.IRON_INGOT, 6),
+                        0.0D,
+                        0.0D,
+                        0.0D);
+        iron.setNoPickUpDelay();
+        level.addFreshEntity(iron);
+    }
+
+    /** The player walks over the iron, which earns the first advancement. */
     private static void pickUpIron(
-            final ClientGameTestContext context, final TestDedicatedServerContext server) {
-        server.runOnServer(
-                minecraftServer -> {
-                    final ServerPlayer player = player(minecraftServer);
-                    final ItemEntity iron =
-                            new ItemEntity(
-                                    player.level(),
-                                    player.getX(),
-                                    player.getY() + 0.5D,
-                                    player.getZ() - 1.0D,
-                                    new ItemStack(Items.IRON_INGOT, 6));
-                    iron.setNoPickUpDelay();
-                    player.level().addFreshEntity(iron);
-                });
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final Vec3 iron) {
+        ClientGameTestPlayerActions.walkTo(context, iron, IRON_WALK_REACH);
         context.waitFor(
                 client -> client.player.getInventory().contains(new ItemStack(Items.IRON_INGOT)),
                 ACTION_TIMEOUT_TICKS);
+        checkEarned(context, server, List.of("root"));
     }
 
     private static void takeBack(final MinecraftServer server, final String name) {
@@ -1525,11 +1537,17 @@ public final class IceSkatesShowcase {
             final String subtitle,
             final List<String> earned,
             final ItemStack... stock) {
-        final Vec3 stand = workshopStand(stripX);
+        final Vec3 workplace = workshopStand(stripX);
+        final boolean walksOverIron = earned.contains("root");
+        final Vec3 stand =
+                walksOverIron ? workplace.add(0.0D, 0.0D, IRON_DISTANCE) : workplace;
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
                     reset(player);
+                    if (walksOverIron) {
+                        dropIron(player.level(), workplace);
+                    }
                     if (screen == EnchantmentScreen.class) {
                         player.setExperienceLevels(ENCHANTING_LEVELS);
                     }
@@ -1541,11 +1559,11 @@ public final class IceSkatesShowcase {
                     teleport(player, stand, 0.0F);
                 });
         arrive(context, stand, CameraType.FIRST_PERSON, 0.0F);
-        ClientGameTestPlayerActions.lookAt(context, top(block));
+        ClientGameTestPlayerActions.lookAt(context, walksOverIron ? workplace : top(block));
         startStage(context, id, title, subtitle);
-        if (earned.contains("root")) {
-            pickUpIron(context, server);
-            checkEarned(context, server, List.of("root"));
+        if (walksOverIron) {
+            pickUpIron(context, server, workplace);
+            ClientGameTestPlayerActions.lookAt(context, top(block));
         }
         ClientGameTestPlayerActions.requireLookingAtBlock(context, block);
         ClientGameTestPlayerActions.click(context, options -> options.keyUse);
