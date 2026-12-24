@@ -39,8 +39,8 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Photographs trimmed skates on a mannequin and compares every pixel of the pattern's texture with
- * the place on the boot where it belongs.
+ * Photographs trimmed skates on a mannequin and compares the pattern's texture on the front, the
+ * back and the outer sides with the place on the boot where it belongs.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
@@ -131,6 +131,14 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
             return;
         }
         this.context = test;
+        final double[] before =
+                test.computeOnClient(
+                        client ->
+                                new double[] {
+                                    client.options.fov().get(),
+                                    client.options.fovEffectScale().get(),
+                                    client.options.glintStrength().get()
+                                });
         test.runOnClient(
                 client -> {
                     // film-setting: not filmed, and the picture's geometry needs a known lens
@@ -145,6 +153,13 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
                     test, "IceSkates trim GameTest", this::checkOnServer);
         } finally {
             this.toggleHud();
+            test.runOnClient(
+                    client -> {
+                        // film-setting: puts back what this test changed
+                        client.options.fov().set((int) before[0]);
+                        client.options.fovEffectScale().set(before[1]);
+                        client.options.glintStrength().set(before[2]);
+                    });
         }
     }
 
