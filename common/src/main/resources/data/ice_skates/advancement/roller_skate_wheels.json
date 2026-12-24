@@ -19,11 +19,18 @@
           }
         ]
       }
+    },
+    "crafted_roller_skate_wheels": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": "ice_skates:roller_skate_wheels"
+      }
     }
   },
   "requirements": [
     [
-      "got_roller_skate_wheel"
+      "got_roller_skate_wheel",
+      "crafted_roller_skate_wheels"
     ]
   ],
   "rewards": {

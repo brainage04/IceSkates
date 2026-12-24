@@ -19,11 +19,18 @@
           }
         ]
       }
+    },
+    "crafted_ice_skate_blades": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": "ice_skates:ice_skate_blades"
+      }
     }
   },
   "requirements": [
     [
-      "got_ice_skate_blade"
+      "got_ice_skate_blade",
+      "crafted_ice_skate_blades"
     ]
   ],
   "rewards": {
