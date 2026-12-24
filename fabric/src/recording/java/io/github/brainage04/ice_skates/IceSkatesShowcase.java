@@ -1078,17 +1078,12 @@ public final class IceSkatesShowcase {
         context.waitFor(
                 client -> client.player.getItemBySlot(EquipmentSlot.FEET).has(DataComponents.TRIM),
                 ACTION_TIMEOUT_TICKS);
+        // From behind and then from the front, as the key goes round.
+        for (int view = 0; view < 2; view++) {
+            ClientGameTestPlayerActions.click(context, options -> options.keyTogglePerspective);
+        }
         rest(context, RESULT_TICKS);
         endStage(context, id);
-
-        context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        context.waitTicks(LOOK_TICKS);
-        final String worn = "trim.worn";
-        startStage(context, worn, "Trim skates", "The trim's metal colors the blades too");
-        ClientGameTestPlayerActions.turnTowards(
-                context, stand.add(4.0D, 2.7D, -4.0D), WIDE_TURN_TICKS);
-        rest(context, RESULT_TICKS);
-        endStage(context, worn);
     }
 
     private static void craftSword(
@@ -1417,12 +1412,15 @@ public final class IceSkatesShowcase {
     private static void pickUpIron(
             final ClientGameTestContext context,
             final TestDedicatedServerContext server,
-            final Vec3 iron) {
-        ClientGameTestPlayerActions.lookLevel(context, iron);
+            final Vec3 iron,
+            final Vec3 next) {
+        final Vec3 aim = next.subtract(iron.add(0.0D, eyeHeight(context), 0.0D));
+        final float pitch =
+                (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
         context.getInput().holdKey(options -> options.keyUp);
         try {
-            // The view keeps sinking while the player slows down, so the picture never stands still.
-            ClientGameTestPlayerActions.startPitchTurn(context, RUN_PITCH, IRON_LOOK_TICKS);
+            // One turn from the iron to the block, which lasts until the player stands still.
+            ClientGameTestPlayerActions.startPitchTurn(context, pitch, IRON_LOOK_TICKS);
             context.waitFor(
                     client ->
                             client.player.position().subtract(iron).horizontalDistance()
@@ -1432,7 +1430,7 @@ public final class IceSkatesShowcase {
             context.getInput().releaseKey(options -> options.keyUp);
         }
         context.waitFor(
-                client -> Math.abs(client.player.getXRot() - RUN_PITCH) < AIMED_DEGREES,
+                client -> Math.abs(client.player.getXRot() - pitch) < AIMED_DEGREES,
                 ACTION_TIMEOUT_TICKS);
         context.waitFor(
                 client -> client.player.getInventory().contains(new ItemStack(Items.IRON_INGOT)),
@@ -1562,7 +1560,16 @@ public final class IceSkatesShowcase {
             final ItemStack... stock) {
         final Vec3 workplace = workshopStand(stripX);
         final boolean walksOverIron = earned.contains("root");
-        final Vec3 stand = walksOverIron ? workplace.add(0.0D, 0.0D, IRON_DISTANCE) : workplace;
+        // On the line through the workplace to the block, so the walk ends in front of it.
+        final Vec3 stand =
+                walksOverIron
+                        ? workplace.add(
+                                workplace
+                                        .subtract(top(block))
+                                        .horizontal()
+                                        .normalize()
+                                        .scale(IRON_DISTANCE))
+                        : workplace;
         server.runOnServer(
                 minecraftServer -> {
                     final ServerPlayer player = player(minecraftServer);
@@ -1587,8 +1594,7 @@ public final class IceSkatesShowcase {
         ClientGameTestPlayerActions.lookAt(context, walksOverIron ? workplace : top(block));
         startStage(context, id, title, subtitle);
         if (walksOverIron) {
-            pickUpIron(context, server, workplace);
-            ClientGameTestPlayerActions.lookAt(context, top(block));
+            pickUpIron(context, server, workplace, top(block));
         }
         ClientGameTestPlayerActions.requireLookingAtBlock(context, block);
         ClientGameTestPlayerActions.click(context, options -> options.keyUse);
