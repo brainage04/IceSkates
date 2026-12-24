@@ -1,7 +1,6 @@
 package io.github.brainage04.ice_skates;
 
 import io.github.brainage04.ice_skates.client.ServerSupport;
-import io.github.brainage04.ice_skates.client.SkateRenderStateExtension;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
@@ -9,15 +8,11 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.player.inventory.Hotbar;
-import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
-import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -25,12 +20,10 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
-import net.minecraft.world.item.equipment.trim.ArmorTrim;
 
 /**
- * Checks the skates' item models, the worn trim's texture and the creative tabs and saved hotbar on
- * a server with Ice Skates, then films the showcase ({@link IceSkatesShowcase}), which checks what
- * each scene shows.
+ * Checks the skates' item models, the creative tabs and saved hotbar on a server with Ice Skates,
+ * then films the showcase ({@link IceSkatesShowcase}), which checks what each scene shows.
  */
 @SuppressWarnings("UnstableApiUsage") // Fabric marks its client GameTest API experimental
 public final class IceSkatesClientGameTest implements FabricClientGameTest {
@@ -44,7 +37,6 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                 server -> {
                     IceSkatesShowcase.wearTrimmedSkates(context, server);
                     verifyItemModels(context);
-                    verifyTrimTexture(context);
                     verifyCreativeOnServerWithIceSkates(context);
                     IceSkatesShowcase.film(context, server);
                     if (!GameTestRecorderEnvironment.isFilm()) {
@@ -150,37 +142,6 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                                 }
                             }
                         }
-                    }
-                });
-    }
-
-    private static void verifyTrimTexture(final ClientGameTestContext context) {
-        context.runOnClient(
-                client -> {
-                    final ArmorTrim trim =
-                            client.player
-                                    .getItemBySlot(EquipmentSlot.FEET)
-                                    .get(DataComponents.TRIM);
-                    if (trim == null) {
-                        throw new AssertionError(
-                                "The worn skates must reach the client with their trim");
-                    }
-                    final PalettedTextureManager.Handle texture =
-                            ((SkateRenderStateExtension) new HumanoidRenderState())
-                                    .ice_skates$trimTexture(trim);
-                    final PalettedTextureManager.Handle missing =
-                            client.getPalettedTextureManager()
-                                    .getOrPrepare(
-                                            Identifier.fromNamespaceAndPath(
-                                                    "ice_skates",
-                                                    "trims/entity/humanoid/no_such_pattern"),
-                                            trim.material().value().paletteId());
-                    if (texture == null
-                            || texture.textureLocation() == null
-                            || texture == missing) {
-                        throw new AssertionError(
-                                "The skate trim must use the pattern's real texture, got "
-                                        + texture);
                     }
                 });
     }

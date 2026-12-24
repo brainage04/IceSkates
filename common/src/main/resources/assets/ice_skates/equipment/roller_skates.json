@@ -11,5 +11,13 @@
         "texture": "ice_skates:roller_skates_overlay"
       }
     ]
-  }
+  },
+  "trim_overrides": [
+    {
+      "palette": "minecraft:trim/iron_darker",
+      "when": {
+        "material": "minecraft:iron"
+      }
+    }
+  ]
 }
