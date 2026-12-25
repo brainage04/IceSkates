@@ -1249,6 +1249,8 @@ public final class IceSkatesShowcase {
         try {
             speedometer.tickUntil(client -> isInReach(client, spiderId));
             ClientGameTestPlayerActions.attackEntity(context, spiderId);
+            // The two advancements take three lines of chat, up to where the speed stands.
+            speedometer.hide();
             awaitEarned(context, server, speedometer, earned);
             endStage(context, id);
         } finally {
@@ -1284,7 +1286,6 @@ public final class IceSkatesShowcase {
                     client ->
                             client.player.getZ() < RUN_Z - BOW_TARGET_DISTANCE + BOW_SHOT_DISTANCE);
             input.releaseKey(options -> options.keyUse);
-            // The two advancements take three lines of chat, up to where the speed stands.
             speedometer.hide();
             awaitEarned(context, server, speedometer, earned);
             endStage(context, id);
