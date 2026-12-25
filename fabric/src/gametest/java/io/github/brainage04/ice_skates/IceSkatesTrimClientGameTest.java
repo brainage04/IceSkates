@@ -157,6 +157,7 @@ public final class IceSkatesTrimClientGameTest implements FabricClientGameTest {
                     client -> {
                         // film-setting: puts back what this test changed
                         client.options.fov().set((int) before[0]);
+                        // film-setting: puts back what this test changed
                         client.options.fovEffectScale().set(before[1]);
                         client.options.glintStrength().set(before[2]);
                     });
