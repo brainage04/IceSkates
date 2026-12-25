@@ -5,14 +5,19 @@ import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestServers;
 import io.github.brainage04.minecraftmodconventions.GameTestRecorderEnvironment;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.player.inventory.Hotbar;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTab;
@@ -45,7 +50,15 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                     verifyCreativeOnServerWithIceSkates(context);
                     IceSkatesShowcase.film(context, server);
                     if (!GameTestRecorderEnvironment.isFilm()) {
-                        IceSkatesShowcase.checkRunsFromRest(context, server);
+                        final Set<Identifier> heard =
+                                soundsDuring(
+                                        context,
+                                        () -> IceSkatesShowcase.checkRunsFromRest(context, server));
+                        if (!heard.contains(ModSounds.SKATE.location())
+                                || heard.contains(SoundEvents.BOAT_PADDLE_LAND.location())) {
+                            throw new AssertionError(
+                                    "Skaters must be heard skating, not rowing: " + heard);
+                        }
                         IceSkatesShowcase.checkSkatesMatchBoat(context, server);
                     }
                 });
@@ -104,6 +117,19 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                                 "A saved hotbar must keep its skates, got " + restored);
                     }
                 });
+    }
+
+    private static Set<Identifier> soundsDuring(
+            final ClientGameTestContext context, final Runnable action) {
+        final Set<Identifier> heard = ConcurrentHashMap.newKeySet();
+        final SoundEventListener listener = (sound, _, _) -> heard.add(sound.getIdentifier());
+        context.runOnClient(client -> client.getSoundManager().addListener(listener));
+        try {
+            action.run();
+        } finally {
+            context.runOnClient(client -> client.getSoundManager().removeListener(listener));
+        }
+        return heard;
     }
 
     private static void verifySkatingSound(final ClientGameTestContext context) {
