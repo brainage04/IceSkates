@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.WalkAnimationState;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +40,11 @@ public abstract class LivingEntityMixin extends EntityMixin {
 
     @Shadow
     protected abstract float getAirDrag();
+
+    @Shadow
+    private static float computeModifiedFriction(final float friction, final float modifier) {
+        throw new AssertionError();
+    }
 
     /**
      * The friction of the surface the skater last skated on. A skater that leaves the ground keeps
@@ -82,6 +88,7 @@ public abstract class LivingEntityMixin extends EntityMixin {
                             new DustParticleOptions(ice_skates$ROLLER_PARTICLE_COLOR, 1.0F));
                 }
 
+                friction = ice_skates$modifiedFriction(player, friction);
                 this.ice_skates$takeOffFriction = friction;
             }
 
@@ -143,6 +150,26 @@ public abstract class LivingEntityMixin extends EntityMixin {
         } else {
             this.ice_skates$takeOffFriction = Float.NaN;
         }
+    }
+
+    /**
+     * The share of its speed a skater keeps on a surface, with the player's friction_modifier and
+     * air_drag_modifier. Skates leave out vanilla's air drag. A modifier that makes the surface
+     * more slippery brings it back, or the top speed would have no limit, but never slows a skater.
+     */
+    @Unique
+    private static float ice_skates$modifiedFriction(final Player player, final float friction) {
+        final float modified =
+                computeModifiedFriction(
+                        friction, (float) player.getAttributeValue(Attributes.FRICTION_MODIFIER));
+        if (modified <= friction) {
+            return modified;
+        }
+        final float airDrag =
+                computeModifiedFriction(
+                        LivingEntity.BASE_HORIZONTAL_AIR_DRAG,
+                        (float) player.getAttributeValue(Attributes.AIR_DRAG_MODIFIER));
+        return Math.max(friction, modified * airDrag);
     }
 
     @Unique
