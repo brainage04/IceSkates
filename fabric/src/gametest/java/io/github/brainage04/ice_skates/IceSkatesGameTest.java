@@ -60,6 +60,11 @@ public class IceSkatesGameTest {
     }
 
     @GameTest
+    public void onlySkatingCountsAsDistanceSkated(final GameTestHelper context) {
+        IceSkatesGameTests.onlySkatingCountsAsDistanceSkated(context);
+    }
+
+    @GameTest
     public void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {
         IceSkatesGameTests.combatAdvancementsSeparateMeleeAndArrows(context);
     }

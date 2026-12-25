@@ -2,6 +2,7 @@ package io.github.brainage04.ice_skates;
 
 import com.mojang.logging.LogUtils;
 import io.github.brainage04.ice_skates.item.ModItems;
+import io.github.brainage04.ice_skates.stats.ModStats;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -559,6 +560,21 @@ public final class IceSkatesGameTests {
                         .toList();
         context.assertTrue(
                 untaught.isEmpty(), "The recipe book must teach every recipe, but not " + untaught);
+        context.succeed();
+    }
+
+    public static void onlySkatingCountsAsDistanceSkated(final GameTestHelper context) {
+        final ServerPlayer player = newPlayer(context, ModItems.iceSkates());
+        resetPlayer(context, player, Blocks.BLUE_ICE);
+        player.checkMovementStatistics(0, 0, 1);
+        context.assertTrue(
+                player.getStats().getValue(ModStats.skateOneCm()) == 100,
+                "One block on ice skates must count as 100 centimetres skated");
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+        player.checkMovementStatistics(0, 0, 1);
+        context.assertTrue(
+                player.getStats().getValue(ModStats.skateOneCm()) == 100,
+                "Walking must not count as distance skated");
         context.succeed();
     }
 

@@ -1,6 +1,7 @@
 package io.github.brainage04.ice_skates;
 
 import io.github.brainage04.ice_skates.item.ModItems;
+import io.github.brainage04.ice_skates.stats.ModStats;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.api.ModInitializer;
@@ -15,6 +16,12 @@ public final class IceSkates implements ModInitializer {
     @Override
     public void onInitialize() {
         ModItems.initialize(IceSkates::registerItem);
+        ModStats.initialize(IceSkates::registerStat);
+        ModStats.registerFormatter();
+    }
+
+    private static void registerStat(final Identifier id) {
+        Registry.register(BuiltInRegistries.CUSTOM_STAT, id, id);
     }
 
     private static Supplier<Item> registerItem(
