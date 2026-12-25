@@ -1,0 +1,11 @@
+{
+  "skate": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.boat.paddle_land",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.ice_skates.skate"
+  }
+}

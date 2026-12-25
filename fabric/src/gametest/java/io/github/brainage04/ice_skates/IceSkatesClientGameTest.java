@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.player.inventory.Hotbar;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
@@ -38,6 +39,7 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                 server -> server.runOnServer(IceSkatesShowcase::buildStage),
                 server -> {
                     IceSkatesShowcase.wearTrimmedSkates(context, server);
+                    verifySkatingSound(context);
                     verifyItemModels(context);
                     verifyTrimReachesClient(context);
                     verifyCreativeOnServerWithIceSkates(context);
@@ -100,6 +102,22 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
                     if (!restored.is(ModItems.iceSkates())) {
                         throw new AssertionError(
                                 "A saved hotbar must keep its skates, got " + restored);
+                    }
+                });
+    }
+
+    private static void verifySkatingSound(final ClientGameTestContext context) {
+        context.runOnClient(
+                client -> {
+                    final WeighedSoundEvents skating =
+                            client.getSoundManager().getSoundEvent(ModSounds.SKATE.location());
+                    if (skating == null || !skating.getSubtitle().getString().equals("Skating")) {
+                        throw new AssertionError("Skating needs its own subtitle");
+                    }
+                    final String file =
+                            skating.getSound(RandomSource.create(0)).getLocation().getPath();
+                    if (!file.startsWith("entity/boat/paddle_land")) {
+                        throw new AssertionError("Skating must sound like a paddle, got " + file);
                     }
                 });
     }

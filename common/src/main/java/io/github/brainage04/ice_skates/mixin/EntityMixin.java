@@ -1,8 +1,8 @@
 package io.github.brainage04.ice_skates.mixin;
 
+import io.github.brainage04.ice_skates.ModSounds;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -67,7 +67,7 @@ public abstract class EntityMixin {
         ci.cancel();
 
         if (this.ice_skates$ticksSinceLastStep > ice_skates$DELAY_BETWEEN_FOOTSTEPS) {
-            self.playSound(SoundEvents.BOAT_PADDLE_LAND);
+            self.playSound(ModSounds.SKATE);
             this.ice_skates$ticksSinceLastStep = 0;
         }
     }
