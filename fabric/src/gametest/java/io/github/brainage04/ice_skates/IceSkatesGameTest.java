@@ -60,6 +60,11 @@ public class IceSkatesGameTest {
     }
 
     @GameTest
+    public void snowyChestsHoldSkateBlades(final GameTestHelper context) {
+        IceSkatesGameTests.snowyChestsHoldSkateBlades(context);
+    }
+
+    @GameTest
     public void combatAdvancementsSeparateMeleeAndArrows(final GameTestHelper context) {
         IceSkatesGameTests.combatAdvancementsSeparateMeleeAndArrows(context);
     }

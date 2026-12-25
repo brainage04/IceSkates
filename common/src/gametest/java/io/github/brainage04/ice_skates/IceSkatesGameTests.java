@@ -2,6 +2,7 @@ package io.github.brainage04.ice_skates;
 
 import com.mojang.logging.LogUtils;
 import io.github.brainage04.ice_skates.item.ModItems;
+import io.github.brainage04.ice_skates.loot.ModLoot;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -45,6 +46,10 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -104,6 +109,9 @@ public final class IceSkatesGameTests {
 
     /** Vanilla's vertical drag on a falling player, {@code LivingEntity.getAirDrag}. */
     private static final double VERTICAL_AIR_DRAG = 0.98;
+
+    /** Chests opened for the loot test. All miss a one in ten chance once in 5 * 10^11 runs. */
+    private static final int OPENED_CHESTS = 256;
 
     private IceSkatesGameTests() {}
 
@@ -559,6 +567,29 @@ public final class IceSkatesGameTests {
                         .toList();
         context.assertTrue(
                 untaught.isEmpty(), "The recipe book must teach every recipe, but not " + untaught);
+        context.succeed();
+    }
+
+    public static void snowyChestsHoldSkateBlades(final GameTestHelper context) {
+        final ServerLevel level = context.getLevel();
+        final LootParams params =
+                new LootParams.Builder(level)
+                        .withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+                        .create(LootContextParamSets.CHEST);
+        for (ResourceKey<LootTable> key :
+                List.of(ModLoot.IGLOO_CHEST, ModLoot.VILLAGE_SNOWY_HOUSE)) {
+            final LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
+            int chestsWithBlades = 0;
+            for (int seed = 0; seed < OPENED_CHESTS; seed++) {
+                if (table.getRandomItems(params, seed).stream()
+                        .anyMatch(stack -> stack.is(ModItems.iceSkateBlades()))) {
+                    chestsWithBlades++;
+                }
+            }
+            context.assertTrue(
+                    chestsWithBlades > 0 && chestsWithBlades < OPENED_CHESTS / 2,
+                    "Some " + key.identifier() + " must hold blades, not " + chestsWithBlades);
+        }
         context.succeed();
     }
 

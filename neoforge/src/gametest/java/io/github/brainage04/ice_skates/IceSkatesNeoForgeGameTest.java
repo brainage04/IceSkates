@@ -64,6 +64,10 @@ public final class IceSkatesNeoForgeGameTest {
                 () -> IceSkatesGameTests::craftedPartsEarnTheirAdvancementOnTheCursor);
         event.register(
                 BuiltInRegistries.TEST_FUNCTION.key(),
+                IceSkatesCommon.id("snowy_chests_hold_skate_blades"),
+                () -> IceSkatesGameTests::snowyChestsHoldSkateBlades);
+        event.register(
+                BuiltInRegistries.TEST_FUNCTION.key(),
                 IceSkatesCommon.id("combat_advancements_separate_melee_and_arrows"),
                 () -> IceSkatesGameTests::combatAdvancementsSeparateMeleeAndArrows);
     }
