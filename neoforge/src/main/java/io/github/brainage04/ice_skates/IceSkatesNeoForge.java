@@ -1,6 +1,7 @@
 package io.github.brainage04.ice_skates;
 
 import io.github.brainage04.ice_skates.item.ModItems;
+import io.github.brainage04.ice_skates.loot.ModLoot;
 import io.github.brainage04.ice_skates.stats.ModStats;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -10,6 +11,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.LootTableLoadEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -22,6 +25,7 @@ public final class IceSkatesNeoForge {
         ModItems.initialize(IceSkatesNeoForge::registerItem);
         ITEMS.register(modBus);
         modBus.addListener(IceSkatesNeoForge::registerStats);
+        NeoForge.EVENT_BUS.addListener(IceSkatesNeoForge::onLootTableLoad);
     }
 
     private static void registerStats(final RegisterEvent event) {
@@ -31,6 +35,12 @@ public final class IceSkatesNeoForge {
                     helper.register(ModStats.SKATE_ONE_CM, ModStats.SKATE_ONE_CM);
                     ModStats.skateOneCm();
                 });
+    }
+
+    private static void onLootTableLoad(final LootTableLoadEvent event) {
+        if (ModLoot.isTarget(event.getKey())) {
+            event.getTable().addPool(ModLoot.skatesPool());
+        }
     }
 
     private static Supplier<Item> registerItem(
