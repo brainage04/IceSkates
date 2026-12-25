@@ -1,0 +1,44 @@
+{
+  "display": {
+    "icon": {
+      "id": "ice_skates:roller_skate_wheels",
+      "count": 1
+    },
+    "title": "Roller Skate Wheels",
+    "description": "Craft a Roller Skate Wheel",
+    "frame": "goal"
+  },
+  "parent": "ice_skates:root",
+  "criteria": {
+    "got_roller_skate_wheel": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "ice_skates:roller_skate_wheels"
+          }
+        ]
+      }
+    },
+    "crafted_roller_skate_wheels": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipes": "ice_skates:roller_skate_wheels"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "got_roller_skate_wheel",
+      "crafted_roller_skate_wheels"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "ice_skates:roller_skates",
+      "ice_skates:roller_skates_alternative"
+    ],
+    "experience": 250
+  },
+  "sends_telemetry_event": true
+}

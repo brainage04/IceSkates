@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "Adds craftable ice skates, roller skates and ice swords",
+  "authors": ["brainage04"],
+  "contact": {"homepage": "https://github.com/brainage04/IceSkates", "sources": "https://github.com/brainage04/IceSkates", "issues": "https://github.com/brainage04/IceSkates/issues"},
+  "license": "MIT",
+  "icon": "assets/ice_skates/icon.png",
+  "environment": "*",
+  "entrypoints": {"main": ["io.github.brainage04.ice_skates.IceSkates"], "client": ["io.github.brainage04.ice_skates.IceSkatesClient"]},
+  "mixins": ["ice_skates.mixins.json"],
+  "depends": {"fabricloader": ">=0.19.5", "minecraft": "~${minecraft_version}", "java": ">=${java_version}", "fabric-api": "*"},
+  "accessWidener": "ice_skates.accesswidener"
+}

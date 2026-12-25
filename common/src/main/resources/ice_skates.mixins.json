@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "io.github.brainage04.ice_skates.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "GameRendererMixin",
+    "HotbarMixin",
+    "HumanoidArmorLayerMixin",
+    "HumanoidRenderStateMixin",
+    "LivingEntityRendererMixin",
+    "MultiPlayerGameModeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "mixins": [
+    "EntityMixin",
+    "ServerPlayerMixin",
+    "LivingEntityMixin"
+  ]
+}
