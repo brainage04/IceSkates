@@ -2,6 +2,7 @@ package io.github.brainage04.ice_skates;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.ice_skates.item.ModItems;
+import io.github.brainage04.ice_skates.stats.ModStats;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestAdvancements;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
@@ -27,7 +28,11 @@ import net.minecraft.SharedConstants;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
@@ -398,6 +403,7 @@ public final class IceSkatesShowcase {
                 "Ice Skates on ice and packed ice",
                 "The same top speed on both",
                 ICE_SPEED);
+        showDistance(context);
         run(
                 context,
                 server,
@@ -919,6 +925,64 @@ public final class IceSkatesShowcase {
                         ? new ItemStack(boots)
                         : trimmed(player, boots, RUN_TRIMS.get(laneX)));
         teleport(player, runStart(laneX), RUN_PITCH);
+    }
+
+    private static void showDistance(final ClientGameTestContext context) {
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(PauseScreen.class);
+        context.clickScreenButton("gui.stats");
+        context.waitForScreen(StatsScreen.class);
+        context.waitFor(
+                client ->
+                        client.player.getStats().getValue(ModStats.skateOneCm()) > 0
+                                && client.gui.screen().children().stream()
+                                        .anyMatch(ObjectSelectionList.class::isInstance),
+                LOAD_TIMEOUT_TICKS);
+        ClientGameTestMouse.glideTo(
+                context,
+                context.computeOnClient(
+                        client ->
+                                new Vec2(
+                                        client.gui.screen().width / 2F,
+                                        client.gui.screen().height / 2F)));
+        final String id = "distance";
+        startStage(context, id, "Distance Skated", "Only ice skates count");
+        for (int tick = 0; tick < ACTION_TIMEOUT_TICKS; tick++) {
+            if (context.computeOnClient(IceSkatesShowcase::distanceVisible)) {
+                break;
+            }
+            context.getInput().scroll(-2);
+            context.waitTick();
+        }
+        check(
+                context.computeOnClient(IceSkatesShowcase::distanceVisible),
+                "Missing skating distance");
+        rest(context, LOOK_TICKS);
+        endStage(context, id);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(PauseScreen.class);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitFor(client -> client.gui.screen() == null, ACTION_TIMEOUT_TICKS);
+    }
+
+    private static boolean distanceVisible(final Minecraft client) {
+        final int distance = client.player.getStats().getValue(ModStats.skateOneCm());
+        final String row =
+                Component.translatable("stat.ice_skates.skate_one_cm").getString()
+                        + " "
+                        + ModStats.skateOneCm().format(distance);
+        for (final GuiEventListener widget : client.gui.screen().children()) {
+            if (widget instanceof ObjectSelectionList<?> list) {
+                for (final ObjectSelectionList.Entry<?> entry : list.children()) {
+                    if (entry.getY() >= list.getY()
+                            && entry.getY() < list.getY() + list.getHeight() / 2
+                            && entry.getNarration().getString().contains(row)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static void craftIceSkates(
