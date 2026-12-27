@@ -19,7 +19,7 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 
 ### Skate mechanics
 
-- Both skates have iron boots' protection and durability, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armour trims, whose material also colours the blades of ice skates and the wheel frames of roller skates
+- Both skates have iron boots' protection and durability, and can be dyed in a crafting table, washed clean in a cauldron, enchanted, and used with armor trims, whose material also colors the blades of ice skates and the wheel frames of roller skates
 - On ice, packed ice and blue ice, ice skates are exactly as fast as a boat
 - Moving on the ground in skates costs no hunger, but fighting, mining, taking damage and healing still do
 - Ice skate blades are 3 sticks over 3 iron ingots, and roller skate wheels are 4 leather and 4 iron ingots around 1 stick
