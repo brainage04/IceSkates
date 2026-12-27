@@ -3,6 +3,7 @@ package io.github.brainage04.ice_skates;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.brainage04.ice_skates.item.ModItems;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
+import io.github.brainage04.minecraftmodconventions.ClientGameTestAdvancements;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestCrafting;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestMouse;
 import io.github.brainage04.minecraftmodconventions.ClientGameTestPlayerActions;
@@ -484,6 +485,10 @@ public final class IceSkatesShowcase {
         fightWithBow(context, server);
         fightWithSpear(context, server);
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+        startStage(context, "advancements", "Ice Skates advancements", "From iron to spear combat");
+        ClientGameTestStages.allowNewStart(context, "Review the rewards where the spear run ended");
+        ClientGameTestAdvancements.show(context, IceSkatesCommon.MOD_ID);
+        endStage(context, "advancements");
     }
 
     /** Leaves only air around the platform, so that no part of the view loads during a scene. */
@@ -630,6 +635,8 @@ public final class IceSkatesShowcase {
         }
         speedometer.forgetReadings();
         startStage(context, id, title, subtitle);
+        ClientGameTestStages.allowNewStart(context, "Start at speed on the lane for this run");
+        ClientGameTestStages.allowWalk(context, "Keep moving at top speed for the measurement");
         return speedometer;
     }
 
@@ -989,6 +996,7 @@ public final class IceSkatesShowcase {
                                 "The skates must be dyed"));
         checkEarned(context, server, List.of("skate_in_style"));
         rest(context, SHOWN_TICKS);
+        ClientGameTestStages.allowTurn(context, "Face the cauldron to wash the dyed skates");
         ClientGameTestPlayerActions.turnTowards(context, top(cauldron()), WIDE_TURN_TICKS);
         ClientGameTestPlayerActions.requireLookingAtBlock(context, cauldron());
         ClientGameTestPlayerActions.click(context, options -> options.keyUse);
@@ -1092,6 +1100,7 @@ public final class IceSkatesShowcase {
         ClientGameTestWaits.waitForRenderSettled(context, MOVED_IDLE_TICKS, LOAD_TIMEOUT_TICKS);
         final String worn = "trim.worn";
         startStage(context, worn, "Wear trimmed skates", "The trim shows on the boots and blades");
+        ClientGameTestStages.allowNewStart(context, "Show the worn trim instead of the table");
         ClientGameTestPlayerActions.click(context, options -> options.keyUse);
         context.waitFor(
                 client -> client.player.getItemBySlot(EquipmentSlot.FEET).has(DataComponents.TRIM),
@@ -1156,6 +1165,7 @@ public final class IceSkatesShowcase {
                                 && isCharged(client),
                 LOAD_TIMEOUT_TICKS);
         startStage(context, id, title, subtitle);
+        ClientGameTestStages.allowNewStart(context, "Compare sword damage within melee reach");
         for (int hit = 1; hit <= SWORD_HITS; hit++) {
             final int expected = expectedDamage.get(hit - 1);
             context.waitFor(
@@ -1244,6 +1254,8 @@ public final class IceSkatesShowcase {
                 id,
                 "Fight on skates: sword",
                 "The first hit and first kill earn advancements");
+        ClientGameTestStages.allowNewStart(context, "Start on the ice facing the spider");
+        ClientGameTestStages.allowWalk(context, "Skate into sword range of the spider");
         final Speedometer speedometer = new Speedometer(context);
         holdSprint(context.getInput());
         try {
@@ -1609,7 +1621,10 @@ public final class IceSkatesShowcase {
         arrive(context, stand, CameraType.FIRST_PERSON, 0.0F);
         ClientGameTestPlayerActions.lookAt(context, walksOverIron ? workplace : top(block));
         startStage(context, id, title, subtitle);
+        ClientGameTestStages.allowNewStart(context, "Face the workstation for this recipe");
         if (walksOverIron) {
+            ClientGameTestStages.allowWalk(context, "Pick up the iron for the first advancement");
+            ClientGameTestStages.allowTurn(context, "Look up from the iron to the crafting table");
             pickUpIron(context, server, workplace, top(block));
         }
         ClientGameTestPlayerActions.requireLookingAtBlock(context, block);
