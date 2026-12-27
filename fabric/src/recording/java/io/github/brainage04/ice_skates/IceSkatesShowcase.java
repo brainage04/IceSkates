@@ -1026,7 +1026,8 @@ public final class IceSkatesShowcase {
         context.waitForScreen(ContainerScreen.class);
         context.waitFor(client -> bladeSlot(client) >= 0, ACTION_TIMEOUT_TICKS);
         ClientGameTestMouse.glideTo(
-                context, slotCentre(context, context.computeOnClient(IceSkatesShowcase::bladeSlot)));
+                context,
+                slotCentre(context, context.computeOnClient(IceSkatesShowcase::bladeSlot)));
         rest(context, LOOK_TICKS);
         endStage(context, id);
         context.getInput().pressKey(options -> options.keyInventory);
