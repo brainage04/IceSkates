@@ -484,9 +484,12 @@ public final class IceSkatesShowcase {
         fightWithSword(context, server);
         fightWithBow(context, server);
         fightWithSpear(context, server);
-        context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+
+        final Vec3 stand = runStart(ROAD_X);
+        server.runOnServer(minecraftServer -> teleport(player(minecraftServer), stand, RUN_PITCH));
+        arrive(context, stand, CameraType.FIRST_PERSON, RUN_PITCH);
         startStage(context, "advancements", "Ice Skates advancements", "From iron to spear combat");
-        ClientGameTestStages.allowNewStart(context, "Review the rewards where the spear run ended");
+        ClientGameTestStages.allowNewStart(context, "Stop on the road before opening advancements");
         ClientGameTestAdvancements.show(context, IceSkatesCommon.MOD_ID);
         endStage(context, "advancements");
     }
