@@ -48,6 +48,11 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -107,6 +112,10 @@ public final class IceSkatesGameTests {
 
     /** Vanilla's vertical drag on a falling player, {@code LivingEntity.getAirDrag}. */
     private static final double VERTICAL_AIR_DRAG = 0.98;
+
+    private static final int OPENED_CHESTS = 1000;
+    private static final int MIN_CHESTS_WITH_BLADES = 70;
+    private static final int MAX_CHESTS_WITH_BLADES = 130;
 
     private IceSkatesGameTests() {}
 
@@ -585,6 +594,41 @@ public final class IceSkatesGameTests {
         context.assertTrue(
                 player.getStats().getValue(Stats.CUSTOM, skating) == 100,
                 "Air travel, roller skating and walking must not count as distance skated");
+        context.succeed();
+    }
+
+    public static void snowyChestsHoldSkateBlades(final GameTestHelper context) {
+        final ServerLevel level = context.getLevel();
+        final LootParams params =
+                new LootParams.Builder(level)
+                        .withParameter(LootContextParams.ORIGIN, Vec3.ZERO)
+                        .create(LootContextParamSets.CHEST);
+        for (final ResourceKey<LootTable> key :
+                List.of(
+                        BuiltInLootTables.IGLOO_CHEST,
+                        BuiltInLootTables.VILLAGE_SNOWY_HOUSE,
+                        BuiltInLootTables.VILLAGE_PLAINS_HOUSE)) {
+            final LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
+            int chestsWithBlades = 0;
+            for (int seed = 1; seed <= OPENED_CHESTS; seed++) {
+                int blades = 0;
+                for (final ItemStack stack : table.getRandomItems(params, seed)) {
+                    if (stack.is(ModItems.iceSkateBlades())) {
+                        blades += stack.getCount();
+                    }
+                }
+                if (blades != 0) {
+                    context.assertTrue(blades == 2, "A chest must hold a pair of blades");
+                    chestsWithBlades++;
+                }
+            }
+            context.assertTrue(
+                    key.equals(BuiltInLootTables.VILLAGE_PLAINS_HOUSE)
+                            ? chestsWithBlades == 0
+                            : chestsWithBlades >= MIN_CHESTS_WITH_BLADES
+                                    && chestsWithBlades <= MAX_CHESTS_WITH_BLADES,
+                    key.identifier() + " held blades in " + chestsWithBlades + " chests");
+        }
         context.succeed();
     }
 

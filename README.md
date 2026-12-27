@@ -24,6 +24,7 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 - Moving on the ground in skates costs no hunger, but fighting, mining, taking damage and healing still do
 - Ice skate blades are 3 sticks over 3 iron ingots, and roller skate wheels are 4 leather and 4 iron ingots around 1 stick
 - The Statistics screen shows the distance skated on ice skates
+- One in ten chests in igloos and snowy village houses holds ice skate blades
 - Seamless integration with vanilla advancements and crafting
 
 ## Requirements

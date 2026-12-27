@@ -1,10 +1,12 @@
 package io.github.brainage04.ice_skates;
 
 import io.github.brainage04.ice_skates.item.ModItems;
+import io.github.brainage04.ice_skates.loot.ModLoot;
 import io.github.brainage04.ice_skates.stats.ModStats;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +21,12 @@ public final class IceSkates implements ModInitializer {
         Registry.register(
                 BuiltInRegistries.CUSTOM_STAT, ModStats.SKATE_ONE_CM, ModStats.SKATE_ONE_CM);
         ModStats.skateOneCm();
+        LootTableEvents.MODIFY.register(
+                (key, tableBuilder, source, _) -> {
+                    if (source.isBuiltin() && ModLoot.isTarget(key)) {
+                        tableBuilder.pool(ModLoot.skatesPool());
+                    }
+                });
     }
 
     private static Supplier<Item> registerItem(

@@ -33,6 +33,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
@@ -80,10 +81,12 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec2;
@@ -448,6 +451,7 @@ public final class IceSkatesShowcase {
                 ROLLER_SPEED);
         checkFood(server, FULL_FOOD);
 
+        openIglooChest(context, server);
         craftIceSkates(context, server);
         craftRollerSkates(context, server);
         dyeAndWash(context, server);
@@ -983,6 +987,61 @@ public final class IceSkatesShowcase {
             }
         }
         return false;
+    }
+
+    private static final int CHEST_SEED_LIMIT = 100;
+
+    private static void openIglooChest(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        final BlockPos pos = workshop(ICE_X).east(WORKSHOP_SIDE * 2);
+        final Vec3 stand = workshopStand(ICE_X);
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    reset(player);
+                    teleport(player, stand, 0.0F);
+                    final ServerLevel level = player.level();
+                    level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+                    final ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(pos);
+                    for (int seed = 1; seed <= CHEST_SEED_LIMIT; seed++) {
+                        chest.clearContent();
+                        chest.setLootTable(BuiltInLootTables.IGLOO_CHEST, seed);
+                        if (chest.countItem(ModItems.iceSkateBlades()) == 2) {
+                            return;
+                        }
+                    }
+                    throw new AssertionError("No igloo chest held a pair of blades");
+                });
+        arrive(context, stand, CameraType.FIRST_PERSON, 0.0F);
+        ClientGameTestPlayerActions.lookAt(context, top(pos));
+        final String id = "igloo";
+        startStage(
+                context,
+                id,
+                "Ice Skate Blades",
+                "In one in ten igloo and snowy village house chests");
+        ClientGameTestStages.allowNewStart(context, "Face the igloo chest");
+        ClientGameTestPlayerActions.requireLookingAtBlock(context, pos);
+        ClientGameTestPlayerActions.click(context, options -> options.keyUse);
+        context.waitForScreen(ContainerScreen.class);
+        context.waitFor(client -> bladeSlot(client) >= 0, ACTION_TIMEOUT_TICKS);
+        ClientGameTestMouse.glideTo(
+                context,
+                slotCentre(context, context.computeOnClient(IceSkatesShowcase::bladeSlot)));
+        rest(context, LOOK_TICKS);
+        endStage(context, id);
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitFor(client -> client.gui.screen() == null, ACTION_TIMEOUT_TICKS);
+    }
+
+    private static int bladeSlot(final Minecraft client) {
+        for (final Slot slot : client.player.containerMenu.slots) {
+            if (slot.container != client.player.getInventory()
+                    && slot.getItem().is(ModItems.iceSkateBlades())) {
+                return slot.index;
+            }
+        }
+        return -1;
     }
 
     private static void craftIceSkates(
