@@ -33,6 +33,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.inventory.ContainerInput;
@@ -116,6 +118,7 @@ public final class IceSkatesGameTests {
     private static final int OPENED_CHESTS = 1000;
     private static final int MIN_CHESTS_WITH_BLADES = 70;
     private static final int MAX_CHESTS_WITH_BLADES = 130;
+    private static final double COAST_SPEED = 0.2;
 
     private IceSkatesGameTests() {}
 
@@ -249,6 +252,15 @@ public final class IceSkatesGameTests {
                 }
                 previous = tick;
             }
+            final double launch = coast(context, player, skate.surface());
+            player.setOnGround(false);
+            player.getAttribute(Attributes.AIR_DRAG_MODIFIER).setBaseValue(2);
+            player.travel(Vec3.ZERO);
+            final double expected = launch * friction * LivingEntity.BASE_HORIZONTAL_AIR_DRAG;
+            context.assertTrue(
+                    Math.abs(player.getDeltaMovement().x - expected) < SPEED_TOLERANCE,
+                    skate.name() + " must respond to a change in air drag after takeoff");
+            player.getAttribute(Attributes.AIR_DRAG_MODIFIER).setBaseValue(1);
         }
         context.succeed();
     }
@@ -632,6 +644,47 @@ public final class IceSkatesGameTests {
         context.succeed();
     }
 
+    public static void skatesFollowTheFrictionAttributes(final GameTestHelper context) {
+        final float airDrag = LivingEntity.BASE_HORIZONTAL_AIR_DRAG;
+        for (final Item skates : List.of(ModItems.iceSkates(), ModItems.rollerSkates())) {
+            final ServerPlayer player = newPlayer(context, skates);
+            final float own =
+                    skates == ModItems.iceSkates()
+                            ? Blocks.STONE.getFriction()
+                            : PlayerUtils.ROLLER_SKATE_FRICTION;
+            verifyCoastShare(context, player, 1, 1, own);
+            verifyCoastShare(context, player, 2, 1, 1 - (1 - own) * 2);
+            verifyCoastShare(context, player, 0, 1, Math.max(own, airDrag));
+            verifyCoastShare(context, player, 0, 2, Math.max(own * airDrag, 1 - (1 - airDrag) * 2));
+            verifyCoastShare(context, player, 0.5, 20, 0);
+            verifyCoastShare(context, player, 1, 2, own * airDrag);
+            verifyCoastShare(context, player, 0, 0, 1);
+        }
+        context.succeed();
+    }
+
+    /** The share of its speed that a skater on stone keeps in a tick with these modifiers. */
+    private static void verifyCoastShare(
+            final GameTestHelper context,
+            final ServerPlayer player,
+            final double frictionModifier,
+            final int airDragModifier,
+            final float share) {
+        player.getAttribute(Attributes.FRICTION_MODIFIER).setBaseValue(frictionModifier);
+        player.getAttribute(Attributes.AIR_DRAG_MODIFIER).setBaseValue(airDragModifier);
+        final double kept = coast(context, player, Blocks.STONE) / COAST_SPEED;
+        context.assertTrue(
+                Math.abs(kept - share) < SPEED_TOLERANCE,
+                "With friction "
+                        + frictionModifier
+                        + " and air drag "
+                        + airDragModifier
+                        + " a skater must keep "
+                        + share
+                        + " of its speed, not "
+                        + kept);
+    }
+
     public static void skatesCanBeDyedAndWashed(final GameTestHelper context) {
         final ServerPlayer player = (ServerPlayer) context.makeMockServerPlayer(GameType.CREATIVE);
         context.runBeforeTestEnd(player::discard);
@@ -961,7 +1014,7 @@ public final class IceSkatesGameTests {
     private static double coast(
             final GameTestHelper context, final ServerPlayer player, final Block surface) {
         resetPlayer(context, player, surface);
-        player.setDeltaMovement(new Vec3(0.2, 0, 0));
+        player.setDeltaMovement(new Vec3(COAST_SPEED, 0, 0));
         player.travel(Vec3.ZERO);
         return player.getDeltaMovement().x;
     }

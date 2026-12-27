@@ -175,6 +175,7 @@ public final class IceSkatesShowcase {
     private static final int BOOTS_RUN_TICKS = 10;
     private static final int ROAD_RUN_TICKS = 20;
     private static final String JUMP = "jump";
+    private static final String RESISTANCE = "road.resistance";
     private static final int STOPPED_TICKS = 4;
     private static final int BOARDING_TICKS = 10;
     private static final double STOPPED_SPEED = 0.001D;
@@ -450,6 +451,7 @@ public final class IceSkatesShowcase {
                 "The same speed on every block, and no hunger",
                 ROLLER_SPEED);
         checkFood(server, FULL_FOOD);
+        skateWithExtraResistance(context, server);
 
         openIglooChest(context, server);
         craftIceSkates(context, server);
@@ -636,7 +638,9 @@ public final class IceSkatesShowcase {
             holdSprint(context.getInput());
         }
         final boolean skates = boots != Items.LEATHER_BOOTS;
-        if (skates) {
+        if (id.equals(RESISTANCE)) {
+            speedometer.run(ROAD_RUN_UP_TICKS);
+        } else if (skates) {
             context.runOnClient(client -> skateAtFullSpeed(client.player));
         }
         final int runUp =
@@ -1042,6 +1046,43 @@ public final class IceSkatesShowcase {
             }
         }
         return -1;
+    }
+
+    private static void skateWithExtraResistance(
+            final ClientGameTestContext context, final TestDedicatedServerContext server) {
+        setResistance(context, server, 2);
+        try {
+            run(
+                    context,
+                    server,
+                    ROAD_X,
+                    ModItems.rollerSkates(),
+                    ROAD_RUN_TICKS,
+                    RESISTANCE,
+                    "Roller Skates on the same road",
+                    "Double friction and air drag",
+                    "3.5");
+        } finally {
+            setResistance(context, server, 1);
+        }
+    }
+
+    private static void setResistance(
+            final ClientGameTestContext context,
+            final TestDedicatedServerContext server,
+            final int value) {
+        server.runOnServer(
+                minecraftServer -> {
+                    final ServerPlayer player = player(minecraftServer);
+                    player.getAttribute(Attributes.FRICTION_MODIFIER).setBaseValue(value);
+                    player.getAttribute(Attributes.AIR_DRAG_MODIFIER).setBaseValue(value);
+                });
+        context.waitFor(
+                client ->
+                        client.player.getAttributeValue(Attributes.FRICTION_MODIFIER) == value
+                                && client.player.getAttributeValue(Attributes.AIR_DRAG_MODIFIER)
+                                        == value,
+                LOAD_TIMEOUT_TICKS);
     }
 
     private static void craftIceSkates(

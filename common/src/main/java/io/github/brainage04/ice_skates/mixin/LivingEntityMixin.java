@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.WalkAnimationState;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +40,11 @@ public abstract class LivingEntityMixin extends EntityMixin {
 
     @Shadow
     protected abstract float getAirDrag();
+
+    @Shadow
+    private static float computeModifiedFriction(final float friction, final float modifier) {
+        throw new AssertionError();
+    }
 
     /**
      * The friction of the surface the skater last skated on. A skater that leaves the ground keeps
@@ -85,6 +91,7 @@ public abstract class LivingEntityMixin extends EntityMixin {
                 this.ice_skates$takeOffFriction = friction;
             }
 
+            friction = ice_skates$modifiedFriction(player, friction);
             Vec3 velocity = this.getDeltaMovement();
 
             velocity = new Vec3(velocity.x * friction, velocity.y, velocity.z * friction);
@@ -143,6 +150,25 @@ public abstract class LivingEntityMixin extends EntityMixin {
         } else {
             this.ice_skates$takeOffFriction = Float.NaN;
         }
+    }
+
+    /** Skates already include the default drag in their coasting speed. */
+    @Unique
+    private static float ice_skates$modifiedFriction(final Player player, final float friction) {
+        final float surface =
+                computeModifiedFriction(
+                        friction, (float) player.getAttributeValue(Attributes.FRICTION_MODIFIER));
+        final float dragModifier = (float) player.getAttributeValue(Attributes.AIR_DRAG_MODIFIER);
+        final float defaultDrag = (float) Attributes.AIR_DRAG_MODIFIER.value().getDefaultValue();
+        final float extraDrag =
+                computeModifiedFriction(
+                        LivingEntity.BASE_HORIZONTAL_AIR_DRAG, dragModifier - defaultDrag);
+        if (surface <= friction) {
+            return surface * extraDrag;
+        }
+        final float air =
+                computeModifiedFriction(LivingEntity.BASE_HORIZONTAL_AIR_DRAG, dragModifier);
+        return Math.max(friction * extraDrag, surface * air);
     }
 
     @Unique
