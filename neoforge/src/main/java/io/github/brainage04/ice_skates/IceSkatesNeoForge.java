@@ -17,25 +17,20 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class IceSkatesNeoForge {
     private static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(IceSkatesCommon.MOD_ID);
-    private static final DeferredRegister<Identifier> STATS =
-            DeferredRegister.create(Registries.CUSTOM_STAT, IceSkatesCommon.MOD_ID);
 
     public IceSkatesNeoForge(final IEventBus modBus) {
         ModItems.initialize(IceSkatesNeoForge::registerItem);
         ITEMS.register(modBus);
-        ModStats.initialize(IceSkatesNeoForge::registerStat);
-        STATS.register(modBus);
-        modBus.addListener(
-                RegisterEvent.class,
-                event -> {
-                    if (Registries.CUSTOM_STAT.equals(event.getRegistryKey())) {
-                        ModStats.registerFormatter();
-                    }
-                });
+        modBus.addListener(IceSkatesNeoForge::registerStats);
     }
 
-    private static void registerStat(final Identifier id) {
-        STATS.register(id.getPath(), () -> id);
+    private static void registerStats(final RegisterEvent event) {
+        event.register(
+                Registries.CUSTOM_STAT,
+                helper -> {
+                    helper.register(ModStats.SKATE_ONE_CM, ModStats.SKATE_ONE_CM);
+                    ModStats.skateOneCm();
+                });
     }
 
     private static Supplier<Item> registerItem(

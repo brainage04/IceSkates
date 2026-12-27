@@ -2,29 +2,31 @@ package io.github.brainage04.ice_skates.mixin;
 
 import io.github.brainage04.ice_skates.stats.ModStats;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
-    @Unique private static final double ice_skates$CENTIMETERS_PER_BLOCK = 100.0;
-
-    @Inject(method = "checkMovementStatistics", at = @At("HEAD"))
+    @Redirect(
+            method = "checkMovementStatistics",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/server/level/ServerPlayer;awardStat(Lnet/minecraft/resources/Identifier;I)V"))
     private void checkMovementStatistics$awardSkatingDistance(
-            final double dx, final double dy, final double dz, final CallbackInfo ci) {
-        final ServerPlayer player = (ServerPlayer) (Object) this;
-        if (!PlayerUtils.canSkate(player) || !PlayerUtils.isWearingIceSkates(player)) {
-            return;
-        }
-        final int centimeters =
-                (int) Math.round(Math.hypot(dx, dz) * ice_skates$CENTIMETERS_PER_BLOCK);
-        if (centimeters > 0) {
-            player.awardStat(ModStats.skateOneCm(), centimeters);
+            final ServerPlayer player, final Identifier stat, final int distance) {
+        player.awardStat(stat, distance);
+        if ((stat == Stats.WALK_ONE_CM
+                        || stat == Stats.SPRINT_ONE_CM
+                        || stat == Stats.CROUCH_ONE_CM)
+                && PlayerUtils.isWearingIceSkates(player)
+                && PlayerUtils.canSkate(player)) {
+            player.awardStat(ModStats.skateOneCm(), distance);
         }
     }
 

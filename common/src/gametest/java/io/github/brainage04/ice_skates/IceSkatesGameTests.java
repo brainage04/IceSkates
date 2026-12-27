@@ -2,7 +2,6 @@ package io.github.brainage04.ice_skates;
 
 import com.mojang.logging.LogUtils;
 import io.github.brainage04.ice_skates.item.ModItems;
-import io.github.brainage04.ice_skates.stats.ModStats;
 import io.github.brainage04.ice_skates.util.PlayerUtils;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
@@ -15,15 +14,18 @@ import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -564,17 +566,25 @@ public final class IceSkatesGameTests {
     }
 
     public static void onlySkatingCountsAsDistanceSkated(final GameTestHelper context) {
+        final Identifier skating =
+                BuiltInRegistries.CUSTOM_STAT.getValue(IceSkatesCommon.id("skate_one_cm"));
+        context.assertTrue(skating != null, "The skating statistic is missing");
         final ServerPlayer player = newPlayer(context, ModItems.iceSkates());
         resetPlayer(context, player, Blocks.BLUE_ICE);
         player.checkMovementStatistics(0, 0, 1);
         context.assertTrue(
-                player.getStats().getValue(ModStats.skateOneCm()) == 100,
+                player.getStats().getValue(Stats.CUSTOM, skating) == 100,
                 "One block on ice skates must count as 100 centimetres skated");
+        player.setOnGround(false);
+        player.checkMovementStatistics(0, 0, 1);
+        player.setOnGround(true);
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.rollerSkates()));
+        player.checkMovementStatistics(0, 0, 1);
         player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
         player.checkMovementStatistics(0, 0, 1);
         context.assertTrue(
-                player.getStats().getValue(ModStats.skateOneCm()) == 100,
-                "Walking must not count as distance skated");
+                player.getStats().getValue(Stats.CUSTOM, skating) == 100,
+                "Air travel, roller skating and walking must not count as distance skated");
         context.succeed();
     }
 

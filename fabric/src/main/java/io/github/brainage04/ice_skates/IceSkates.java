@@ -16,12 +16,9 @@ public final class IceSkates implements ModInitializer {
     @Override
     public void onInitialize() {
         ModItems.initialize(IceSkates::registerItem);
-        ModStats.initialize(IceSkates::registerStat);
-        ModStats.registerFormatter();
-    }
-
-    private static void registerStat(final Identifier id) {
-        Registry.register(BuiltInRegistries.CUSTOM_STAT, id, id);
+        Registry.register(
+                BuiltInRegistries.CUSTOM_STAT, ModStats.SKATE_ONE_CM, ModStats.SKATE_ONE_CM);
+        ModStats.skateOneCm();
     }
 
     private static Supplier<Item> registerItem(
