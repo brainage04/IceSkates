@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " # ",
+    "i i"
+  ],
+  "key": {
+    "#": "minecraft:leather_boots",
+    "i": "ice_skates:roller_skate_wheels"
+  },
+  "result": {
+    "id": "ice_skates:roller_skates"
+  }
+}
