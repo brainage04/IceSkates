@@ -1055,6 +1055,7 @@ public final class IceSkatesGameTests {
 
     private static void verifySkatingMovement(final ServerPlayer player) {
         final double startingZ = player.getZ();
+        player.setYRot(0.0F);
         player.setDeltaMovement(Vec3.ZERO);
         player.travel(new Vec3(0.0D, 0.0D, 1.0D));
         if (player.getZ() <= startingZ) {
