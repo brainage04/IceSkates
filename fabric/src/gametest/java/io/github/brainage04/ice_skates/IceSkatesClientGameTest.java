@@ -122,7 +122,7 @@ public final class IceSkatesClientGameTest implements FabricClientGameTest {
     private static Set<Identifier> soundsDuring(
             final ClientGameTestContext context, final Runnable action) {
         final Set<Identifier> heard = ConcurrentHashMap.newKeySet();
-        final SoundEventListener listener = (sound, _, _) -> heard.add(sound.getIdentifier());
+        final SoundEventListener listener = (sound, _, _, _) -> heard.add(sound.getIdentifier());
         context.runOnClient(client -> client.getSoundManager().addListener(listener));
         try {
             action.run();

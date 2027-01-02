@@ -1,0 +1,8 @@
+// Forge deprecates Block.getFriction() in favor of BlockState.getFriction(level, pos, entity).
+afterEvaluate {
+	tasks.named('compileGametestJava', JavaCompile).configure {
+		options.deprecation = false
+		options.compilerArgs.removeAll { it == '-Xlint:deprecation' || it == '-Werror' }
+		options.compilerArgs.add('-Xlint:-deprecation')
+	}
+}

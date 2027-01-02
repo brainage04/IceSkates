@@ -1,6 +1,6 @@
 # IceSkates
 
-IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that adds craftable Ice Skates, Roller Skates, and Ice/Packed Ice/Blue Ice Swords.
+IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.4.1 that adds craftable Ice Skates, Roller Skates, and Ice/Packed Ice/Blue Ice Swords.
 
 ## Features
 
@@ -30,9 +30,9 @@ IceSkates is a client and server Fabric and NeoForge mod for Minecraft 26.3 that
 
 ## Requirements
 
-- Minecraft 26.3
+- Minecraft 26.4.1
 - Java 25+
-- [Fabric Loader](https://fabricmc.net/use/) 0.19.5+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.3.0.99+
+- [Fabric Loader](https://fabricmc.net/use/) 0.20.0+ with [Fabric API](https://modrinth.com/mod/fabric-api) ([download the latest release](https://modrinth.com/mod/fabric-api/versions)), or [NeoForge](https://neoforged.net/) 26.4.0.0-beta+
 
 ## Documentation
 
