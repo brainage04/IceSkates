@@ -312,10 +312,15 @@ public final class IceSkatesGameTests {
     }
 
     /**
-     * A skater standing on ice starts to rise as the same player in ordinary boots would when it
-     * climbs a ladder or levitates.
+     * A skater standing on ice moves as the same player in ordinary boots would when it climbs a
+     * ladder, levitates or flies creatively.
      */
     public static void skatingYieldsToOtherMovementOnTheGround(final GameTestHelper context) {
+        final Vec3 flying =
+                assertGroundTravelMatchesBoots(
+                        context,
+                        "creative flight",
+                        (test, player) -> player.getAbilities().flying = true);
         final Vec3 climbing = assertGroundTravelMatchesBoots(context, "a ladder", GROUND_LADDER);
         context.setBlock(GROUND_CELL, Blocks.AIR);
         final Vec3 levitating =
@@ -330,6 +335,7 @@ public final class IceSkatesGameTests {
                 assertGroundTravelMatchesBoots(context, "arriving at a ladder", ARRIVE);
         context.setBlock(LADDER_CELL, Blocks.AIR);
         context.setBlock(LADDER_CELL.south(), Blocks.AIR);
+        context.assertTrue(flying.horizontalDistance() > 0, "A flying skater must move");
         context.assertTrue(climbing.y > 0, "A jumping skater must climb a ladder");
         context.assertTrue(arriving.y > 0, "A skater must climb a ladder it skates into");
         context.assertTrue(levitating.y > 0, "A levitating skater must rise");
@@ -596,6 +602,9 @@ public final class IceSkatesGameTests {
         context.assertTrue(
                 player.getStats().getValue(Stats.CUSTOM, skating) == 100,
                 "One block on ice skates must count as 100 centimetres skated");
+        player.getAbilities().flying = true;
+        player.checkMovementStatistics(0, 0, 1);
+        player.getAbilities().flying = false;
         player.setOnGround(false);
         player.checkMovementStatistics(0, 0, 1);
         player.setOnGround(true);
@@ -605,7 +614,8 @@ public final class IceSkatesGameTests {
         player.checkMovementStatistics(0, 0, 1);
         context.assertTrue(
                 player.getStats().getValue(Stats.CUSTOM, skating) == 100,
-                "Air travel, roller skating and walking must not count as distance skated");
+                "Air travel, creative flight, roller skating and walking must not count as distance"
+                        + " skated");
         context.succeed();
     }
 
