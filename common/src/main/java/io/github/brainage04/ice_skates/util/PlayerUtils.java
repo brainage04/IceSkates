@@ -21,6 +21,7 @@ public class PlayerUtils {
     public static boolean standsOnSkates(final Player player) {
         return (isWearingIceSkates(player) || isWearingRollerSkates(player))
                 && player.onGround()
+                && !player.getAbilities().flying
                 && !player.isInLiquid()
                 && !player.isInPowderSnow;
     }
