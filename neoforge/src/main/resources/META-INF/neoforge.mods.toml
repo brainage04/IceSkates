@@ -18,7 +18,7 @@ config="ice_skates.mixins.json"
 [[dependencies.ice_skates]]
 modId="neoforge"
 type="required"
-versionRange="[26.3.0.99,)"
+versionRange="[26.4.0.0-beta,)"
 ordering="NONE"
 side="BOTH"
 
